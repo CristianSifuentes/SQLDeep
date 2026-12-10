@@ -105,3 +105,33 @@ WHERE o2.order_id IS NULL;
 -- , la lógica trivalente (3VL) significa que una expresión lógica o condición no solo puede ser TRUE o FALSE, sino también UNKNOWN cuando interviene NULL. NULL representa un dato faltante o desconocido, no un valor ni una cadena vacía, por lo que comparar algo contra NULL con = o <> produce UNKNOWN.
 
 
+-- reglas basica de UNKNOWN
+-- 1 Filtros (where, on, having) solo permiten pasar TRUE,
+ -- por lo que si la condición es UNKNOWN o FALSE, la fila se descarta.
+-- 2 NOT: Invierte TRUE y FALSE, pero UNKNOWN sigue 
+-- siendo UNKNOWN. Por eso WHERE NOT (Columna = 5) no devuelve 
+-- filas donde Columna es null. 
+-- 3  AND: True and Unknown = Unknown, 
+-- False and Unknown = False, 
+-- Unknown and Unknown = Unknown
+-- OR: True or Unknown = True (porque basta con que una de las condiciones sea verdadera),
+-- False or Unknown = Unknown,
+-- Unknown or Unknown = Unknown
+
+
+
+-- Trampas
+
+-- * Comparar con = o <> NULL no funciona como se espera. 
+-- Siempre devuelve UNKNOWN, por lo que la fila se descarta. 
+-- Para comprobar si un valor es NULL, hay que usar IS NULL o IS NOT NULL.
+
+-- * NOT IN con un NULL:
+-- Si la lista de NOT IN contiene al menos un NULL
+-- (por ejemplo  WHERE Id NOT IN (1, 2, NULL)), la condición completa devuelve UNKNOWN para todas las filas,
+-- por lo que no se devuelve ninguna fila.
+-- id <> 1 and id <> 2 and id <> NULL es equivalente a id NOT IN (1, 2, NULL) y también devuelve UNKNOWN para todas las filas.
+-- suele ser mejor usar NOT EXISTS en lugar de NOT IN cuando hay posibilidad de NULLs.
+
+-- * Restricciones CHECK: Una restriccion CHECK solo rechaza filas cuando 
+-- la condicion es FALSE. Si la condición es UNKNOWN, la fila se acepta. Por ejemplo, si tenemos CHECK (Columna > 5), una fila con Columna = NULL no se rechaza, porque NULL > 5 es UNKNOWN, no FALSE.
