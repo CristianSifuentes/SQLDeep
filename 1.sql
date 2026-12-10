@@ -1,0 +1,107 @@
+-- Online SQL Editor to Run SQL Online.
+-- Use the editor to create new tables, insert data and all other SQL operations.
+  
+ -- SELECT cts.first_name, cts.age, cts.last_name,  
+ --  o.item, o.amount
+
+-- FROM Customers cts inner join orders o on
+-- o.customer_id = cts.customer_id;
+
+--1. Obtener el máximo por compra sin GROUP BY (Anti-Join con LEFT OUTER JOIN)
+--insert into Orders (order_id, item, amount, customer_id)
+--values(8, 'Big Mouse', 13500, 3);
+
+--select * from orders;
+
+
+
+
+ -- SELECT cts.first_name, cts.age, cts.last_name,  
+  -- o.item, max(o.amount)
+
+-- FROM Customers cts inner join orders o on
+-- o.customer_id = cts.customer_id
+-- group by cts.customer_id;
+
+ -- SELECT 
+ -- cts.first_name,
+ -- cts.last_name, 
+ -- o.order_id, 
+ -- o.amount
+
+  -- from Customers cts 
+-- left outer join orders o 
+--on cts.customer_id = o.customer_id 
+-- where o.customer_id is not null;
+
+
+ /*SELECT 
+
+*
+  from orders cts 
+left outer join orders o 
+on cts.order_id = o.order_id and o.amount < cts.amount
+where o.order_id is null;*/
+
+/*SELECT
+  o1.*
+FROM Orders o1
+LEFT OUTER JOIN Orders o2
+  ON o1.customer_id = o2.customer_id
+ AND o1.amount < o2.amount
+WHERE o2.order_id IS NULL;*/
+
+
+/*SELECT
+  cts.first_name,
+  cts.last_name,
+  o1.order_id,
+  o1.item,
+  o1.amount
+FROM Customers cts
+INNER JOIN Orders o1
+  ON cts.customer_id = o1.customer_id
+LEFT OUTER JOIN Orders o2
+  ON o1.customer_id = o2.customer_id
+ AND o1.amount < o2.amount
+WHERE o2.order_id IS NULL;*/
+
+
+-- 1. Ver el LEFT OUTER JOIN sin filtro (WHERE)
+/*SELECT
+  cts.order_id  AS cts_order_id,
+  cts.customer_id AS cts_customer_id,
+  cts.amount    AS cts_amount,
+  o.order_id    AS o_order_id,
+  o.customer_id AS o_customer_id,
+  o.amount      AS o_amount
+FROM orders cts
+LEFT OUTER JOIN orders o
+  ON cts.order_id = o.order_id
+ AND o.amount < cts.amount;*/
+ -- 2. Ver la diferencia al unir por customer_id (sin WHERE todavía)
+ -- devuelve todas las filas de la tabla izquierda y solo las filas coincidentes de la tabla derecha. 
+select * from orders;
+ SELECT
+  o1.customer_id as o1customer_id,
+  o1.order_id AS orden_actual,
+  o1.amount   AS monto_actual,
+  o2.customer_id as o2customer_id,
+  o2.order_id AS orden_mayor,
+  o2.amount   AS monto_mayor
+FROM orders o1
+LEFT OUTER JOIN orders o2
+  ON o1.customer_id = o2.customer_id
+  AND o1.amount < o2.amount
+WHERE o2.order_id IS NULL;
+--ORDER BY o1.customer_id, o1.order_id, o2.amount;
+
+
+-- 3. Hábito rápido para depurar cualquier JOIN en SQL
+
+
+---------------------------
+
+-- , la lógica trivalente (3VL) significa que una expresión lógica o condición no solo puede ser TRUE o FALSE, sino también UNKNOWN cuando interviene NULL. NULL representa un dato faltante o desconocido, no un valor ni una cadena vacía, por lo que comparar algo contra NULL con = o <> produce UNKNOWN.
+
+
