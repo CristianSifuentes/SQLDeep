@@ -243,6 +243,7 @@ flowchart LR
 
 > **Ties:** if two orders share the max amount, **both** are returned, because neither one is strictly bigger than the other.
 
+
 ### Step 4 · Bring in the customer names
 
 ```sql
