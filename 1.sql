@@ -135,3 +135,25 @@ WHERE o2.order_id IS NULL;
 
 -- * Restricciones CHECK: Una restriccion CHECK solo rechaza filas cuando 
 -- la condicion es FALSE. Si la condición es UNKNOWN, la fila se acepta. Por ejemplo, si tenemos CHECK (Columna > 5), una fila con Columna = NULL no se rechaza, porque NULL > 5 es UNKNOWN, no FALSE.
+
+
+-------------
+-- 3.- Clausulas SARGable 
+ -- (index)
+
+--  **SARGable:** columna limpia en el filtro (`col = 3`, `col < 10`, `col LIKE 'abc%'`). Permite usar índice directo (*Seek*).
+
+-- **No SARGable:** columna dentro de funciones, cálculos o `%` inicial (`YEAR(col) = 2026`, `CAST(col...)`, `col LIKE '%abc'`). Suele forzar escaneo.
+
+
+-- 4 diferencia entre 4. UNION vs. UNION ALL
+
+-- La diferencia principal entre UNION Y UNION ALL 
+-- es que UNION elimina duplicados, mientras que UNION ALL 
+-- conserva todos los registros, incluidos los duplicados.
+
+-- Cuando usar cada uno->
+-- UNION ALL cuando quieras conservar todos los eventos o 
+-- registros (por ejemplo, para sumar o contar) o cuando sepas que no hay duplicados.
+-- UNION cuando quieras eliminar duplicados y solo te interese
+-- un registro por cada valor único (por ejemplo, para mostrar una lista de clientes únicos).
