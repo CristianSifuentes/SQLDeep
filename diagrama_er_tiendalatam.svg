@@ -1,0 +1,250 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1000" viewBox="0 0 1560 1000" font-family="Helvetica, Arial, sans-serif">
+<rect width="1560" height="1000" fill="#f8fafc"/>
+<text x="60" y="48" font-size="26" font-weight="700" fill="#0f172a">TiendaLatam · Diagrama entidad-relación (notación crow's foot)</text>
+<path d="M320,129 L380,129 L380,195 L440,195" fill="none" stroke="#0f172a" stroke-width="2"/>
+<line x1="328.0" y1="121.0" x2="328.0" y2="137.0" stroke="#0f172a" stroke-width="2"/><line x1="334.0" y1="121.0" x2="334.0" y2="137.0" stroke="#0f172a" stroke-width="2"/>
+<line x1="422.0" y1="195.0" x2="440.0" y2="186.0" stroke="#0f172a" stroke-width="2"/><line x1="422.0" y1="195.0" x2="440.0" y2="195.0" stroke="#0f172a" stroke-width="2"/><line x1="422.0" y1="195.0" x2="440.0" y2="204.0" stroke="#0f172a" stroke-width="2"/><circle cx="414.0" cy="195.0" r="5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+<rect x="358" y="151" width="44" height="20" rx="10" fill="#e2e8f0"/>
+<text x="380" y="166" font-size="12" font-weight="700" text-anchor="middle" fill="#334155">1:N</text>
+<path d="M190,210 L190,360" fill="none" stroke="#0f172a" stroke-width="2"/>
+<line x1="198.0" y1="218.0" x2="182.0" y2="218.0" stroke="#0f172a" stroke-width="2"/><line x1="198.0" y1="224.0" x2="182.0" y2="224.0" stroke="#0f172a" stroke-width="2"/>
+<line x1="190.0" y1="342.0" x2="199.0" y2="360.0" stroke="#0f172a" stroke-width="2"/><line x1="190.0" y1="342.0" x2="190.0" y2="360.0" stroke="#0f172a" stroke-width="2"/><line x1="190.0" y1="342.0" x2="181.0" y2="360.0" stroke="#0f172a" stroke-width="2"/><circle cx="190.0" cy="334.0" r="5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+<rect x="208" y="274" width="44" height="20" rx="10" fill="#e2e8f0"/>
+<text x="230" y="289" font-size="12" font-weight="700" text-anchor="middle" fill="#334155">1:N</text>
+<path d="M190,700 L190,622" fill="none" stroke="#0f172a" stroke-width="2"/>
+<line x1="182.0" y1="692.0" x2="198.0" y2="692.0" stroke="#0f172a" stroke-width="2"/><line x1="182.0" y1="686.0" x2="198.0" y2="686.0" stroke="#0f172a" stroke-width="2"/>
+<line x1="190.0" y1="640.0" x2="181.0" y2="622.0" stroke="#0f172a" stroke-width="2"/><line x1="190.0" y1="640.0" x2="190.0" y2="622.0" stroke="#0f172a" stroke-width="2"/><line x1="190.0" y1="640.0" x2="199.0" y2="622.0" stroke="#0f172a" stroke-width="2"/><circle cx="190.0" cy="648.0" r="5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+<rect x="208" y="650" width="44" height="20" rx="10" fill="#e2e8f0"/>
+<text x="230" y="665" font-size="12" font-weight="700" text-anchor="middle" fill="#334155">1:N</text>
+<path d="M700,129 L770,129 L770,217 L840,217" fill="none" stroke="#0f172a" stroke-width="2"/>
+<line x1="708.0" y1="121.0" x2="708.0" y2="137.0" stroke="#0f172a" stroke-width="2"/><line x1="714.0" y1="121.0" x2="714.0" y2="137.0" stroke="#0f172a" stroke-width="2"/>
+<line x1="822.0" y1="217.0" x2="840.0" y2="208.0" stroke="#0f172a" stroke-width="2"/><line x1="822.0" y1="217.0" x2="840.0" y2="217.0" stroke="#0f172a" stroke-width="2"/><line x1="822.0" y1="217.0" x2="840.0" y2="226.0" stroke="#0f172a" stroke-width="2"/><circle cx="814.0" cy="217.0" r="5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+<rect x="748" y="162" width="44" height="20" rx="10" fill="#e2e8f0"/>
+<text x="770" y="177" font-size="12" font-weight="700" text-anchor="middle" fill="#334155">1:N</text>
+<path d="M570,254 L570,400" fill="none" stroke="#0f172a" stroke-width="2"/>
+<line x1="578.0" y1="262.0" x2="562.0" y2="262.0" stroke="#0f172a" stroke-width="2"/><line x1="578.0" y1="268.0" x2="562.0" y2="268.0" stroke="#0f172a" stroke-width="2"/>
+<line x1="570.0" y1="382.0" x2="579.0" y2="400.0" stroke="#0f172a" stroke-width="2"/><line x1="570.0" y1="382.0" x2="570.0" y2="400.0" stroke="#0f172a" stroke-width="2"/><line x1="570.0" y1="382.0" x2="561.0" y2="400.0" stroke="#0f172a" stroke-width="2"/><circle cx="570.0" cy="374.0" r="5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+<rect x="588" y="316" width="44" height="20" rx="10" fill="#e2e8f0"/>
+<text x="610" y="331" font-size="12" font-weight="700" text-anchor="middle" fill="#334155">1:N</text>
+<path d="M320,409 L380,409 L380,471 L440,471" fill="none" stroke="#0f172a" stroke-width="2"/>
+<line x1="328.0" y1="401.0" x2="328.0" y2="417.0" stroke="#0f172a" stroke-width="2"/><line x1="334.0" y1="401.0" x2="334.0" y2="417.0" stroke="#0f172a" stroke-width="2"/>
+<line x1="422.0" y1="471.0" x2="440.0" y2="462.0" stroke="#0f172a" stroke-width="2"/><line x1="422.0" y1="471.0" x2="440.0" y2="471.0" stroke="#0f172a" stroke-width="2"/><line x1="422.0" y1="471.0" x2="440.0" y2="480.0" stroke="#0f172a" stroke-width="2"/><circle cx="414.0" cy="471.0" r="5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+<rect x="358" y="429" width="44" height="20" rx="10" fill="#e2e8f0"/>
+<text x="380" y="444" font-size="12" font-weight="700" text-anchor="middle" fill="#334155">1:N</text>
+<path d="M880,298 L880,515 L700,515" fill="none" stroke="#0f172a" stroke-width="2"/>
+<line x1="888.0" y1="306.0" x2="872.0" y2="306.0" stroke="#0f172a" stroke-width="2"/><line x1="888.0" y1="312.0" x2="872.0" y2="312.0" stroke="#0f172a" stroke-width="2"/>
+<line x1="718.0" y1="515.0" x2="700.0" y2="524.0" stroke="#0f172a" stroke-width="2"/><line x1="718.0" y1="515.0" x2="700.0" y2="515.0" stroke="#0f172a" stroke-width="2"/><line x1="718.0" y1="515.0" x2="700.0" y2="506.0" stroke="#0f172a" stroke-width="2"/><circle cx="726.0" cy="515.0" r="5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+<rect x="858" y="399" width="44" height="20" rx="10" fill="#e2e8f0"/>
+<text x="880" y="414" font-size="12" font-weight="700" text-anchor="middle" fill="#334155">1:N</text>
+<path d="M600,618 L600,731 L840,731" fill="none" stroke="#0f172a" stroke-width="2"/>
+<line x1="608.0" y1="626.0" x2="592.0" y2="626.0" stroke="#0f172a" stroke-width="2"/><line x1="608.0" y1="632.0" x2="592.0" y2="632.0" stroke="#0f172a" stroke-width="2"/>
+<line x1="822.0" y1="731.0" x2="840.0" y2="722.0" stroke="#0f172a" stroke-width="2"/><line x1="822.0" y1="731.0" x2="840.0" y2="731.0" stroke="#0f172a" stroke-width="2"/><line x1="822.0" y1="731.0" x2="840.0" y2="740.0" stroke="#0f172a" stroke-width="2"/><line x1="816.0" y1="739.0" x2="816.0" y2="723.0" stroke="#0f172a" stroke-width="2"/>
+<rect x="578" y="659" width="44" height="20" rx="10" fill="#e2e8f0"/>
+<text x="600" y="674" font-size="12" font-weight="700" text-anchor="middle" fill="#334155">1:N</text>
+<path d="M1240,429 L1170,429 L1170,753 L1100,753" fill="none" stroke="#0f172a" stroke-width="2"/>
+<line x1="1232.0" y1="437.0" x2="1232.0" y2="421.0" stroke="#0f172a" stroke-width="2"/><line x1="1226.0" y1="437.0" x2="1226.0" y2="421.0" stroke="#0f172a" stroke-width="2"/>
+<line x1="1118.0" y1="753.0" x2="1100.0" y2="762.0" stroke="#0f172a" stroke-width="2"/><line x1="1118.0" y1="753.0" x2="1100.0" y2="753.0" stroke="#0f172a" stroke-width="2"/><line x1="1118.0" y1="753.0" x2="1100.0" y2="744.0" stroke="#0f172a" stroke-width="2"/><circle cx="1126.0" cy="753.0" r="5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+<rect x="1148" y="579" width="44" height="20" rx="10" fill="#e2e8f0"/>
+<text x="1170" y="594" font-size="12" font-weight="700" text-anchor="middle" fill="#334155">1:N</text>
+<path d="M1370,700 L1370,598" fill="none" stroke="#0f172a" stroke-width="2"/>
+<line x1="1362.0" y1="692.0" x2="1378.0" y2="692.0" stroke="#0f172a" stroke-width="2"/><line x1="1362.0" y1="686.0" x2="1378.0" y2="686.0" stroke="#0f172a" stroke-width="2"/>
+<line x1="1370.0" y1="616.0" x2="1361.0" y2="598.0" stroke="#0f172a" stroke-width="2"/><line x1="1370.0" y1="616.0" x2="1370.0" y2="598.0" stroke="#0f172a" stroke-width="2"/><line x1="1370.0" y1="616.0" x2="1379.0" y2="598.0" stroke="#0f172a" stroke-width="2"/><circle cx="1370.0" cy="624.0" r="5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+<rect x="1388" y="638" width="44" height="20" rx="10" fill="#e2e8f0"/>
+<text x="1410" y="653" font-size="12" font-weight="700" text-anchor="middle" fill="#334155">1:N</text>
+<rect x="60" y="80" width="260" height="130" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+<path d="M60,114 V88 a8,8 0 0 1 8,-8 H312 a8,8 0 0 1 8,8 V114 Z" fill="#475569"/>
+<text x="72" y="103" font-size="15" font-weight="700" fill="#ffffff">Paises</text>
+<text x="310" y="102" font-size="11" text-anchor="end" fill="#ffffff" opacity="0.85">capa 1</text>
+<rect x="62" y="118" width="256" height="22" fill="#fef3c7"/>
+<text x="70" y="133" font-size="10" font-weight="700" fill="#b45309">PK</text>
+<text x="96" y="133" font-size="13" font-weight="700" fill="#0f172a">PaisID</text>
+<text x="310" y="133" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="96" y="155" font-size="13" font-weight="400" fill="#0f172a">CodigoPais</text>
+<text x="310" y="155" font-size="11" text-anchor="end" fill="#64748b">CHAR(2)</text>
+<text x="96" y="177" font-size="13" font-weight="400" fill="#0f172a">NombrePais</text>
+<text x="310" y="177" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="96" y="199" font-size="13" font-weight="400" fill="#0f172a">Continente</text>
+<text x="310" y="199" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<rect x="60" y="700" width="260" height="108" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+<path d="M60,734 V708 a8,8 0 0 1 8,-8 H312 a8,8 0 0 1 8,8 V734 Z" fill="#475569"/>
+<text x="72" y="723" font-size="15" font-weight="700" fill="#ffffff">TiposCliente</text>
+<text x="310" y="722" font-size="11" text-anchor="end" fill="#ffffff" opacity="0.85">capa 1</text>
+<rect x="62" y="738" width="256" height="22" fill="#fef3c7"/>
+<text x="70" y="753" font-size="10" font-weight="700" fill="#b45309">PK</text>
+<text x="96" y="753" font-size="13" font-weight="700" fill="#0f172a">TipoClienteID</text>
+<text x="310" y="753" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="96" y="775" font-size="13" font-weight="400" fill="#0f172a">NombreTipo</text>
+<text x="310" y="775" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="96" y="797" font-size="13" font-weight="400" fill="#0f172a">Descripcion</text>
+<text x="310" y="797" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<rect x="1240" y="700" width="260" height="108" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+<path d="M1240,734 V708 a8,8 0 0 1 8,-8 H1492 a8,8 0 0 1 8,8 V734 Z" fill="#475569"/>
+<text x="1252" y="723" font-size="15" font-weight="700" fill="#ffffff">Categorias</text>
+<text x="1490" y="722" font-size="11" text-anchor="end" fill="#ffffff" opacity="0.85">capa 1</text>
+<rect x="1242" y="738" width="256" height="22" fill="#fef3c7"/>
+<text x="1250" y="753" font-size="10" font-weight="700" fill="#b45309">PK</text>
+<text x="1276" y="753" font-size="13" font-weight="700" fill="#0f172a">CategoriaID</text>
+<text x="1490" y="753" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="1276" y="775" font-size="13" font-weight="400" fill="#0f172a">NombreCategoria</text>
+<text x="1490" y="775" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="1276" y="797" font-size="13" font-weight="400" fill="#0f172a">Descripcion</text>
+<text x="1490" y="797" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<rect x="440" y="80" width="260" height="174" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+<path d="M440,114 V88 a8,8 0 0 1 8,-8 H692 a8,8 0 0 1 8,8 V114 Z" fill="#0f766e"/>
+<text x="452" y="103" font-size="15" font-weight="700" fill="#ffffff">Sucursales</text>
+<text x="690" y="102" font-size="11" text-anchor="end" fill="#ffffff" opacity="0.85">capa 2</text>
+<rect x="442" y="118" width="256" height="22" fill="#fef3c7"/>
+<text x="450" y="133" font-size="10" font-weight="700" fill="#b45309">PK</text>
+<text x="476" y="133" font-size="13" font-weight="700" fill="#0f172a">SucursalID</text>
+<text x="690" y="133" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="476" y="155" font-size="13" font-weight="400" fill="#0f172a">NombreSucursal</text>
+<text x="690" y="155" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="476" y="177" font-size="13" font-weight="400" fill="#0f172a">Ciudad</text>
+<text x="690" y="177" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="450" y="199" font-size="10" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="476" y="199" font-size="13" font-weight="400" fill="#0f172a">PaisID</text>
+<text x="690" y="199" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="476" y="221" font-size="13" font-weight="400" fill="#0f172a">DireccionCompleta</text>
+<text x="690" y="221" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="476" y="243" font-size="13" font-weight="400" fill="#0f172a">Activo</text>
+<text x="690" y="243" font-size="11" text-anchor="end" fill="#64748b">BOOLEAN</text>
+<rect x="840" y="80" width="260" height="218" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+<path d="M840,114 V88 a8,8 0 0 1 8,-8 H1092 a8,8 0 0 1 8,8 V114 Z" fill="#0f766e"/>
+<text x="852" y="103" font-size="15" font-weight="700" fill="#ffffff">Empleados</text>
+<text x="1090" y="102" font-size="11" text-anchor="end" fill="#ffffff" opacity="0.85">capa 2</text>
+<rect x="842" y="118" width="256" height="22" fill="#fef3c7"/>
+<text x="850" y="133" font-size="10" font-weight="700" fill="#b45309">PK</text>
+<text x="876" y="133" font-size="13" font-weight="700" fill="#0f172a">EmpleadoID</text>
+<text x="1090" y="133" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="876" y="155" font-size="13" font-weight="400" fill="#0f172a">Nombre</text>
+<text x="1090" y="155" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="876" y="177" font-size="13" font-weight="400" fill="#0f172a">Apellido</text>
+<text x="1090" y="177" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="876" y="199" font-size="13" font-weight="400" fill="#0f172a">Email</text>
+<text x="1090" y="199" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="850" y="221" font-size="10" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="876" y="221" font-size="13" font-weight="400" fill="#0f172a">SucursalID</text>
+<text x="1090" y="221" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="876" y="243" font-size="13" font-weight="400" fill="#0f172a">FechaIngreso</text>
+<text x="1090" y="243" font-size="11" text-anchor="end" fill="#64748b">DATE</text>
+<text x="876" y="265" font-size="13" font-weight="400" fill="#0f172a">Cargo</text>
+<text x="1090" y="265" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="876" y="287" font-size="13" font-weight="400" fill="#0f172a">Activo</text>
+<text x="1090" y="287" font-size="11" text-anchor="end" fill="#64748b">BOOLEAN</text>
+<rect x="60" y="360" width="260" height="262" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+<path d="M60,394 V368 a8,8 0 0 1 8,-8 H312 a8,8 0 0 1 8,8 V394 Z" fill="#0f766e"/>
+<text x="72" y="383" font-size="15" font-weight="700" fill="#ffffff">Clientes</text>
+<text x="310" y="382" font-size="11" text-anchor="end" fill="#ffffff" opacity="0.85">capa 2</text>
+<rect x="62" y="398" width="256" height="22" fill="#fef3c7"/>
+<text x="70" y="413" font-size="10" font-weight="700" fill="#b45309">PK</text>
+<text x="96" y="413" font-size="13" font-weight="700" fill="#0f172a">ClienteID</text>
+<text x="310" y="413" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="96" y="435" font-size="13" font-weight="400" fill="#0f172a">Nombre</text>
+<text x="310" y="435" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="96" y="457" font-size="13" font-weight="400" fill="#0f172a">Apellido</text>
+<text x="310" y="457" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="96" y="479" font-size="13" font-weight="400" fill="#0f172a">Email</text>
+<text x="310" y="479" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="96" y="501" font-size="13" font-weight="400" fill="#0f172a">Telefono</text>
+<text x="310" y="501" font-size="11" text-anchor="end" fill="#64748b">VARCHAR · null</text>
+<text x="70" y="523" font-size="10" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="96" y="523" font-size="13" font-weight="400" fill="#0f172a">PaisID</text>
+<text x="310" y="523" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="96" y="545" font-size="13" font-weight="400" fill="#0f172a">Ciudad</text>
+<text x="310" y="545" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="70" y="567" font-size="10" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="96" y="567" font-size="13" font-weight="400" fill="#0f172a">TipoClienteID</text>
+<text x="310" y="567" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="96" y="589" font-size="13" font-weight="400" fill="#0f172a">FechaRegistro</text>
+<text x="310" y="589" font-size="11" text-anchor="end" fill="#64748b">DATE</text>
+<text x="96" y="611" font-size="13" font-weight="400" fill="#0f172a">Activo</text>
+<text x="310" y="611" font-size="11" text-anchor="end" fill="#64748b">BOOLEAN</text>
+<rect x="1240" y="380" width="260" height="218" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+<path d="M1240,414 V388 a8,8 0 0 1 8,-8 H1492 a8,8 0 0 1 8,8 V414 Z" fill="#0f766e"/>
+<text x="1252" y="403" font-size="15" font-weight="700" fill="#ffffff">Productos</text>
+<text x="1490" y="402" font-size="11" text-anchor="end" fill="#ffffff" opacity="0.85">capa 2</text>
+<rect x="1242" y="418" width="256" height="22" fill="#fef3c7"/>
+<text x="1250" y="433" font-size="10" font-weight="700" fill="#b45309">PK</text>
+<text x="1276" y="433" font-size="13" font-weight="700" fill="#0f172a">ProductoID</text>
+<text x="1490" y="433" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="1276" y="455" font-size="13" font-weight="400" fill="#0f172a">CodigoProducto</text>
+<text x="1490" y="455" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="1276" y="477" font-size="13" font-weight="400" fill="#0f172a">NombreProducto</text>
+<text x="1490" y="477" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="1250" y="499" font-size="10" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="1276" y="499" font-size="13" font-weight="400" fill="#0f172a">CategoriaID</text>
+<text x="1490" y="499" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="1276" y="521" font-size="13" font-weight="400" fill="#0f172a">Precio</text>
+<text x="1490" y="521" font-size="11" text-anchor="end" fill="#64748b">DECIMAL</text>
+<text x="1276" y="543" font-size="13" font-weight="400" fill="#0f172a">Stock</text>
+<text x="1490" y="543" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="1276" y="565" font-size="13" font-weight="400" fill="#0f172a">Descripcion</text>
+<text x="1490" y="565" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="1276" y="587" font-size="13" font-weight="400" fill="#0f172a">Activo</text>
+<text x="1490" y="587" font-size="11" text-anchor="end" fill="#64748b">BOOLEAN</text>
+<rect x="440" y="400" width="260" height="218" rx="8" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
+<path d="M440,434 V408 a8,8 0 0 1 8,-8 H692 a8,8 0 0 1 8,8 V434 Z" fill="#c2410c"/>
+<text x="452" y="423" font-size="15" font-weight="700" fill="#ffffff">Pedidos</text>
+<text x="690" y="422" font-size="11" text-anchor="end" fill="#ffffff" opacity="0.85">capa 3</text>
+<rect x="442" y="438" width="256" height="22" fill="#fef3c7"/>
+<text x="450" y="453" font-size="10" font-weight="700" fill="#b45309">PK</text>
+<text x="476" y="453" font-size="13" font-weight="700" fill="#0f172a">PedidoID</text>
+<text x="690" y="453" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="450" y="475" font-size="10" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="476" y="475" font-size="13" font-weight="400" fill="#0f172a">ClienteID</text>
+<text x="690" y="475" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="450" y="497" font-size="10" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="476" y="497" font-size="13" font-weight="400" fill="#0f172a">SucursalID</text>
+<text x="690" y="497" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="450" y="519" font-size="10" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="476" y="519" font-size="13" font-weight="400" fill="#0f172a">EmpleadoID</text>
+<text x="690" y="519" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="476" y="541" font-size="13" font-weight="400" fill="#0f172a">FechaPedido</text>
+<text x="690" y="541" font-size="11" text-anchor="end" fill="#64748b">DATETIME</text>
+<text x="476" y="563" font-size="13" font-weight="400" fill="#0f172a">Estado</text>
+<text x="690" y="563" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="476" y="585" font-size="13" font-weight="400" fill="#0f172a">Total</text>
+<text x="690" y="585" font-size="11" text-anchor="end" fill="#64748b">DECIMAL</text>
+<text x="476" y="607" font-size="13" font-weight="400" fill="#0f172a">Notas</text>
+<text x="690" y="607" font-size="11" text-anchor="end" fill="#64748b">VARCHAR · null</text>
+<rect x="840" y="660" width="260" height="152" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
+<path d="M840,694 V668 a8,8 0 0 1 8,-8 H1092 a8,8 0 0 1 8,8 V694 Z" fill="#7c3aed"/>
+<text x="852" y="683" font-size="15" font-weight="700" fill="#ffffff">DetallePedidos</text>
+<text x="1090" y="682" font-size="11" text-anchor="end" fill="#ffffff" opacity="0.85">capa 4</text>
+<rect x="842" y="698" width="256" height="22" fill="#fef3c7"/>
+<text x="850" y="713" font-size="10" font-weight="700" fill="#b45309">PK</text>
+<text x="876" y="713" font-size="13" font-weight="700" fill="#0f172a">DetalleID</text>
+<text x="1090" y="713" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="850" y="735" font-size="10" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="876" y="735" font-size="13" font-weight="400" fill="#0f172a">PedidoID</text>
+<text x="1090" y="735" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="850" y="757" font-size="10" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="876" y="757" font-size="13" font-weight="400" fill="#0f172a">ProductoID</text>
+<text x="1090" y="757" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="876" y="779" font-size="13" font-weight="400" fill="#0f172a">Cantidad</text>
+<text x="1090" y="779" font-size="11" text-anchor="end" fill="#64748b">INT</text>
+<text x="876" y="801" font-size="13" font-weight="400" fill="#0f172a">PrecioUnitario</text>
+<text x="1090" y="801" font-size="11" text-anchor="end" fill="#64748b">DECIMAL</text>
+<rect x="60" y="860" width="1440" height="120" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="80" y="886" font-size="14" font-weight="700" fill="#0f172a">Capas</text>
+<rect x="80" y="893" width="14" height="14" rx="3" fill="#475569"/>
+<text x="102" y="904" font-size="12" fill="#334155">1 · Catálogos de referencia</text>
+<rect x="80" y="911" width="14" height="14" rx="3" fill="#0f766e"/>
+<text x="102" y="922" font-size="12" fill="#334155">2 · Operación del negocio</text>
+<rect x="80" y="929" width="14" height="14" rx="3" fill="#c2410c"/>
+<text x="102" y="940" font-size="12" fill="#334155">3 · Ventas (nodo central)</text>
+<rect x="80" y="947" width="14" height="14" rx="3" fill="#7c3aed"/>
+<text x="102" y="958" font-size="12" fill="#334155">4 · Tabla intermedia N:M</text>
+<text x="380" y="886" font-size="14" font-weight="700" fill="#0f172a">Símbolos</text>
+<line x1="380" y1="910" x2="450" y2="910" stroke="#0f172a" stroke-width="2"/><line x1="388" y1="902" x2="388" y2="918" stroke="#0f172a" stroke-width="2"/><line x1="394" y1="902" x2="394" y2="918" stroke="#0f172a" stroke-width="2"/>
+<text x="462" y="914" font-size="12" fill="#334155">exactamente uno (lado "1", tiene la PK)</text>
+<line x1="380" y1="938" x2="450" y2="938" stroke="#0f172a" stroke-width="2"/><line x1="432" y1="938" x2="450" y2="929" stroke="#0f172a" stroke-width="2"/><line x1="432" y1="938" x2="450" y2="938" stroke="#0f172a" stroke-width="2"/><line x1="432" y1="938" x2="450" y2="947" stroke="#0f172a" stroke-width="2"/><circle cx="424" cy="938" r="5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+<text x="462" y="942" font-size="12" fill="#334155">cero o muchos (lado "N", aquí vive la FK)</text>
+<line x1="380" y1="966" x2="450" y2="966" stroke="#0f172a" stroke-width="2"/><line x1="432" y1="966" x2="450" y2="957" stroke="#0f172a" stroke-width="2"/><line x1="432" y1="966" x2="450" y2="966" stroke="#0f172a" stroke-width="2"/><line x1="432" y1="966" x2="450" y2="975" stroke="#0f172a" stroke-width="2"/><line x1="426" y1="974" x2="426" y2="958" stroke="#0f172a" stroke-width="2"/>
+<text x="462" y="970" font-size="12" fill="#334155">uno o muchos (todo pedido tiene ≥ 1 línea)</text>
+<text x="790" y="886" font-size="14" font-weight="700" fill="#0f172a">Claves de lectura</text>
+<text x="790" y="910" font-size="12" fill="#334155">• La pata de cuervo marca el lado “muchos”: ahí está la clave foránea.</text>
+<text x="790" y="930" font-size="12" fill="#334155">• Pedidos ↔ Productos es N:M → se resuelve con DetallePedidos (dos relaciones 1:N).</text>
+<text x="790" y="950" font-size="12" fill="#334155">• Productos.Precio = precio de hoy · DetallePedidos.PrecioUnitario = precio en la venta.</text>
+<text x="790" y="970" font-size="12" fill="#334155">• Subtotal es derivado: Cantidad × PrecioUnitario (no está en los CSV).</text>
+</svg>
