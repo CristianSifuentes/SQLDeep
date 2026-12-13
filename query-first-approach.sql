@@ -8,9 +8,30 @@ select * from categorias;
 select * from sucursales;
 select * from productos;
 --
-select * from clientes;
+select 
+cte.ClienteID,
+cte.Nombre,
+cte.ap
+
+ from clientes cte;
 select * from empleados;
 
 -- core de pedidos
-select * from pedidos;
-select * from detallepedidos;
+select 
+p.PedidoID,
+p.ClienteID,
+p.SucursalID,
+p.EmpleadoID,
+p.FechaPedido,
+p.Estado,
+p.Total,
+p.Notas
+ from pedidos p;
+ 
+ select 
+ dp.DetalleID,
+ dp.PedidoID, 
+ dp.ProductoID, 
+ dp.Cantidad, 
+ dp.PrecioUnitario 
+ from detallepedidos dp;

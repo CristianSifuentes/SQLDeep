@@ -1,8 +1,8 @@
--- TiendaLatam · carga de los CSV (convertidos a UTF-16 en /tmp/csv16 por cargar.sh)
+-- Musa · carga de los CSV (convertidos a UTF-16 en /tmp/csv16 por cargar.sh)
 -- KEEPIDENTITY: respeta los IDs del CSV en vez de generar nuevos.
 -- En Linux BULK INSERT no soporta CODEPAGE: se usa UTF-16 (widechar) para conservar tildes y ñ. FIRSTROW 2 salta el encabezado.
 
-USE TiendaLatam;
+USE Musa;
 GO
 
 BULK INSERT Paises         FROM '/tmp/csv16/01_Paises.csv'         WITH (FORMAT='CSV', FIRSTROW=2, DATAFILETYPE='widechar', KEEPIDENTITY, TABLOCK);

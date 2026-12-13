@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1620" height="1060" viewBox="0 0 1620 1060" font-family="Helvetica, Arial, sans-serif">
 <rect width="1620" height="1060" fill="#f8fafc"/>
-<text x="60" y="44" font-size="26" font-weight="700" fill="#0f172a">TiendaLatam · Modelo físico en SQL Server</text>
-<text x="60" y="66" font-size="13" fill="#64748b">Generado desde el esquema real de la base TiendaLatam (contenedor tiendalatam-sqlserver) · notación crow's foot</text>
+<text x="60" y="44" font-size="26" font-weight="700" fill="#0f172a">Musa · Tienda online de arte · Modelo físico en SQL Server</text>
+<text x="60" y="66" font-size="13" fill="#64748b">Generado desde el esquema real de la base Musa (contenedor musa-sqlserver) · notación crow's foot</text>
 <path d="M350,129 L400,129 L400,195 L450,195" fill="none" stroke="#0f172a" stroke-width="2"/>
 <line x1="358.0" y1="121.0" x2="358.0" y2="137.0" stroke="#0f172a" stroke-width="2"/><line x1="364.0" y1="121.0" x2="364.0" y2="137.0" stroke="#0f172a" stroke-width="2"/>
 <line x1="432.0" y1="195.0" x2="450.0" y2="186.0" stroke="#0f172a" stroke-width="2"/><line x1="432.0" y1="195.0" x2="450.0" y2="195.0" stroke="#0f172a" stroke-width="2"/><line x1="432.0" y1="195.0" x2="450.0" y2="204.0" stroke="#0f172a" stroke-width="2"/><circle cx="424.0" cy="195.0" r="5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
@@ -260,5 +260,5 @@
 <text x="760" y="960" font-size="12" fill="#334155">• “≥ 1 línea por pedido” es regla de negocio: SQL Server no la impone con una FK.</text>
 <text x="760" y="980" font-size="12" fill="#334155">• NVARCHAR para textos con tildes · DECIMAL para dinero · BIT para Activo.</text>
 <text x="760" y="1000" font-size="12" fill="#334155">• Sin CodigosPostales: los CSV no traen CP → Clientes conserva Ciudad + PaisID</text>
-<text x="760" y="1020" font-size="12" fill="#334155">   (el modelo lógico 3FN está en diagrama_er_tiendalatam.png).</text>
+<text x="760" y="1020" font-size="12" fill="#334155">   (el modelo lógico 3FN está en diagrama_er_musa.png).</text>
 </svg>

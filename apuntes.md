@@ -1,4 +1,4 @@
-# Apuntes SQL · TiendaLatam
+# Apuntes SQL · Musa (tienda online de arte)
 
 ## Normalización (1FN → 2FN → 3FN)
 Son reglas que se aplican **en orden** para evitar datos duplicados y errores al actualizar.
@@ -35,7 +35,7 @@ Son reglas que se aplican **en orden** para evitar datos duplicados y errores al
 - **Precisión de `TIMESTAMP`:** llega a microsegundos, no a segundos.
 - **`NOW()`** devuelve `TIMESTAMPTZ`, es decir, fecha y hora con zona horaria.
 
-### Aplicado a TiendaLatam
+### Aplicado a Musa
 - **IDs, Cantidad, Stock** → `INTEGER`
 - **Precio, PrecioUnitario, Total** → `NUMERIC(10,2)`. Nunca `FLOAT` para dinero.
 - **CodigoPais** → `CHAR(2)` o `VARCHAR(2)`
@@ -46,4 +46,4 @@ Son reglas que se aplican **en orden** para evitar datos duplicados y errores al
 - **FechaPedido** → `TIMESTAMP`
 
 ## Diagrama
-Ver `diagrama_er_tiendalatam.png`: modelo normalizado con la tabla `CodigosPostales` (3FN).
+Ver `diagrama_er_musa.png`: modelo normalizado con la tabla `CodigosPostales` (3FN).

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Se ejecuta DENTRO del contenedor:
-#   docker exec tiendalatam-sqlserver bash /scripts/cargar.sh
+#   docker exec musa-sqlserver bash /scripts/cargar.sh
 set -e
 mkdir -p /tmp/csv16
 for f in /csv/*.csv; do

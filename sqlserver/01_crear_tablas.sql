@@ -1,10 +1,10 @@
--- TiendaLatam · SQL Server
+-- Musa · SQL Server
 -- Crea la base y las 9 tablas en el orden de capas (primero las que no dependen de nadie).
 
-IF DB_ID(N'TiendaLatam') IS NULL
-    CREATE DATABASE TiendaLatam;
+IF DB_ID(N'Musa') IS NULL
+    CREATE DATABASE Musa;
 GO
-USE TiendaLatam;
+USE Musa;
 GO
 
 -- Borrar en orden inverso (por las FK) para poder re-ejecutar el script
