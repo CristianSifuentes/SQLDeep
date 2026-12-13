@@ -28,7 +28,8 @@ GO
 -- se divide en dos partes unidas normal mente por UNION ALL:
 
 -- no recursivas 
-
+-- es mejor vista cuando hay tabla recursivas
+-- Idea: Árbol de categorías (recomendado)
  --step1 write de base query
 --  select ClienteID, Nombre, Apellido from Clientes where PaisID = 1;
 -- --step 2 Wrap the query using the WITH keyword to create a CTE
@@ -42,11 +43,9 @@ with CtsFromPais1 as (
 select ClienteID, Nombre, Apellido from Clientes where PaisID = 1;
 
 
-
-
-
 -------------------------------
-
+-- todos los empleados que participaron en una compra 
+-- en mes pasado
 ----
 -- miembro ancla
 -- miembro recursivo 
@@ -62,3 +61,27 @@ select ClienteID, Nombre, Apellido from Clientes where PaisID = 1;
 -- )
 -- select n from Pedidos;
 
+with pdos_fechas as (
+select cast('2024-12-01' as date) as fecha
+   UNION ALL 
+select DATEADD(day, 1, FechaPedido) from Pedidos
+    where FechaPedido < '2024-12-31' and FechaPedido >= '2024-01-31'
+)
+select fecha as FechaCTEs from pdos_fechas order by fecha
+option (MAXRECURSION 100);
+
+
+
+-- todos los dias de diciembre de 2024
+-- 1 de diciembre
+-- 2 de diciembre
+-- 3 de diciembre
+
+-- 31 de diciembre
+-- select * from Pedidos
+-- where FechaPedido BETWEEN '2024-12-01' 
+-- and  '2024-12-01';
+SELECT *
+FROM pedidos
+WHERE FechaPedido >= cast('2024-12-01' as datetime2)
+  AND FechaPedido < cast('2024-12-31' as datetime2);
