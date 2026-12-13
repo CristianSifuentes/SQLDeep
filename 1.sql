@@ -135,3 +135,29 @@ WHERE o2.order_id IS NULL;
 
 -- * Restricciones CHECK: Una restriccion CHECK solo rechaza filas cuando 
 -- la condicion es FALSE. Si la condición es UNKNOWN, la fila se acepta. Por ejemplo, si tenemos CHECK (Columna > 5), una fila con Columna = NULL no se rechaza, porque NULL > 5 es UNKNOWN, no FALSE.
+
+
+/*select 'hi' as welcome;
+-- no necesita dividirse entre decimales
+select 1500 as numero_entero;
+-- convierte un valor de un tipo de dato a otro
+select cast(1500 as numeric(10,2)) as numero_decimal;
+-- 4 decimales, incluyendo la ,
+select cast(1500455636.67789 as numeric(12,2)) as numero_decimal;
+--psql:commands.sql:8: ERROR:  numeric field overflow
+--DETAIL:  A field with precision 10, scale 2 must round to an absolute value less than 10^8.
+select 'tipo_dato_texto' as tipo_dato;
+select 
+cast('tipo_de_dato_text' as varchar(16)) as tipo_dato2;
+select true as bolean_true;
+select false as bolean_false;
+
+select current_date as fecha_hoy;
+select '2024-07-31'::DATE 
+AS FECHA;
+
+select '2024-07-31'::TIMESTAMP 
+AS TIMESTAMP_ejemplo;
+
+SELECT NOW() AS MOMENTO_ACTUAL;*/
+

@@ -62,4 +62,5 @@ Son reglas que se aplican **en orden** para evitar datos duplicados y errores al
 - **FechaPedido** → `DATETIME2(0)`, es decir, sin fracciones de segundo.
 
 ## Diagrama
-Ver `diagrama_er_tiendalatam.png`: modelo normalizado con la tabla `CodigosPostales` (3FN).
+- `diagrama_er_tiendalatam.png`: **modelo lógico** normalizado con la tabla `CodigosPostales` (3FN).
+- `diagrama_er_sqlserver.png`: **modelo físico**, el que existe en la base de SQL Server, con tipos reales, UNIQUE, CHECK y NULL.

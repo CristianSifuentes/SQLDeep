@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1075" viewBox="0 0 1560 1075" font-family="Helvetica, Arial, sans-serif">
 <rect width="1560" height="1075" fill="#f8fafc"/>
-<text x="60" y="48" font-size="26" font-weight="700" fill="#0f172a">TiendaLatam · Diagrama entidad-relación (notación crow's foot)</text>
+<text x="60" y="48" font-size="26" font-weight="700" fill="#0f172a">TiendaLatam · Modelo lógico normalizado (3FN) · crow's foot</text>
 <path d="M320,129 L380,129 L380,195 L440,195" fill="none" stroke="#0f172a" stroke-width="2"/>
 <line x1="328.0" y1="121.0" x2="328.0" y2="137.0" stroke="#0f172a" stroke-width="2"/><line x1="334.0" y1="121.0" x2="334.0" y2="137.0" stroke="#0f172a" stroke-width="2"/>
 <line x1="422.0" y1="195.0" x2="440.0" y2="186.0" stroke="#0f172a" stroke-width="2"/><line x1="422.0" y1="195.0" x2="440.0" y2="195.0" stroke="#0f172a" stroke-width="2"/><line x1="422.0" y1="195.0" x2="440.0" y2="204.0" stroke="#0f172a" stroke-width="2"/><circle cx="414.0" cy="195.0" r="5" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
@@ -81,7 +81,7 @@
 <text x="96" y="835" font-size="13" font-weight="400" fill="#0f172a">NombreTipo</text>
 <text x="310" y="835" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
 <text x="96" y="857" font-size="13" font-weight="400" fill="#0f172a">Descripcion</text>
-<text x="310" y="857" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="310" y="857" font-size="11" text-anchor="end" fill="#64748b">VARCHAR · null</text>
 <rect x="1240" y="700" width="260" height="108" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
 <path d="M1240,734 V708 a8,8 0 0 1 8,-8 H1492 a8,8 0 0 1 8,8 V734 Z" fill="#475569"/>
 <text x="1252" y="723" font-size="15" font-weight="700" fill="#ffffff">Categorias</text>
@@ -93,7 +93,7 @@
 <text x="1276" y="775" font-size="13" font-weight="400" fill="#0f172a">NombreCategoria</text>
 <text x="1490" y="775" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
 <text x="1276" y="797" font-size="13" font-weight="400" fill="#0f172a">Descripcion</text>
-<text x="1490" y="797" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="1490" y="797" font-size="11" text-anchor="end" fill="#64748b">VARCHAR · null</text>
 <rect x="440" y="80" width="260" height="174" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
 <path d="M440,114 V88 a8,8 0 0 1 8,-8 H692 a8,8 0 0 1 8,8 V114 Z" fill="#0f766e"/>
 <text x="452" y="103" font-size="15" font-weight="700" fill="#ffffff">Sucursales</text>
@@ -196,7 +196,7 @@
 <text x="1276" y="543" font-size="13" font-weight="400" fill="#0f172a">Stock</text>
 <text x="1490" y="543" font-size="11" text-anchor="end" fill="#64748b">INT</text>
 <text x="1276" y="565" font-size="13" font-weight="400" fill="#0f172a">Descripcion</text>
-<text x="1490" y="565" font-size="11" text-anchor="end" fill="#64748b">VARCHAR</text>
+<text x="1490" y="565" font-size="11" text-anchor="end" fill="#64748b">VARCHAR · null</text>
 <text x="1276" y="587" font-size="13" font-weight="400" fill="#0f172a">Activo</text>
 <text x="1490" y="587" font-size="11" text-anchor="end" fill="#64748b">BOOLEAN</text>
 <rect x="440" y="400" width="260" height="218" rx="8" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
