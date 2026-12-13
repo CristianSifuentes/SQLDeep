@@ -1,0 +1,18 @@
+/* ========================================================================
+   Ejercicio 20 · Nivel Básico · Antigüedad de los empleados
+   ========================================================================
+
+   Enunciado:
+     Muestra los empleados que ingresaron antes de 2021 y cuántos años de
+     antigüedad tenían al 31/12/2024. El más antiguo primero.
+
+   Conceptos: DATEDIFF
+
+   Respuesta (T-SQL): ejercicios/respuestas_tsql_musa.pdf, ejercicio 20
+   ======================================================================== */
+USE Musa;
+GO
+
+-- Escribe tu solución aquí:
+
+

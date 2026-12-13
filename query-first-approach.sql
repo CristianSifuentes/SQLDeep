@@ -10,8 +10,7 @@ select * from productos;
 --
 select 
 cte.ClienteID,
-cte.Nombre,
-cte.ap
+cte.Nombre
 
  from clientes cte;
 select * from empleados;
