@@ -1,4 +1,4 @@
-# Apuntes SQL · TiendaLatam (versión SQL Server)
+# Apuntes SQL · Musa, tienda online de arte (versión SQL Server)
 
 > Versión de `apuntes.md` para **SQL Server (T-SQL)**. La normalización es igual en cualquier motor; lo que cambia son los tipos de datos y la sintaxis.
 
@@ -23,7 +23,7 @@ Son reglas que se aplican **en orden** para evitar datos duplicados y errores al
 | `DECIMAL(p,s)` / `NUMERIC(p,s)` | Decimales exactos (**dinero**). Son sinónimos | `CAST(1500.6789 AS DECIMAL(10,2))` → `1500.68` |
 | `NVARCHAR(n)` | Texto con límite, **con soporte Unicode** (tildes, ñ) | `N'Bogotá'` |
 | `NVARCHAR(MAX)` | Texto largo, hasta 2 GB | Descripciones, notas |
-| `VARCHAR(n)` | Texto con límite, sin Unicode completo | Códigos como `'ELEC-001'` |
+| `VARCHAR(n)` | Texto con límite, sin Unicode completo | Códigos como `'PINT-001'` |
 | `BIT` | Verdadero o falso: guarda `1` / `0` | `SELECT CAST(1 AS BIT) AS activo;` |
 | `DATE` | Fecha sin hora | `CAST('2024-06-27' AS DATE)` |
 | `DATETIME2` | Fecha y hora (hasta 100 nanosegundos) | `CAST('2024-03-15 10:30:25' AS DATETIME2)` |
@@ -51,7 +51,7 @@ Son reglas que se aplican **en orden** para evitar datos duplicados y errores al
 - **`CAST('tipo de dato texto' AS VARCHAR(10))`:** recorta a `'tipo de da'` sin avisar.
 - **`INSERT` de un texto más largo que la columna:** da el error `String or binary data would be truncated`.
 
-### Aplicado a TiendaLatam
+### Aplicado a Musa
 - **IDs, Cantidad, Stock** → `INT`. Para que el ID se genere solo: `INT IDENTITY(1,1) PRIMARY KEY`.
 - **Precio, PrecioUnitario, Total** → `DECIMAL(10,2)`. Nunca `FLOAT` para dinero.
 - **CodigoPais** → `CHAR(2)`
@@ -62,4 +62,5 @@ Son reglas que se aplican **en orden** para evitar datos duplicados y errores al
 - **FechaPedido** → `DATETIME2(0)`, es decir, sin fracciones de segundo.
 
 ## Diagrama
-Ver `diagrama_er_tiendalatam.png`: modelo normalizado con la tabla `CodigosPostales` (3FN).
+- `diagrama_er_musa.png`: **modelo lógico** normalizado con la tabla `CodigosPostales` (3FN).
+- `diagrama_er_sqlserver.png`: **modelo físico**, el que existe en la base de SQL Server, con tipos reales, UNIQUE, CHECK y NULL.

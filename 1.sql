@@ -135,3 +135,129 @@ WHERE o2.order_id IS NULL;
 
 -- * Restricciones CHECK: Una restriccion CHECK solo rechaza filas cuando 
 -- la condicion es FALSE. Si la condición es UNKNOWN, la fila se acepta. Por ejemplo, si tenemos CHECK (Columna > 5), una fila con Columna = NULL no se rechaza, porque NULL > 5 es UNKNOWN, no FALSE.
+
+
+/*select 'hi' as welcome;
+-- no necesita dividirse entre decimales
+select 1500 as numero_entero;
+-- convierte un valor de un tipo de dato a otro
+select cast(1500 as numeric(10,2)) as numero_decimal;
+-- 4 decimales, incluyendo la ,
+select cast(1500455636.67789 as numeric(12,2)) as numero_decimal;
+--psql:commands.sql:8: ERROR:  numeric field overflow
+--DETAIL:  A field with precision 10, scale 2 must round to an absolute value less than 10^8.
+select 'tipo_dato_texto' as tipo_dato;
+select 
+cast('tipo_de_dato_text' as varchar(16)) as tipo_dato2;
+select true as bolean_true;
+select false as bolean_false;
+
+select current_date as fecha_hoy;
+select '2024-07-31'::DATE 
+AS FECHA;
+
+select '2024-07-31'::TIMESTAMP 
+AS TIMESTAMP_ejemplo;
+
+SELECT NOW() AS MOMENTO_ACTUAL;*/
+
+
+
+--------------- dos 
+
+
+/*select 'hi' as welcome;
+-- no necesita dividirse entre decimales
+select 1500 as numero_entero;
+-- convierte un valor de un tipo de dato a otro
+select cast(1500 as numeric(10,2)) as numero_decimal;
+-- 4 decimales, incluyendo la ,
+select cast(1500455636.67789 as numeric(12,2)) as numero_decimal;
+--psql:commands.sql:8: ERROR:  numeric field overflow
+--DETAIL:  A field with precision 10, scale 2 must round to an absolute value less than 10^8.
+select 'tipo_dato_texto' as tipo_dato;
+select 
+cast('tipo_de_dato_text' as varchar(16)) as tipo_dato2;
+select true as bolean_true;
+select false as bolean_false;
+
+select current_date as fecha_hoy;
+select '2024-07-31'::DATE 
+AS FECHA;
+
+select '2024-07-31'::TIMESTAMP 
+AS TIMESTAMP_ejemplo;
+
+SELECT NOW() AS MOMENTO_ACTUAL;*/
+
+-- crear tablas
+-- forma 1: serial (clasica, muy usada)
+create table demo_tipos(
+  id serial primary key,
+  nombre text not null,
+  precio numeric(10,2),
+  activo boolean,
+  fecha_ingreso date,
+  creado_en TIMESTAMP
+);
+
+-- forma 2: generated always as identity (estandar moderno - recomendado)
+create table demo_tipos(
+  id integer generated always as identity primary key,
+  nombre text not null,
+  precio numeric(10,2),
+  activo boolean,
+  fecha_ingreso date,
+  creado_en TIMESTAMP
+);
+
+-- tabla clientes 
+-- int es la forma moderna y actual 
+create table clientes(
+  cliente_id integer generated always as identity primary key,
+  nombre text not null,
+  email varchar(100) not null unique,
+  telefono varchar(20),-- puede ser nullo
+  fecha_registro date not null default current_date,
+  activo boolean not null default true,
+  tipo_cliente_id integer not null
+);
+-- Usa VARCHAR(n) cuando el límite es una regla real del negocio, como un nombre de categoría o un código.
+-- Usa TEXT cuando no tiene sentido poner un límite, como una descripción o unas notas.
+-- Si quieres TEXT con límite, se hace con un CHECK: NombreCategoria TEXT NOT NULL CHECK (length(NombreCategoria) <= 60).
+create table categorias (
+  categoria_id integer generated always as identity primary key,
+  nombre text not null uniquem
+  description text
+)
+
+create table productos (
+  product_id integer generated always as identity primary key,
+  nombre text not null,
+  description text, 
+  precio numeric(10,2) not null,
+  stock integer not null default 0,
+  categoria_id integer not null
+)
+
+
+insert into demo_tipos
+--(id, nombre, precio, activo, fecha_ingreso, creado_en)
+values(1, 'nombre', 12.22, TRUE, '2024-01-01', NOW());
+select * from demo_tipos;
+
+
+select table_name 
+from information_schema.tables
+where table_schema = 'public'
+order by table;
+
+select 
+column_name, 
+data_type,
+is_nullable, 
+column_default  
+from information_schema.tables
+where table_schema = 'public'
+order by table;
+
