@@ -16,3 +16,4 @@ GO
 -- Escribe tu solución aquí:
 
 
+-- STDEV() OVER · z-score

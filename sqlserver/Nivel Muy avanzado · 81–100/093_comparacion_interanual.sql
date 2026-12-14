@@ -15,4 +15,4 @@ GO
 
 -- Escribe tu solución aquí:
 
-
+-- Agregación condicional · YoY

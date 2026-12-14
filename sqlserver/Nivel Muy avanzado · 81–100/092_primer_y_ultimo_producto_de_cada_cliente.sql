@@ -15,4 +15,4 @@ GO
 
 -- Escribe tu solución aquí:
 
-
+-- FIRST_VALUE · LAST_VALUE · marco de ventana

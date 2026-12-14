@@ -22,4 +22,6 @@ GO
 
 -- Escribe tu solución aquí:
 
+-- Concurrencia · UPDATE atómico · condiciones de carrera
+
 

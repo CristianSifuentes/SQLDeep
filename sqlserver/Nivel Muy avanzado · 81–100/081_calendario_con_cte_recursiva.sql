@@ -83,5 +83,16 @@ option (MAXRECURSION 100);
 -- and  '2024-12-01';
 SELECT *
 FROM pedidos
-WHERE FechaPedido >= cast('2024-12-01' as datetime2)
-  AND FechaPedido < cast('2024-12-31' as datetime2);
+WHERE (FechaPedido >= cast('2024-12-01' as datetime2)
+  AND FechaPedido < cast('2024-12-31' as datetime2))
+  and Estado != 'Cancelado';
+
+  select * from Pedidos where Estado != 'Cancelado'
+  select * from DetallePedidos
+  /*
+     Sin tablas auxiliares, genera con una CTE recursiva todos los días de
+     diciembre de 2024 y muestra para cada día: día de la semana en español,
+     pedidos y ventas (sin cancelados), incluidos los días sin ventas.
+  */
+  --- se llamara a si misma, 
+  --- hay que sacar todos pedidos de diciemnbre que no esten cancelados 

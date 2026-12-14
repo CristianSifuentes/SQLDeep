@@ -16,4 +16,4 @@ GO
 
 -- Escribe tu solución aquí:
 
-
+-- PIVOT dinámico · QUOTENAME · STRING_AGG
