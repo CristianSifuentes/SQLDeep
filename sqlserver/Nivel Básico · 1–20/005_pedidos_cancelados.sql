@@ -15,4 +15,9 @@ GO
 
 -- Escribe tu solución aquí:
 
+select ped.PedidoID, ped.FechaPedido, ped.Total from Pedidos ped 
+where ped.Estado = 'cancelado'
+order by ped.FechaPedido desc;
 
+-- porque: La intercalacion (collation) por defecto no distingue mayusculas 
+-- 'cancelado' tambien coincidiría

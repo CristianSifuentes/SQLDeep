@@ -13,5 +13,7 @@ USE Musa;
 GO
 
 -- Escribe tu solución aquí:
-
+select top(5) p.NombreProducto, p.Precio, p.Stock 
+from Productos p 
+order by p.Stock asc;
 
