@@ -16,5 +16,5 @@ USE Musa;
 GO
 
 -- Escribe tu solución aquí:
-
+-- FFSET … FETCH · keyset pagination
 

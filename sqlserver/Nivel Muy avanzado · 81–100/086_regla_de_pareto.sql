@@ -17,3 +17,4 @@ GO
 -- Escribe tu solución aquí:
 
 
+-- cumulado sobre total · Pareto

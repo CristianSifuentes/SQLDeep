@@ -15,4 +15,6 @@ GO
 
 -- Escribe tu solución aquí:
 
-
+select p.ProductoID, p.CodigoProducto, p.NombreProducto, p.Precio from Productos p
+where p.Precio > 500
+order by  p.Precio desc;

@@ -16,4 +16,4 @@ GO
 
 -- Escribe tu solución aquí:
 
-
+-- Self-join · market basket

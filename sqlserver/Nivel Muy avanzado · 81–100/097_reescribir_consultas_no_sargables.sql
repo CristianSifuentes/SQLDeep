@@ -21,5 +21,5 @@ USE Musa;
 GO
 
 -- Escribe tu solución aquí:
-
+-- Sargabilidad · índices
 

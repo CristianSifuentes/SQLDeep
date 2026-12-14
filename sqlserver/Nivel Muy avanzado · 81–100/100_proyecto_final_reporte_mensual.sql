@@ -23,5 +23,6 @@ USE Musa;
 GO
 
 -- Escribe tu solución aquí:
+-- ntegrador: proc + CTE + ventanas + validación
 
 

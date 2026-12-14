@@ -15,4 +15,6 @@ GO
 
 -- Escribe tu solución aquí:
 
+--  RANK · top 1 por grupo con empates
+
 

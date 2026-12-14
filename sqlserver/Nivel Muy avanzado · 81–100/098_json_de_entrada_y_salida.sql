@@ -17,4 +17,4 @@ GO
 
 -- Escribe tu solución aquí:
 
-
+--  FOR JSON PATH · OPENJSON

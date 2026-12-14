@@ -14,6 +14,14 @@
 USE Musa;
 GO
 
+select 
+cts.Nombre, 
+cts.Apellido, 
+cts.FechaRegistro 
+from Clientes cts
+where cts.FechaRegistro <= '2025-01-01'
+and cts.FechaRegistro >= '2024-01-01'
+order by cts.ClienteID;
 -- Escribe tu solución aquí:
 
 

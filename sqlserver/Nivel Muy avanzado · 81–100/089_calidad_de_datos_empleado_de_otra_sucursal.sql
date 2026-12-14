@@ -23,4 +23,5 @@ GO
 
 -- Escribe tu solución aquí:
 
+--Conceptos: Auditoría de datos · FK compuesta · WITH NOCHECK
 

@@ -15,5 +15,5 @@ USE Musa;
 GO
 
 -- Escribe tu solución aquí:
-
+-- Agregación condicional · churn
 
