@@ -1,0 +1,40 @@
+﻿ProductoID,CodigoProducto,NombreProducto,CategoriaID,Precio,Stock,Descripcion,Activo
+1,PINT-001,Óleo Atardecer en los Andes,1,2299.99,399,"Óleo sobre lienzo, 100 x 70 cm, firmado",1
+2,PINT-002,Acuarela Puerto de Valparaíso,1,389.99,18,"Acuarela sobre papel de algodón, 50 x 35 cm",1
+3,PINT-003,Acrílico Ritmo Urbano,1,599.99,142,"Acrílico abstracto sobre lienzo, 80 x 80 cm",1
+4,PINT-004,Acuarela Colibrí,1,149.99,387,"Acuarela miniatura enmarcada, 20 x 20 cm",1
+5,PINT-005,Carboncillo Estudio de Manos,1,99.99,17,"Dibujo al carboncillo sobre papel, 30 x 40 cm",1
+6,PINT-006,Óleo Bodegón con Granadas,1,349.99,408,"Óleo sobre tabla, 60 x 50 cm",1
+7,PINT-007,Tríptico Mar del Plata,1,879.99,484,"Tres paneles en acrílico, 150 x 50 cm en total",1
+8,PINT-008,Pastel Mercado de Otavalo,1,119.99,359,"Pastel seco sobre papel, 40 x 30 cm",1
+9,ESC-001,Bronce Pequeño Cóndor,2,129.99,279,"Escultura en bronce a la cera perdida, 25 cm",1
+10,ESC-002,Máscara Diablada Tallada,2,79.99,310,"Talla en madera policromada, 35 cm",1
+11,ESC-003,Resina Bailarina,2,89.99,427,"Escultura en resina patinada, 30 cm",1
+12,ESC-004,Piedra Pachamama,2,249.99,44,"Escultura en piedra de Huamanga, 40 cm",1
+13,ESC-005,Alambre Tango,2,69.99,356,"Figura de alambre de cobre, 28 cm",1
+14,ESC-006,Hierro Torso,2,189.99,12,"Escultura en hierro soldado, 60 cm",1
+15,FOTO-001,Fotografía Salar de Uyuni,3,599.99,428,"Impresión giclée, edición 1/10, 90 x 60 cm",1
+16,FOTO-002,Fotografía Calles de Cartagena,3,89.99,171,"Impresión fine art, 40 x 30 cm",1
+17,FOTO-003,Fotografía Patagonia Nocturna,3,199.99,378,"Astrofotografía en papel baritado, 60 x 40 cm",1
+18,FOTO-004,Fotografía Machu Picchu al Alba,3,499.99,62,"Edición limitada 1/5, firmada, 100 x 70 cm",1
+19,FOTO-005,Fotografía Valparaíso en Color,3,149.99,263,"Impresión sobre aluminio, 50 x 50 cm",1
+20,MAT-001,Set de Pinceles Pelo de Marta,4,18.99,230,6 pinceles redondos para acuarela,1
+21,MAT-002,Óleos Profesionales 6 Colores,4,14.99,63,"Tubos de 40 ml, alta pigmentación",1
+22,MAT-003,Bloc de Acuarela 300 g A4,4,22.99,180,20 hojas de papel 100 % algodón,1
+23,MAT-004,Lienzo con Bastidor 50x70,4,24.99,274,Lienzo de algodón imprimado,1
+24,CER-001,Vasija Ceremonial de Gres,5,899.99,23,"Pieza única torneada a mano, 45 cm",1
+25,CER-002,Taza Raku Esmaltada,5,59.99,385,"Cerámica raku, 300 ml",1
+26,CER-003,Jarrón Azul Talavera,5,249.99,16,"Talavera pintada a mano, 30 cm",1
+27,CER-004,Cuenco Pintado a Mano,5,39.99,361,"Cerámica esmaltada, 18 cm de diámetro",1
+28,CER-005,Set de Platos de Barro Negro,5,49.99,70,4 platos de barro negro,1
+29,LIB-001,La Historia del Arte - Gombrich,6,42.99,476,Edición ilustrada en tapa dura,1
+30,LIB-002,El Diario de Frida Kahlo,6,12.99,298,Facsímil del diario ilustrado,1
+31,LIB-003,Modos de Ver - John Berger,6,24.99,439,Ensayo clásico sobre la imagen,1
+32,LIB-004,Botero - Obra Completa,6,59.99,347,Monografía con 300 reproducciones,1
+33,GRAB-001,Xilografía Selva,7,139.99,337,"Grabado en madera, edición 12/30",1
+34,GRAB-002,Serigrafía Ojo de Dios,7,29.99,27,"Serigrafía a 4 tintas, edición 40/100",1
+35,GRAB-003,Litografía Ciudad Vertical,7,89.99,459,"Litografía sobre papel de algodón, edición 7/25",1
+36,ILUS-001,Ilustración Ciudad Neón,8,89.99,329,Impresión giclée de ilustración digital,1
+37,ILUS-002,Lámina Flora Andina,8,34.99,127,Lámina botánica A3,1
+38,ILUS-003,Postales Ilustradas x20,8,24.99,241,Set de 20 postales de artistas,1
+39,ILUS-004,Lámina Mapa Mítico de América,8,54.99,137,Lámina A2 en papel texturado,1
