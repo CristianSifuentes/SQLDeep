@@ -13,6 +13,8 @@
 USE Musa;
 GO
 
+select * from Clientes cts 
+where cts.Apellido like 'R%' 
 -- Escribe tu solución aquí:
 
 
