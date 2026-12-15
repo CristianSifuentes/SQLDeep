@@ -14,5 +14,8 @@ GO
 
 -- Escribe tu solución aquí:
 select count(*)  from Pedidos pd 
-where pd.Notas is null
+where pd.Notas is null;
+
+select count(*) from Pedidos pdf 
+where pdf.Notas is not null;
 

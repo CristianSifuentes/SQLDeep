@@ -12,6 +12,10 @@
 USE Musa;
 GO
 
+
+select * from Sucursales sc 
+where sc.PaisID <> 1;
+
 -- Escribe tu solución aquí:
 
 

@@ -16,5 +16,5 @@ GO
 
 
 select * from Pedidos P 
-where p.FechaPedido >= '2024-12-01' and p.FechaPedido <= '2024-12-31'
+where p.FechaPedido >= '2024-12-01' and p.FechaPedido <= '2025-01-01'
 order by p.FechaPedido desc;

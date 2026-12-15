@@ -15,7 +15,7 @@ GO
 select 
 pts.ProductoID,
 pts.NombreProducto, 
- MAX(pts.Precio) from Productos pts
+ MAX(round(pts.Precio, 2)) from Productos pts
 GROUP BY pts.ProductoID, pts.NombreProducto 
 order by pts.ProductoID desc; 
 -- Escribe tu solución aquí:

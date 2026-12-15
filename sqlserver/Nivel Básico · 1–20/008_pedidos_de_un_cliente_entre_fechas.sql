@@ -22,8 +22,10 @@ GO
 --  )
 -- -- Escribe tu solución aquí:
 
+-- entre el 1 de enero y el 30 de septiembre de 2024
+
 select p.ClienteID,p.FechaPedido,p.Estado from Pedidos P
 where (p.FechaPedido >= '2024-01-01'
-and p.FechaPedido < '2024-11-30') and p.ClienteID = 81
+and p.FechaPedido <'2024-11-30') and p.ClienteID = 81
 order by p.FechaPedido desc
 

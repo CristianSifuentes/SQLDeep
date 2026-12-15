@@ -24,14 +24,17 @@ GO
 select 
 COUNT(distinct(cts.ClienteID)) as Clientes, 
 COUNT(distinct(ped.PedidoID)) as Pedidos, 
-COUNT(distinct(pts.ProductoID)) as Productos
-from Clientes cts left JOIN Pedidos ped on ped.ClienteID = cts.ClienteID left JOIN
-Productos pts on pts.ProductoID = ped.PedidoID;
+COUNT(distinct(prd.ProductoID)) as Productos
+from Clientes cts 
+left JOIN Pedidos ped on ped.ClienteID = cts.ClienteID 
+LEFT JOIN DetallePedidos dtp on dtp.PedidoID = ped.PedidoID
+LEFT JOIN Productos prd on prd.ProductoID = dtp.ProductoID 
 
 select COUNT(*) from Pedidos pds;
 select COUNT(*) from Productos pds; 
 select COUNT(*) from Clientes cts ;
-
+select * from Pedidos;
+select * from DetallePedidos;
 
 
 
