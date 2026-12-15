@@ -13,6 +13,9 @@
 USE Musa;
 GO
 
+select cts.ClienteID,  CONCAT(cts.Nombre,' ' ,cts.Apellido) as NombreCompleto, cts.Email from Clientes cts
+order by cts.ClienteID desc;
+
 -- Escribe tu solución aquí:
 
 

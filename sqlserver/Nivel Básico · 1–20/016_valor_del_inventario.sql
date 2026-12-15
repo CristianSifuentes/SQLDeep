@@ -15,4 +15,38 @@ GO
 
 -- Escribe tu solución aquí:
 
+drop table #ValorInventario;
+drop table #TempFormar;
+create table #ValorInventario
+(
+  ProductoID int PRIMARY KEY,
+  ValorInvemtario DECIMAL
+);
+insert into #ValorInventario
+select 
+pts.ProductoID, (pts.Precio * pts.Stock) as valor_inventario
+from Productos pts order by ProductoID
+create table #TempFormar
+(
+  ProductoID int PRIMARY key,
+  ValorInventarioS VARCHAR
+)
 
+
+--SELECT '$' + CONVERT(VARCHAR, CAST(12345 AS MONEY), 1); -- Resultado: $12,345.00
+
+
+-- INSERT INTO #TempUsuarios (Id, Nombre)
+-- VALUES (1, 'Ana'), (2, 'Luis');
+
+
+-- insert 
+-- #ValorInventario  
+-- into #TempFormar
+--select top(5) *, vi.ProductoID,  '$' +  CONVERT(VARCHAR, CAST(vi.ValorInvemtario as MONEY), 1)) from #ValorInventario vi order by ValorInvemtario DESC;
+
+select 
+vinv.ProductoID, 
+vinv.ValorInvemtario, 
+'$' + CONVERT(VARCHAR(20), vinv.ValorInvemtario, 1) as  monto_formateado
+from #ValorInventario vinv ORDER by  vinv.ValorInvemtario desc;

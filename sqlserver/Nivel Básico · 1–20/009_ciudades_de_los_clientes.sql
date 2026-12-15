@@ -13,6 +13,12 @@
 USE Musa;
 GO
 
+
+select * from Paises
+
+select distinct(cts.PaisID) from Clientes cts 
+
+select distinct(cts2.Ciudad) from Clientes cts2;
 -- Escribe tu solución aquí:
 
 

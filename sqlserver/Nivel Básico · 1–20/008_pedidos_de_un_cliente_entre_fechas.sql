@@ -13,7 +13,17 @@
    ======================================================================== */
 USE Musa;
 GO
+--  select p.EmpleadoID, p.Estado, p.Estado, p.FechaPedido
+--  from Pedidos p 
+--  where p.ClienteID = 81
+--  and (
+--      p.FechaPedido >= '2024-01-01' 
+--     and p.FechaPedido < '2024-30-11'
+--  )
+-- -- Escribe tu solución aquí:
 
--- Escribe tu solución aquí:
-
+select p.ClienteID,p.FechaPedido,p.Estado from Pedidos P
+where (p.FechaPedido >= '2024-01-01'
+and p.FechaPedido < '2024-11-30') and p.ClienteID = 81
+order by p.FechaPedido desc
 

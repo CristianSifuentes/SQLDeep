@@ -12,7 +12,17 @@
    ======================================================================== */
 USE Musa;
 GO
-
+select 
+pts.ProductoID,
+pts.NombreProducto, 
+ MAX(pts.Precio) from Productos pts
+GROUP BY pts.ProductoID, pts.NombreProducto 
+order by pts.ProductoID desc; 
 -- Escribe tu solución aquí:
 
+select * from Pedidos ped;
+select * from Productos pds;
+select 
+max(pds.Precio) as max, 
+MIN(pds.Precio) as min from productos pds;
 

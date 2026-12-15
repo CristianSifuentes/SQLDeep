@@ -15,3 +15,6 @@ GO
 -- Escribe tu solución aquí:
 
 
+select * from Pedidos P 
+where p.FechaPedido >= '2024-12-01' and p.FechaPedido <= '2024-12-31'
+order by p.FechaPedido desc;

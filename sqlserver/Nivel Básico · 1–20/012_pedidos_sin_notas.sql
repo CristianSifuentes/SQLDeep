@@ -13,5 +13,6 @@ USE Musa;
 GO
 
 -- Escribe tu solución aquí:
-
+select count(*)  from Pedidos pd 
+where pd.Notas is null
 
