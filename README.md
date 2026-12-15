@@ -79,10 +79,38 @@ The original notes inside [`1.sql`](1.sql) are written in **Spanish**; this READ
 
 ```text
 SQLDeep/
-├── 1.sql        ← Lesson 1 (anti-join) + Lesson 2 (3VL & NULL traps)
-├── README.md    ← you are here
-└── LICENSE      ← Apache 2.0
+├── 1.sql                        ← Lesson 1 (anti-join) + Lesson 2 (3VL & NULL traps)
+├── query-first-approach.sql     ← scratch queries
+│
+├── ── Musa: the practice database (online art store) ──────────────────────
+├── cvs/                         ← 9 CSVs: countries, categories, products, orders…
+├── docker-compose.yml           ← SQL Server 2022 container `musa-sqlserver`
+├── diagrama_er_*.png/.svg       ← ER diagrams (logical + SQL Server physical)
+├── normalizacion_*.xlsx         ← 1NF → 2NF → 3NF walkthrough
+├── apuntes.md                   ← notes: normalization, data types, TiendaLatam → Musa
+├── apuntes_sqlserver.md         ← notes: SQL Server in Docker
+│
+├── ── SQL practice ───────────────────────────────────────────────────────
+├── sqlserver/                   ← create + load scripts, and 100 exercises (T-SQL)
+│   └── Nivel Básico · 1–20/ … Nivel Muy avanzado · 81–100/
+├── postgresql/                  ← same 100 exercises, with PostgreSQL notes
+├── ejercicios/                  ← PDFs: 100 exercises + answers
+├── revisiones/                  ← reviews of my solutions (hints, not answers)
+├── conceptos/                   ← living notes: column functions, CTE ideas
+│
+├── ── From SQL to .NET ───────────────────────────────────────────────────
+├── ruta_estudio_dotnet.md       ← study path: NetMentor courses → Musa API
+├── api/
+│   ├── README.md                ← build the Musa API step by step (9 phases)
+│   ├── docs/decisiones.md       ← architecture decisions (ADR style)
+│   ├── docs/arquitectura-celular.md ← how it scales: Alan Kay's cell analogy
+│   └── prototipo-celular/       ← runnable modular-monolith prototype (.NET 11)
+│
+├── README.md                    ← you are here
+└── LICENSE                      ← Apache 2.0
 ```
+
+> 📝 The Musa material (exercises, notes, API guide) is written in **Spanish**.
 
 ---
 
@@ -156,6 +184,12 @@ VALUES (8, 'Big Mouse', 13500, 3);
 2. Run the [setup script](#the-playground-schema).
 3. Open [`1.sql`](1.sql) and **uncomment one block at a time**.
 4. Before running it, **predict the output**. Then run it and compare.
+
+### Practicing with Musa (SQL Server in Docker)
+1. Start the database: `docker compose up -d`, then load it with `docker exec musa-sqlserver bash /scripts/cargar.sh` (9 tables, 200 orders).
+2. Pick an exercise in [`sqlserver/`](sqlserver/) (or [`postgresql/`](postgresql/)). Each file has the statement; write your solution below it.
+3. Check yourself against [`ejercicios/respuestas_tsql_musa.pdf`](ejercicios/) **only after** trying.
+4. Ask for a review: hints and verdicts are saved in [`revisiones/`](revisiones/).
 
 ---
 
@@ -396,12 +430,24 @@ INSERT INTO Demo VALUES (3);     -- rejected: 3 > 5 is FALSE
 
 ## Roadmap
 
+**SQL**
 - [x] Greatest-per-group with anti-join
 - [x] Three-valued logic & `NULL` traps
+- [x] Musa practice database (SQL Server in Docker + PostgreSQL scripts)
+- [x] Column-level functions (`conceptos/README.md`)
+- [x] Musa exercises · Nivel Básico 1–20
+- [ ] Musa exercises · Nivel Medio 21–40
 - [ ] JOIN debugging habit (full write-up)
-- [ ] Window functions (`ROW_NUMBER`, `RANK`, `LAG`/`LEAD`)
-- [ ] CTEs and recursive queries
+- [ ] Window functions (`ROW_NUMBER`, `RANK`, `LAG`/`LEAD`) · exercises 41–60
+- [ ] CTEs and recursive queries · exercise 81 in progress (`revisiones/`)
 - [ ] Indexes and execution plans
+
+**From SQL to .NET** (see [`ruta_estudio_dotnet.md`](ruta_estudio_dotnet.md))
+- [x] Study path with NetMentor courses and reference projects
+- [x] Musa API plan: 9 phases + architecture decisions
+- [x] Cell architecture prototype (modular monolith, .NET 11)
+- [ ] API phase 1 · Categories CRUD
+- [ ] API phases 2–9
 
 ---
 

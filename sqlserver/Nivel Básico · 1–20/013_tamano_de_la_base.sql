@@ -11,6 +11,11 @@
    ======================================================================== */
 USE Musa;
 GO
+
+-- ========================================================================
+-- TU INTENTO (comentado para que no se ejecute; queda como historial)
+-- ========================================================================
+/*
 -- una subconsulta escalar en SQL es una consulta anidada entre parentesis que devuelvem un 
 -- unico valor 
 -- Escribe tu solución aquí:
@@ -35,6 +40,20 @@ select COUNT(*) from Productos pds;
 select COUNT(*) from Clientes cts ;
 select * from Pedidos;
 select * from DetallePedidos;
+*/
 
+-- ========================================================================
+-- CORRECCIÓN
+-- ========================================================================
+-- Qué estaba mal:
+--   1. Primer intento: el JOIN ProductoID = PedidoID no tiene sentido.
+--   2. Segundo intento (Clientes -> Pedidos -> DetallePedidos -> Productos):
+--      cuenta los productos VENDIDOS, no los del catálogo. Da 39 solo porque
+--      todos se vendieron alguna vez. Además combina ~600 filas para contar.
+-- Las tablas no tienen que relacionarse: cada conteo es independiente.
+-- Subconsulta escalar = consulta entre paréntesis que devuelve UN valor.
 
-
+SELECT (SELECT COUNT(*) FROM Clientes)  AS Clientes,
+       (SELECT COUNT(*) FROM Productos) AS Productos,
+       (SELECT COUNT(*) FROM Pedidos)   AS Pedidos;
+-- Resultado: 100 | 39 | 200

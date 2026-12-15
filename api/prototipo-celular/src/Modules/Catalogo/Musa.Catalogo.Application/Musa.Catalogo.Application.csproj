@@ -1,0 +1,11 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Musa.Catalogo.Domain\Musa.Catalogo.Domain.csproj" />
+    <ProjectReference Include="..\Musa.Catalogo.Contracts\Musa.Catalogo.Contracts.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+  </PropertyGroup>
+
+</Project>
