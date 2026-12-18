@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1030" width="1600" height="1030">
+<rect width="1600" height="1030" style="fill:#ffffff"/>
+<line x1="190" y1="300" x2="400" y2="184" style="stroke:#475569;stroke-width:2.2"/>
+<circle cx="400" cy="184" r="6" style="fill:#475569"/>
+<circle cx="209.25735664556882" cy="289.36260299578106" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="209.25735664556882" y="294.36260299578106" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">N</text>
+<circle cx="378.99197456847037" cy="195.6044330955116" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="378.99197456847037" y="200.6044330955116" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">1</text>
+<rect x="219.0" y="227" width="62" height="20" rx="10" style="fill:#f1f5f9;stroke:#cbd5e1"/><text x="250" y="242" text-anchor="middle" style="fill:#334155;font:600 12.5px monospace">PaisID</text>
+<line x1="650" y1="300" x2="560" y2="184" style="stroke:#475569;stroke-width:2.2"/>
+<circle cx="560" cy="184" r="6" style="fill:#475569"/>
+<circle cx="636.5140637367151" cy="282.61812659398834" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="636.5140637367151" y="287.61812659398834" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">N</text>
+<circle cx="574.7119304690381" cy="202.96204371564912" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="574.7119304690381" y="207.96204371564912" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">1</text>
+<rect x="529.0" y="237" width="62" height="20" rx="10" style="fill:#f1f5f9;stroke:#cbd5e1"/><text x="560" y="252" text-anchor="middle" style="fill:#334155;font:600 12.5px monospace">PaisID</text>
+<line x1="820" y1="300" x2="950" y2="159" style="stroke:#475569;stroke-width:2.2"/>
+<circle cx="950" cy="159" r="6" style="fill:#475569"/>
+<circle cx="834.9126308301845" cy="283.8255311764921" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="834.9126308301845" y="288.8255311764921" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">N</text>
+<circle cx="933.7316754579805" cy="176.64487508019042" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="933.7316754579805" y="181.64487508019042" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">1</text>
+<rect x="841.0" y="227" width="118" height="20" rx="10" style="fill:#f1f5f9;stroke:#cbd5e1"/><text x="900" y="242" text-anchor="middle" style="fill:#334155;font:600 12.5px monospace">TipoClienteID</text>
+<line x1="1390" y1="300" x2="1390" y2="159" style="stroke:#475569;stroke-width:2.2"/>
+<circle cx="1390" cy="159" r="6" style="fill:#475569"/>
+<circle cx="1390.0" cy="278.0" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="1390.0" y="283.0" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">N</text>
+<circle cx="1390.0" cy="183.0" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="1390.0" y="188.0" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">1</text>
+<rect x="1349.0" y="222" width="102" height="20" rx="10" style="fill:#f1f5f9;stroke:#cbd5e1"/><text x="1400" y="237" text-anchor="middle" style="fill:#334155;font:600 12.5px monospace">CategoriaID</text>
+<line x1="190" y1="690" x2="190" y2="500" style="stroke:#475569;stroke-width:2.2"/>
+<circle cx="190" cy="500" r="6" style="fill:#475569"/>
+<circle cx="190.0" cy="668.0" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="190.0" y="673.0" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">N</text>
+<circle cx="190.0" cy="524.0" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="190.0" y="529.0" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">1</text>
+<rect x="153.0" y="587" width="94" height="20" rx="10" style="fill:#f1f5f9;stroke:#cbd5e1"/><text x="200" y="602" text-anchor="middle" style="fill:#334155;font:600 12.5px monospace">SucursalID</text>
+<line x1="520" y1="780" x2="340" y2="780" style="stroke:#475569;stroke-width:2.2"/>
+<circle cx="340" cy="780" r="6" style="fill:#475569"/>
+<circle cx="498.0" cy="780.0" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="498.0" y="785.0" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">N</text>
+<circle cx="364.0" cy="780.0" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="364.0" y="785.0" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">1</text>
+<rect x="383.0" y="757" width="94" height="20" rx="10" style="fill:#f1f5f9;stroke:#cbd5e1"/><text x="430" y="772" text-anchor="middle" style="fill:#334155;font:600 12.5px monospace">EmpleadoID</text>
+<line x1="560" y1="690" x2="340" y2="470" style="stroke:#475569;stroke-width:2.2"/>
+<circle cx="340" cy="470" r="6" style="fill:#475569"/>
+<circle cx="544.4436508138959" cy="674.4436508138959" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="544.4436508138959" y="679.4436508138959" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">N</text>
+<circle cx="356.97056274847716" cy="486.97056274847716" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="356.97056274847716" y="491.97056274847716" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">1</text>
+<rect x="353.0" y="547" width="94" height="20" rx="10" style="fill:#f1f5f9;stroke:#cbd5e1"/><text x="400" y="562" text-anchor="middle" style="fill:#334155;font:600 12.5px monospace">SucursalID</text>
+<line x1="710" y1="690" x2="710" y2="600" style="stroke:#475569;stroke-width:2.2"/>
+<circle cx="710" cy="600" r="6" style="fill:#475569"/>
+<circle cx="710.0" cy="668.0" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="710.0" y="673.0" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">N</text>
+<circle cx="710.0" cy="624.0" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="710.0" y="629.0" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">1</text>
+<rect x="677.0" y="637" width="86" height="20" rx="10" style="fill:#f1f5f9;stroke:#cbd5e1"/><text x="720" y="652" text-anchor="middle" style="fill:#334155;font:600 12.5px monospace">ClienteID</text>
+<line x1="1000" y1="780" x2="820" y2="780" style="stroke:#475569;stroke-width:2.2"/>
+<circle cx="820" cy="780" r="6" style="fill:#475569"/>
+<circle cx="978.0" cy="780.0" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="978.0" y="785.0" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">N</text>
+<circle cx="844.0" cy="780.0" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="844.0" y="785.0" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">1</text>
+<rect x="871.0" y="757" width="78" height="20" rx="10" style="fill:#f1f5f9;stroke:#cbd5e1"/><text x="910" y="772" text-anchor="middle" style="fill:#334155;font:600 12.5px monospace">PedidoID</text>
+<line x1="1150" y1="690" x2="1390" y2="550" style="stroke:#475569;stroke-width:2.2"/>
+<circle cx="1390" cy="550" r="6" style="fill:#475569"/>
+<circle cx="1169.0031358197655" cy="678.9148374384702" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="1169.0031358197655" y="683.9148374384702" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">N</text>
+<circle cx="1369.2693063784377" cy="562.0929046125781" r="11" style="fill:#fff;stroke:#475569;stroke-width:1.5"/><text x="1369.2693063784377" y="567.0929046125781" text-anchor="middle" style="fill:#334155;font:700 13px sans-serif">1</text>
+<rect x="1243.0" y="617" width="94" height="20" rx="10" style="fill:#f1f5f9;stroke:#cbd5e1"/><text x="1290" y="632" text-anchor="middle" style="fill:#334155;font:600 12.5px monospace">ProductoID</text>
+<rect x="300" y="40" width="300" height="150" rx="10" style="fill:#eff6ff;stroke:#2563eb;stroke-width:2"/>
+<path d="M300 50 a10 10 0 0 1 10 -10 h280 a10 10 0 0 1 10 10 v30 h-300 z" style="fill:#2563eb"/>
+<text x="314" y="67" style="fill:#fff;font:700 19px sans-serif">Paises</text>
+<text x="586" y="66" text-anchor="end" style="fill:#fff;font:400 14px sans-serif;opacity:.9">12 filas</text>
+<rect x="312" y="86" width="30" height="19" rx="4" style="fill:#b91c1c"/><text x="327" y="100" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">PK</text>
+<text x="352" y="100" style="fill:#1f2937;font:700 16px monospace">PaisID</text>
+<text x="352" y="125" style="fill:#1f2937;font:400 16px monospace">CodigoPais</text>
+<text x="352" y="150" style="fill:#1f2937;font:400 16px monospace">NombrePais</text>
+<text x="352" y="175" style="fill:#1f2937;font:400 16px monospace">Continente</text><rect x="820" y="40" width="300" height="125" rx="10" style="fill:#eff6ff;stroke:#2563eb;stroke-width:2"/>
+<path d="M820 50 a10 10 0 0 1 10 -10 h280 a10 10 0 0 1 10 10 v30 h-300 z" style="fill:#2563eb"/>
+<text x="834" y="67" style="fill:#fff;font:700 19px sans-serif">TiposCliente</text>
+<text x="1106" y="66" text-anchor="end" style="fill:#fff;font:400 14px sans-serif;opacity:.9">4 filas</text>
+<rect x="832" y="86" width="30" height="19" rx="4" style="fill:#b91c1c"/><text x="847" y="100" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">PK</text>
+<text x="872" y="100" style="fill:#1f2937;font:700 16px monospace">TipoClienteID</text>
+<text x="872" y="125" style="fill:#1f2937;font:400 16px monospace">NombreTipo</text>
+<text x="872" y="150" style="fill:#1f2937;font:400 16px monospace">Descripcion</text><rect x="1240" y="40" width="300" height="125" rx="10" style="fill:#eff6ff;stroke:#2563eb;stroke-width:2"/>
+<path d="M1240 50 a10 10 0 0 1 10 -10 h280 a10 10 0 0 1 10 10 v30 h-300 z" style="fill:#2563eb"/>
+<text x="1254" y="67" style="fill:#fff;font:700 19px sans-serif">Categorias</text>
+<text x="1526" y="66" text-anchor="end" style="fill:#fff;font:400 14px sans-serif;opacity:.9">11 filas</text>
+<rect x="1252" y="86" width="30" height="19" rx="4" style="fill:#b91c1c"/><text x="1267" y="100" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">PK</text>
+<text x="1292" y="100" style="fill:#1f2937;font:700 16px monospace">CategoriaID</text>
+<text x="1292" y="125" style="fill:#1f2937;font:400 16px monospace">NombreCategoria</text>
+<text x="1292" y="150" style="fill:#1f2937;font:400 16px monospace">Descripcion</text><rect x="40" y="300" width="300" height="200" rx="10" style="fill:#ecfdf5;stroke:#059669;stroke-width:2"/>
+<path d="M40 310 a10 10 0 0 1 10 -10 h280 a10 10 0 0 1 10 10 v30 h-300 z" style="fill:#059669"/>
+<text x="54" y="327" style="fill:#fff;font:700 19px sans-serif">Sucursales</text>
+<text x="326" y="326" text-anchor="end" style="fill:#fff;font:400 14px sans-serif;opacity:.9">20 filas</text>
+<rect x="52" y="346" width="30" height="19" rx="4" style="fill:#b91c1c"/><text x="67" y="360" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">PK</text>
+<text x="92" y="360" style="fill:#1f2937;font:700 16px monospace">SucursalID</text>
+<text x="92" y="385" style="fill:#1f2937;font:400 16px monospace">NombreSucursal</text>
+<text x="92" y="410" style="fill:#1f2937;font:400 16px monospace">Ciudad</text>
+<rect x="52" y="421" width="30" height="19" rx="4" style="fill:#7c3aed"/><text x="67" y="435" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">FK</text>
+<text x="92" y="435" style="fill:#1f2937;font:400 16px monospace">PaisID</text>
+<text x="92" y="460" style="fill:#1f2937;font:400 16px monospace">DireccionCompleta</text>
+<text x="92" y="485" style="fill:#1f2937;font:400 16px monospace">Activo</text><rect x="560" y="300" width="300" height="300" rx="10" style="fill:#ecfdf5;stroke:#059669;stroke-width:2"/>
+<path d="M560 310 a10 10 0 0 1 10 -10 h280 a10 10 0 0 1 10 10 v30 h-300 z" style="fill:#059669"/>
+<text x="574" y="327" style="fill:#fff;font:700 19px sans-serif">Clientes</text>
+<text x="846" y="326" text-anchor="end" style="fill:#fff;font:400 14px sans-serif;opacity:.9">100 filas</text>
+<rect x="572" y="346" width="30" height="19" rx="4" style="fill:#b91c1c"/><text x="587" y="360" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">PK</text>
+<text x="612" y="360" style="fill:#1f2937;font:700 16px monospace">ClienteID</text>
+<text x="612" y="385" style="fill:#1f2937;font:400 16px monospace">Nombre</text>
+<text x="612" y="410" style="fill:#1f2937;font:400 16px monospace">Apellido</text>
+<text x="612" y="435" style="fill:#1f2937;font:400 16px monospace">Email</text>
+<text x="612" y="460" style="fill:#1f2937;font:400 16px monospace">Telefono</text>
+<rect x="572" y="471" width="30" height="19" rx="4" style="fill:#7c3aed"/><text x="587" y="485" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">FK</text>
+<text x="612" y="485" style="fill:#1f2937;font:400 16px monospace">PaisID</text>
+<text x="612" y="510" style="fill:#1f2937;font:400 16px monospace">Ciudad</text>
+<rect x="572" y="521" width="30" height="19" rx="4" style="fill:#7c3aed"/><text x="587" y="535" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">FK</text>
+<text x="612" y="535" style="fill:#1f2937;font:400 16px monospace">TipoClienteID</text>
+<text x="612" y="560" style="fill:#1f2937;font:400 16px monospace">FechaRegistro</text>
+<text x="612" y="585" style="fill:#1f2937;font:400 16px monospace">Activo</text><rect x="1240" y="300" width="300" height="250" rx="10" style="fill:#ecfdf5;stroke:#059669;stroke-width:2"/>
+<path d="M1240 310 a10 10 0 0 1 10 -10 h280 a10 10 0 0 1 10 10 v30 h-300 z" style="fill:#059669"/>
+<text x="1254" y="327" style="fill:#fff;font:700 19px sans-serif">Productos</text>
+<text x="1526" y="326" text-anchor="end" style="fill:#fff;font:400 14px sans-serif;opacity:.9">39 filas</text>
+<rect x="1252" y="346" width="30" height="19" rx="4" style="fill:#b91c1c"/><text x="1267" y="360" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">PK</text>
+<text x="1292" y="360" style="fill:#1f2937;font:700 16px monospace">ProductoID</text>
+<text x="1292" y="385" style="fill:#1f2937;font:400 16px monospace">CodigoProducto</text>
+<text x="1292" y="410" style="fill:#1f2937;font:400 16px monospace">NombreProducto</text>
+<rect x="1252" y="421" width="30" height="19" rx="4" style="fill:#7c3aed"/><text x="1267" y="435" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">FK</text>
+<text x="1292" y="435" style="fill:#1f2937;font:400 16px monospace">CategoriaID</text>
+<text x="1292" y="460" style="fill:#1f2937;font:400 16px monospace">Precio</text>
+<text x="1292" y="485" style="fill:#1f2937;font:400 16px monospace">Stock</text>
+<text x="1292" y="510" style="fill:#1f2937;font:400 16px monospace">Descripcion</text>
+<text x="1292" y="535" style="fill:#1f2937;font:400 16px monospace">Activo</text><rect x="40" y="690" width="300" height="250" rx="10" style="fill:#ecfdf5;stroke:#059669;stroke-width:2"/>
+<path d="M40 700 a10 10 0 0 1 10 -10 h280 a10 10 0 0 1 10 10 v30 h-300 z" style="fill:#059669"/>
+<text x="54" y="717" style="fill:#fff;font:700 19px sans-serif">Empleados</text>
+<text x="326" y="716" text-anchor="end" style="fill:#fff;font:400 14px sans-serif;opacity:.9">40 filas</text>
+<rect x="52" y="736" width="30" height="19" rx="4" style="fill:#b91c1c"/><text x="67" y="750" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">PK</text>
+<text x="92" y="750" style="fill:#1f2937;font:700 16px monospace">EmpleadoID</text>
+<text x="92" y="775" style="fill:#1f2937;font:400 16px monospace">Nombre</text>
+<text x="92" y="800" style="fill:#1f2937;font:400 16px monospace">Apellido</text>
+<text x="92" y="825" style="fill:#1f2937;font:400 16px monospace">Email</text>
+<rect x="52" y="836" width="30" height="19" rx="4" style="fill:#7c3aed"/><text x="67" y="850" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">FK</text>
+<text x="92" y="850" style="fill:#1f2937;font:400 16px monospace">SucursalID</text>
+<text x="92" y="875" style="fill:#1f2937;font:400 16px monospace">FechaIngreso</text>
+<text x="92" y="900" style="fill:#1f2937;font:400 16px monospace">Cargo</text>
+<text x="92" y="925" style="fill:#1f2937;font:400 16px monospace">Activo</text><rect x="520" y="690" width="300" height="250" rx="10" style="fill:#fffbeb;stroke:#d97706;stroke-width:2"/>
+<path d="M520 700 a10 10 0 0 1 10 -10 h280 a10 10 0 0 1 10 10 v30 h-300 z" style="fill:#d97706"/>
+<text x="534" y="717" style="fill:#fff;font:700 19px sans-serif">Pedidos</text>
+<text x="806" y="716" text-anchor="end" style="fill:#fff;font:400 14px sans-serif;opacity:.9">200 filas</text>
+<rect x="532" y="736" width="30" height="19" rx="4" style="fill:#b91c1c"/><text x="547" y="750" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">PK</text>
+<text x="572" y="750" style="fill:#1f2937;font:700 16px monospace">PedidoID</text>
+<rect x="532" y="761" width="30" height="19" rx="4" style="fill:#7c3aed"/><text x="547" y="775" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">FK</text>
+<text x="572" y="775" style="fill:#1f2937;font:400 16px monospace">ClienteID</text>
+<rect x="532" y="786" width="30" height="19" rx="4" style="fill:#7c3aed"/><text x="547" y="800" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">FK</text>
+<text x="572" y="800" style="fill:#1f2937;font:400 16px monospace">SucursalID</text>
+<rect x="532" y="811" width="30" height="19" rx="4" style="fill:#7c3aed"/><text x="547" y="825" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">FK</text>
+<text x="572" y="825" style="fill:#1f2937;font:400 16px monospace">EmpleadoID</text>
+<text x="572" y="850" style="fill:#1f2937;font:400 16px monospace">FechaPedido</text>
+<text x="572" y="875" style="fill:#1f2937;font:400 16px monospace">Estado</text>
+<text x="572" y="900" style="fill:#1f2937;font:400 16px monospace">Total</text>
+<text x="572" y="925" style="fill:#1f2937;font:400 16px monospace">Notas</text><rect x="1000" y="690" width="300" height="175" rx="10" style="fill:#fffbeb;stroke:#d97706;stroke-width:2"/>
+<path d="M1000 700 a10 10 0 0 1 10 -10 h280 a10 10 0 0 1 10 10 v30 h-300 z" style="fill:#d97706"/>
+<text x="1014" y="717" style="fill:#fff;font:700 19px sans-serif">DetallePedidos</text>
+<text x="1286" y="716" text-anchor="end" style="fill:#fff;font:400 14px sans-serif;opacity:.9">597 filas</text>
+<rect x="1012" y="736" width="30" height="19" rx="4" style="fill:#b91c1c"/><text x="1027" y="750" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">PK</text>
+<text x="1052" y="750" style="fill:#1f2937;font:700 16px monospace">DetalleID</text>
+<rect x="1012" y="761" width="30" height="19" rx="4" style="fill:#7c3aed"/><text x="1027" y="775" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">FK</text>
+<text x="1052" y="775" style="fill:#1f2937;font:400 16px monospace">PedidoID</text>
+<rect x="1012" y="786" width="30" height="19" rx="4" style="fill:#7c3aed"/><text x="1027" y="800" text-anchor="middle" style="fill:#fff;font:700 11px sans-serif">FK</text>
+<text x="1052" y="800" style="fill:#1f2937;font:400 16px monospace">ProductoID</text>
+<text x="1052" y="825" style="fill:#1f2937;font:400 16px monospace">Cantidad</text>
+<text x="1052" y="850" style="fill:#1f2937;font:400 16px monospace">PrecioUnitario</text>
+<g transform="translate(40,1000)">
+<text x="0" y="0" style="fill:#0f172a;font:700 16px sans-serif">Capas</text>
+<rect x="70" y="-15" width="18" height="18" rx="4" style="fill:#2563eb"/><text x="96" y="0" style="fill:#334155;font:15px sans-serif">Catálogos (no dependen de nadie)</text>
+<rect x="370" y="-15" width="18" height="18" rx="4" style="fill:#059669"/><text x="396" y="0" style="fill:#334155;font:15px sans-serif">Maestros (personas, lugares, productos)</text>
+<rect x="710" y="-15" width="18" height="18" rx="4" style="fill:#d97706"/><text x="736" y="0" style="fill:#334155;font:15px sans-serif">Ventas (hechos que ocurren)</text>
+<circle cx="1000" cy="-6" r="10" style="fill:#fff;stroke:#475569"/><text x="1000" y="-1" text-anchor="middle" style="font:700 12px sans-serif;fill:#334155">1</text>
+<text x="1016" y="0" style="fill:#334155;font:15px sans-serif">—</text>
+<circle cx="1042" cy="-6" r="10" style="fill:#fff;stroke:#475569"/><text x="1042" y="-1" text-anchor="middle" style="font:700 12px sans-serif;fill:#334155">N</text>
+<text x="1060" y="0" style="fill:#334155;font:15px sans-serif">un padre, muchos hijos (la FK vive en el hijo)</text>
+</g>
+</svg>
