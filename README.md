@@ -446,6 +446,7 @@ INSERT INTO Demo VALUES (3);     -- rejected: 3 > 5 is FALSE
 - [x] Study path with NetMentor courses and reference projects
 - [x] Musa API plan: 9 phases + architecture decisions
 - [x] Cell architecture prototype (modular monolith, .NET 11)
+- [x] EF Core + LINQ lab: Northwind project with CRUD over the 9 Musa tables (separate repo)
 - [ ] API phase 1 · Categories CRUD
 - [ ] API phases 2–9
 

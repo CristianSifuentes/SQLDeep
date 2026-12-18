@@ -15,5 +15,10 @@ USE Musa;
 GO
 
 -- Escribe tu solución aquí:
+select count(*) as Cuantas, SUM(ped.Total) as Suma, suc.NombreSucursal from Pedidos ped
+INNER join Sucursales suc on suc.SucursalID <= ped.SucursalID
+where suc.NombreSucursal not like '%Palermo%'
+GROUP by suc.NombreSucursal
+ORDER BY suc.NombreSucursal desc;
 
 

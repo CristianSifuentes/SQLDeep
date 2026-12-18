@@ -9,6 +9,7 @@ public abstract class Entidad
 
     public IReadOnlyList<IEventoDominio> EventosDominio => _eventos;
 
+    // ═══ PASO 8 de 14 (detalle) · [SharedKernel] guarda el evento de dominio en la entidad
     protected void Registrar(IEventoDominio evento) => _eventos.Add(evento);
 
     public void LimpiarEventos() => _eventos.Clear();

@@ -18,6 +18,9 @@ public sealed class Pedido : Entidad
     public static Pedido Iniciar(int clienteId) => new(clienteId);
 
     /// PrecioUnitario = precio de HOY, copiado al pedido (tu regla de 2FN).
+    // ═══ PASO 5 de 14 · [DOMAIN · célula Ventas] el ADN valida la línea
+    // Reglas: no modificar un pedido confirmado, cantidad > 0, sin obras repetidas.
+    // Si algo falla devuelve un Error (sin excepciones) → vuelve al PASO 6.
     public Result AgregarLinea(int productoId, decimal precioUnitario, int cantidad)
     {
         if (Confirmado) return VentasErrores.YaConfirmado;
@@ -27,11 +30,16 @@ public sealed class Pedido : Entidad
         return Result.Exito();
     }
 
+    // ═══ PASO 7 de 14 · [DOMAIN · célula Ventas] confirmar el pedido
+    // Regla: al menos una línea (si no → 400 SinLineas).
     public Result Confirmar()
     {
         if (_lineas.Count == 0) return VentasErrores.SinLineas;
         Confirmado = true;
-        Registrar(new PedidoRealizado(this));   // señal intracelular
+        // ═══ PASO 8 de 14 · [DOMAIN → SharedKernel] señal INTRACELULAR
+        // Registra el evento de dominio PedidoRealizado en la lista de la Entidad.
+        // Todavía no sale de la célula: se traduce en el PASO 10.
+        Registrar(new PedidoRealizado(this));
         return Result.Exito();
     }
 

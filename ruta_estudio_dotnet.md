@@ -10,6 +10,7 @@ Plan para pasar de las consultas SQL sobre **Musa** a una aplicación en C# que 
 - [ ] **3. [Programación intermedia](https://www.netmentor.es/curso/programacion-intermedia)**: POO, generics y LINQ.
 - [ ] **4. [Programación avanzada](https://www.netmentor.es/curso/programacion-avanzada)**: asíncrono, patrón Result y conexión a una base.
 - [ ] **5. [Entity Framework Core](https://www.netmentor.es/curso/curso-entity-framework)**: conectar C# con la base `Musa` en Docker.
+  - **Laboratorio:** el proyecto `~/Documents/workspace/NET/Northwind` (rama `features/sql-improvements-entity`): Clean Architecture con EF Core 10 sobre las **9 tablas** de `Musa`, CRUD completo (54 endpoints) y consultas LINQ que replican tus ejercicios SQL.
 - [ ] **6. [Web API](https://www.netmentor.es/curso/programacion-web-csharp)**: exponer Musa como API REST.
 - [ ] **7. [Arquitecturas](https://www.netmentor.es/curso/arquitecturas)**: cómo organizar el código de la API de Musa para que siga siendo mantenible.
 - [ ] **8. Construir la API de Musa** ([`api/README.md`](api/README.md)): 9 fases, de un CRUD a Clean Architecture completa, con los proyectos de referencia.
@@ -148,6 +149,20 @@ Guía paso a paso: [`api/README.md`](api/README.md). Cada fase aplica lecciones 
 **Lectura clave:** [NetMentor · Clean Architecture](https://www.netmentor.es/entrada/clean-architecture) frente al ADR-001 de jasontaylor (`docs/decisions/`): repositorios o DbContext directo. Resumido en `api/docs/decisiones.md` (D2).
 
 ---
+
+## Laboratorio de EF Core y LINQ: Northwind
+Proyecto propio (`~/Documents/workspace/NET/Northwind`, rama `features/sql-improvements-entity`) que pasó de un ejemplo con una sola entidad a las **9 tablas de Musa**, manteniendo su arquitectura (Domain · Application · Infrastructure · WebApi).
+
+| Para practicar | Dónde | Lecciones de NetMentor |
+|---|---|---|
+| Entidades y navegaciones (1:N, N:M) | `Northwind.Domain/Entities/` | EF 2, 8 · Básica 11 |
+| Mapear tablas existentes sin migraciones | `Northwind.Infrastructure/Data/Configurations/` | EF 3 (Database First), 7, 8 |
+| Repositorio genérico y CRUD | `EfRepository<T>`, `CrudService<…>`, `CrudController<…>` | EF 9, 15 · Intermedia 15 (generics) |
+| DTO frente a entidad, validación | `Northwind.Application/DTOs/` | Web API 2 |
+| **LINQ** (Where, OrderBy, Select, Distinct, GroupBy, Sum, Take, joins por navegación) | `Northwind.Infrastructure/Repositories/ConsultasRepository.cs` (SQL equivalente en comentarios) | Intermedia 19 · EF 11, 13, 14 |
+| Async y `CancellationToken` | Todos los repositorios y controllers | Avanzada 7 · Web API 20 |
+
+**Cómo practicar:** toma un ejercicio de `sqlserver/Nivel Básico · 1–20`, escribe primero el SQL y después el LINQ en la sección "TU TURNO" de `ConsultasRepository.cs`. Compara los resultados en Swagger (`http://localhost:5043/swagger`).
 
 ## Notas
 - Los cursos son de 2024 (Arquitecturas, de sep 2025); las versiones de .NET y EF Core pueden haber cambiado.

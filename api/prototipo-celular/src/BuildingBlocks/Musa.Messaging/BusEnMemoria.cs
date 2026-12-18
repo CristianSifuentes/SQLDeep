@@ -7,6 +7,8 @@ namespace Musa.Messaging;
 
 internal sealed class BusEnMemoria(Channel<IEventoIntegracion> canal) : IBusEventos
 {
+    // ═══ PASO 11 de 14 (detalle) · [MESSAGING] la hormona entra al torrente
+    // Solo la escribe en el Channel y vuelve de inmediato: Ventas no espera a nadie.
     public ValueTask PublicarAsync(IEventoIntegracion evento, CancellationToken ct = default) =>
         canal.Writer.WriteAsync(evento, ct);
 }
@@ -19,6 +21,9 @@ internal sealed class DistribuidorEventos(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // ═══ PASO 13 de 14 · [MESSAGING · OTRO HILO] el distribuidor recibe la hormona
+        // Corre en segundo plano (BackgroundService), fuera de la petición HTTP.
+        // Busca todos los IReceptor<PedidoCreado> registrados y llama a cada uno.
         await foreach (var evento in canal.Reader.ReadAllAsync(stoppingToken))
         {
             using var scope = scopes.CreateScope();
@@ -28,6 +33,8 @@ internal sealed class DistribuidorEventos(
             {
                 try
                 {
+                    // Llama al receptor → PASO 14 en Musa.Notificaciones/NotificacionesModule.cs
+                    // Si falla, se registra el error y el pedido igual queda creado.
                     await (Task)manejar.Invoke(receptor, [evento, stoppingToken])!;
                 }
                 catch (Exception ex)

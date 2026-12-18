@@ -13,6 +13,15 @@
 USE Musa;
 GO
 
+select top 10
+p.PedidoID, 
+p.FechaPedido, 
+CONCAT(cts.Nombre, '', cts.Apellido) AS NombreCompleto, 
+suc.NombreSucursal,
+p.Total
+from Pedidos p
+INNER JOIN Clientes cts on cts.ClienteID = p.ClienteID
+INNER JOIN Sucursales suc on suc.SucursalID = p.SucursalID
+order by p.FechaPedido desc;
+
 -- Escribe tu solución aquí:
-
-

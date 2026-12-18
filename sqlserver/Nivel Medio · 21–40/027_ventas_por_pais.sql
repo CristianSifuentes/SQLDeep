@@ -16,3 +16,13 @@ GO
 -- Escribe tu solución aquí:
 
 
+select 
+suc.PaisID, pais.NombrePais, SUM(ped.Total) as TotalPorSucursal
+from Pedidos ped INNER JOIN Sucursales suc on suc.SucursalID = ped.SucursalID
+INNER join Paises pais on pais.PaisID = suc.PaisID
+where ped.Estado != 'Cancelados'
+GROUP BY suc.PaisID, pais.NombrePais
+ORDER BY suc.PaisID, pais.NombrePais;
+
+select * from Sucursales;
+

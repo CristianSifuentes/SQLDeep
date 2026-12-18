@@ -43,10 +43,16 @@ app.MapGet("/api/obras/{id:int}", async (int id, ICatalogoApi catalogo, Cancella
     .ProducesProblem(StatusCodes.Status404NotFound)
     .ProducesProblem(StatusCodes.Status409Conflict);
 
-// paso 1
+// ═══ FLUJO "CREAR PEDIDO" · PASO 1 de 14 · [Organismo] Musa.Api
+// Entra el POST. .NET convierte el JSON en CrearPedidoCommand e inyecta CrearPedidoHandler
+// (registrado por AddVentasModule). Siguiente: PASO 2 en Musa.Ventas.Application/CrearPedido.cs
 app.MapPost("/api/pedidos", async (CrearPedidoCommand cmd, CrearPedidoHandler handler, CancellationToken ct) =>
     {
         var r = await handler.ManejarAsync(cmd, ct);
+        // ═══ PASO 12 de 14 · [Organismo] Musa.Api
+        // El handler devolvió Result<PedidoCreadoDto>. Éxito → 201 Created.
+        // Error → ResultadosHttp traduce TipoError a 400/404/409 (ProblemDetails).
+        // El recibo (PASOS 13–14) puede llegar DESPUÉS de esta respuesta: corre en otro hilo.
         return r.EsExito
             ? Results.Created($"/api/pedidos/{r.Valor.PedidoId}", r.Valor)
             : ResultadosHttp.Problema(r.Error!);
