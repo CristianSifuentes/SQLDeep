@@ -16,3 +16,7 @@ GO
 -- Escribe tu solución aquí:
 
 
+select Ped.PedidoID, Ped.FechaPedido, ped.Total, emp.Nombre from Clientes CTE
+INNER JOIN Pedidos Ped on Ped.ClienteID = 100
+INNER join Empleados emp on emp.EmpleadoID = Ped.EmpleadoID;
+

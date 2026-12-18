@@ -13,6 +13,14 @@
 USE Musa;
 GO
 
+select 
+p.CodigoProducto, 
+p.NombreProducto, 
+p.Precio
+ from 
+Productos p where p.NombreProducto like '%Óleo%'
+order by CodigoProducto desc;
+
 -- Escribe tu solución aquí:
 
 

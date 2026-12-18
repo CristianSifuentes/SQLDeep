@@ -15,3 +15,6 @@ GO
 -- Escribe tu solución aquí:
 
 
+select p.PedidoID, p.Total from Pedidos p where p.Estado = 'Completado'
+and p.Total > 2000
+order by p.FechaPedido desc;

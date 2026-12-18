@@ -14,5 +14,10 @@ USE Musa;
 GO
 
 -- Escribe tu solución aquí:
+select * from  Empleados;
+select e.Nombre, e.Apellido, e.Cargo from Empleados e
+where e.Cargo = 'Vendedor Senior' or e.Cargo = 'Vendedor Junior'
+ORDER BY e.FechaIngreso desc
+;
 
 
