@@ -14,6 +14,7 @@
 USE Musa;
 GO
 
+select * from DetallePedidos 
 -- Escribe tu solución aquí:
 
 

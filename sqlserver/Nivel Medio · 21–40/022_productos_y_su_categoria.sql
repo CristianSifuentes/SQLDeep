@@ -18,6 +18,7 @@ GO
 
 select 
 prd.ProductoID,
+prd.NombreProducto,
 cat.NombreCategoria,
 prd.Precio
 from Productos prd 

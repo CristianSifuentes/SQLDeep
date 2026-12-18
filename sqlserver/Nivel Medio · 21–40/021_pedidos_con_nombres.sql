@@ -16,7 +16,7 @@ GO
 select top 10
 p.PedidoID, 
 p.FechaPedido, 
-CONCAT(cts.Nombre, '', cts.Apellido) AS NombreCompleto, 
+CONCAT(cts.Nombre, ' ', cts.Apellido) AS NombreCompleto, 
 suc.NombreSucursal,
 p.Total
 from Pedidos p
