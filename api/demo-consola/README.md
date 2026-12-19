@@ -1,5 +1,7 @@
 # Musa · demo en consola de código mantenible y evolutivo
 
+> Arquitectura, decisiones, riesgos y dónde va cada cambio: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
 Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad y la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende.
 
