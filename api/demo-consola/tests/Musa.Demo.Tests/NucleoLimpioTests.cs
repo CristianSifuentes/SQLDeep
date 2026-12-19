@@ -19,8 +19,11 @@ public class NucleoLimpioTests
 
     private static readonly Type[] TiposProhibidos = [typeof(Ui), typeof(Console)];
 
-    /// <summary>Deuda registrada, no escondida (R1). Cada excepción aquí debe tener un riesgo en ARCHITECTURE.md.</summary>
-    private static readonly string[] DeudaConocida = ["NotificadorEmail", "NotificadorWhatsApp"];
+    /// <summary>
+    /// Deuda registrada, no escondida. Cada excepción aquí debe tener un riesgo en ARCHITECTURE.md.
+    /// Vacía desde que se cerró R1 (los notificadores escribían en consola; ahora usan puertos).
+    /// </summary>
+    private static readonly string[] DeudaConocida = [];
 
     [Fact]
     public void El_dominio_no_depende_de_nada_externo()

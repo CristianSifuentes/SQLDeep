@@ -6,6 +6,7 @@ using Musa.Demo.Datos;
 using Musa.Demo.Dominio;
 using Musa.Demo.Escenas;
 using Musa.Demo.Mensajeria;
+using Musa.Demo.Salida;
 
 Console.OutputEncoding = Encoding.UTF8;
 
@@ -29,6 +30,9 @@ servicios.AddSingleton<IReglaDescuento, DescuentoVip>();      // abierto/cerrado
 servicios.AddTransient<CalculadoraDescuentos>();
 servicios.AddScoped<ServicioPedidos>();
 
+// R1 cerrado: los notificadores reciben su pasarela; la consola es solo un adaptador.
+servicios.AddSingleton<IPasarelaEmail, EmailEnConsola>();
+servicios.AddSingleton<IPasarelaWhatsApp, WhatsAppEnConsola>();
 servicios.AddSingleton<Notificador, NotificadorEmail>();
 servicios.AddSingleton<Notificador, NotificadorWhatsApp>();
 servicios.AddSingleton<Inventario>();
