@@ -15,7 +15,12 @@ public static class TarifasEnvio
     public static readonly Umbral Internacional = Umbral.EnBase("Envío internacional", 40m);
 }
 
-public sealed record ContextoEnvio(Producto Producto, Pais PaisSucursal, Pais PaisCliente);
+/// <summary>Escena 39: Capacidades (opcional, al final) las agrega el cotizador a partir de la categoría; las reglas preguntan Tiene(...).</summary>
+public sealed record ContextoEnvio(Producto Producto, Pais PaisSucursal, Pais PaisCliente, IReadOnlySet<string>? Capacidades = null)
+{
+    public bool Tiene(string capacidad) => Capacidades?.Contains(capacidad)
+        ?? throw new InvalidOperationException("El contexto no tiene capacidades: las agrega CotizadorEnvio (error de programación).");
+}
 
 public interface ICargoEnvio
 {
@@ -33,9 +38,8 @@ public sealed class EnvioBase : ICargoEnvio
 
 public sealed class EmbalajeFragil : ICargoEnvio
 {
-    private static readonly int[] Fragiles = [1, 2, 5]; // Pintura, Escultura, Cerámica
     public string Nombre => "Embalaje frágil (4 %, mín. $10)";
-    public bool Aplica(ContextoEnvio c) => Fragiles.Contains(c.Producto.CategoriaId);
+    public bool Aplica(ContextoEnvio c) => c.Tiene(Capacidad.Fragil); // antes: [1, 2, 5].Contains(CategoriaId)
     public decimal Calcular(ContextoEnvio c) => Math.Max(TarifasEnvio.MinimoFragil.Base, Math.Round(c.Producto.Precio * 0.04m, 2));
 }
 
@@ -48,9 +52,8 @@ public sealed class SeguroDeObra : ICargoEnvio
 
 public sealed class CertificadoAutenticidad : ICargoEnvio
 {
-    private static readonly int[] Originales = [1, 2, 3]; // Pintura, Escultura, Fotografía
     public string Nombre => "Certificado de autenticidad";
-    public bool Aplica(ContextoEnvio c) => Originales.Contains(c.Producto.CategoriaId);
+    public bool Aplica(ContextoEnvio c) => c.Tiene(Capacidad.Original); // antes: [1, 2, 3].Contains(CategoriaId)
     public decimal Calcular(ContextoEnvio c) => TarifasEnvio.Certificado.Base;
 }
 
@@ -61,12 +64,17 @@ public sealed class EnvioInternacional : ICargoEnvio
     public decimal Calcular(ContextoEnvio c) => TarifasEnvio.Internacional.Base;
 }
 
-public sealed class CotizadorEnvio(IEnumerable<ICargoEnvio> cargos)
+public sealed class CotizadorEnvio(IEnumerable<ICargoEnvio> cargos, CapacidadesPorCategoria? capacidades = null)
 {
-    public IReadOnlyList<(string Cargo, decimal Monto)> Cotizar(ContextoEnvio contexto) =>
-        cargos.Where(c => c.Aplica(contexto))
-              .Select(c => (c.Nombre, c.Calcular(contexto)))
-              .ToList();
+    private readonly CapacidadesPorCategoria _capacidades = capacidades ?? CapacidadesPorCategoria.DeHoy;
+
+    public IReadOnlyList<(string Cargo, decimal Monto)> Cotizar(ContextoEnvio contexto)
+    {
+        var c = contexto.Capacidades is null ? contexto with { Capacidades = _capacidades.De(contexto.Producto.CategoriaId) } : contexto;
+        return cargos.Where(cargo => cargo.Aplica(c))
+                     .Select(cargo => (cargo.Nombre, cargo.Calcular(c)))
+                     .ToList();
+    }
 
     /// <summary>La misma cotización, con la moneda dicha. Hoy solo existe en la moneda base: en otra, falla con el motivo.</summary>
     public Resultado<IReadOnlyList<(string Cargo, Dinero Monto)>> Cotizar(ContextoEnvio contexto, string moneda) =>
