@@ -9,6 +9,12 @@ public interface IReglaDescuento
     int TipoClienteId { get; }
     string Descripcion { get; }
     decimal Calcular(decimal subtotal);
+
+    /// <summary>
+    /// Escena 26 · R15. Un PORCENTAJE no tiene moneda: el 5 % de 64,000 CLP es 3,200 CLP. Por eso, por defecto, el monto sale
+    /// en la moneda del subtotal. Una regla con un umbral o un monto fijo SÍ tiene moneda y redefine este método.
+    /// </summary>
+    Resultado<Dinero> Calcular(Dinero subtotal) => Resultado<Dinero>.Ok(new Dinero(Calcular(subtotal.Monto), subtotal.Moneda));
 }
 
 public sealed class DescuentoRegular : IReglaDescuento
@@ -27,9 +33,28 @@ public sealed class DescuentoPremium : IReglaDescuento
 
 public sealed class DescuentoCorporativo : IReglaDescuento
 {
+    /// <summary>R15: el «2,000» era USD sin decirlo. Ahora lo dice, y otra moneda se agrega con <see cref="Umbral.Con"/>.</summary>
+    public static readonly Umbral DesdeBase = Umbral.EnBase("Corporativo: 10 % desde", 2000m);
+    private readonly Umbral _desde;
+
+    // El constructor público no cambió (lo que ve DI y la escena 10); el umbral en otras monedas entra por la fábrica.
+    public DescuentoCorporativo() : this(DesdeBase) { }
+    private DescuentoCorporativo(Umbral desde) => _desde = desde;
+    public static DescuentoCorporativo ConUmbral(Umbral desde) => new(desde);
+
     public int TipoClienteId => 3;
     public string Descripcion => "Corporativo: 10 % desde $2,000";
-    public decimal Calcular(decimal subtotal) => subtotal >= 2000m ? Math.Round(subtotal * 0.10m, 2) : 0m;
+
+    /// <summary>Lo de siempre: un subtotal en la moneda base.</summary>
+    public decimal Calcular(decimal subtotal) => subtotal >= _desde.Base ? Math.Round(subtotal * 0.10m, 2) : 0m;
+
+    public Resultado<Dinero> Calcular(Dinero subtotal)
+    {
+        var desde = _desde.En(subtotal.Moneda);
+        if (!desde.Exito) return Resultado<Dinero>.Falla(desde.Error!);
+        var monto = subtotal.Monto >= desde.Valor!.Monto ? Math.Round(subtotal.Monto * 0.10m, 2) : 0m;
+        return Resultado<Dinero>.Ok(new Dinero(monto, subtotal.Moneda));
+    }
 }
 
 /// <summary>Abierto/cerrado: VIP llegó después. Fue una clase nueva + una línea en el registro; nada existente cambió.</summary>

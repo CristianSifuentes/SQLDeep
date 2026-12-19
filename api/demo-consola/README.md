@@ -1,12 +1,15 @@
 # Musa · demo en consola de código mantenible y evolutivo
 
+> Arquitectura, decisiones, riesgos y dónde va cada cambio: [`ARCHITECTURE.md`](ARCHITECTURE.md). Hacia dónde puede crecer (plataforma, red social, distribuido): [`docs/evolucion.md`](docs/evolucion.md).
+
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
-Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo y la 13 recorre un organigrama con recursividad.
+Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero la 17 convierte a Musa en el vendedor #1 de una futura plataforma la 18 garantiza que una obra única nunca se venda dos veces la 19 registra quién creó cada cosa sin inventarlo la 20 hace que un evento repetido no produzca dos efectos la 21 abre los pedidos en línea sin que desaparezcan de los reportes la 22 calcula lo que se recomienda sin escribirlo en el producto la 23 negocia precios con una célula nueva y la 24 le paga a los vendedores sin pagar dos veces ni sin firma.
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 13 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 27 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
+dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
 
 Por defecto usa filas **reales** copiadas de la base Musa, guardadas en memoria. También puede leer la base real (**solo SELECT**: nunca inserta, actualiza ni borra):
@@ -32,6 +35,20 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 27 | **Bandeja de salida** | Con el broker caído, «guardar y luego publicar» deja un pedido sin aviso. Ahora la hormona se guarda con el pedido y un relevo la publica en orden; si la confirmación se pierde, se republica y la bandeja de entrada la ignora; tras 3 fallas, mensajes muertos | `Mensajeria/BandejaDeSalida.cs` |
+| 26 | **Umbrales con moneda** | «10 % desde 2,000» eran dólares sin decirlo: 64,000 CLP daban 6,400 CLP de descuento. `Umbral` por moneda; un porcentaje no tiene moneda; sin la moneda, la regla falla con nombre | `Dominio/Umbral.cs` |
+| 25 | **Estado por sub-pedido** | La galería despacha el lunes y Musa el viernes: el pedido sigue en proceso, no acepta cambios, la galería ya se puede liquidar y `PedidoEnviado` sale una sola vez, con la última parte | `Dominio/Pedido.cs` (`EnviarSubPedido`) |
+| 24 | **Liquidaciones** | El sistema propone, una persona firma, el pago ocurre después con clave de idempotencia (la pasarela transfiere y no responde: el reintento no paga dos veces), mensajes muertos y libro mayor de solo agregar | `Liquidaciones/ServicioLiquidaciones.cs` |
+| 23 | **Negociación** | Una célula con turnos, sin retroceder, tope de rondas, vencimiento y un piso que se valida sin revelarse; el acuerdo entra al pedido como foto | `Dominio/Negociacion.cs` |
+| 22 | **Curación como proyección** | «Más vendidos» se calcula escuchando hormonas y se puede tirar y reconstruir; las colecciones guardan IDs y fechas; lo patrocinado se etiqueta | `Curacion/Tendencias.cs` |
+| 21 | **Pedidos en línea** | Sucursal y empleado van juntos o no va ninguno; un INNER JOIN haría desaparecer los pedidos en línea de los reportes sin ningún error (R16) | `Aplicacion/ReporteVentasPorSucursal.cs` |
+| 20 | **Receptores idempotentes** | Con «al menos una vez», el mismo hecho llega dos veces. Sin bandeja de entrada el stock baja 4 en vez de 2; con ella, un solo efecto (R18) | `Mensajeria/BandejaDeEntrada.cs` |
+| 19 | **Creador** | El autor vive dentro del nombre («Modos de Ver - John Berger»); en «Botero - Obra Completa» Botero es el tema, no el autor. Autorías como datos revisados, con el rol en la relación | `Dominio/Creador.cs` |
+| 18 | **Ejemplar y reserva** | Un contador dice cuántas quedan; un ejemplar dice cuál. 200 compradores a la vez por una obra única: la reserva ingenua la vende varias veces, la atómica una sola | `Aplicacion/ServicioEjemplares.cs` |
+| 17 | **Musa, vendedor #1** | De tienda a plataforma: todo lo existente es del vendedor #1; un pedido con una galería se ve como dos sub-pedidos, con comisión y lo que se liquida | `Dominio/Vendedor.cs` |
+| 16 | **Dinero con moneda** | `Dinero` se niega a sumar USD con CLP (bug: lanza); un pedido en CLP rechaza una variante en USD (negocio: `Resultado`); Lealtad y Analítica dejan de mezclar monedas | `Dominio/Dinero.cs` |
+| 15 | **Llega un ente externo** | REST Countries retiró la v3.1 mientras preparábamos la escena: puerto en nuestro idioma, adaptador anticorrupción, contrato grabado, proveedor caído y respaldo con datos importados | `Salida/PaisesRestCountries.cs` |
+| 14 | **Llega la variante** | El producto es la idea, la variante es lo que se vende: A4/A3, original/lámina. La pieza única hereda el id del producto; nada de lo anterior cambia | `Dominio/Variante.cs` |
 
 ## Cómo se relacionan las 9 tablas con el código
 
@@ -39,6 +56,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 |---|---|
 | Paises, Sucursales, Empleados, TiposCliente, Clientes, Categorias, Productos | `record` inmutables, leídos con `ILectorCatalogo` |
 | Pedidos + DetallePedidos | `Pedido` (la célula) + `DetallePedido`. Viven solo en memoria y siguen desde el #201 (Musa ya tiene 200) |
+| *Variantes* (propuesta) | `Variante` + `ILectorVariantes`. En memoria: la base aún no tiene la tabla (escena 14) |
 
 Como en el ejercicio 39, `DetallePedido.PrecioUnitario` guarda el precio **del momento de la venta**, no el `Productos.Precio` actual.
 
@@ -64,3 +82,170 @@ La geografía vive en memoria (`GeografiaEnMemoria`) porque la base Musa no tien
 - **Puente a SQL.** Caso base ↔ miembro ancla, llamada recursiva ↔ miembro recursivo, `nivel + 1` ↔ columna `Nivel`, guardia ↔ `MAXRECURSION`. La CTE completa queda como práctica en SQLDeep.
 
 `OrganigramaEnMemoria` vive en memoria aunque se use `MUSA_CONN`: la base no tiene `JefeID` y el demo nunca escribe en ella.
+
+## Escena 14: llega la variante
+
+La pregunta de fondo: si mañana Musa quiere vender como Farfetch (tallas, marcas, temporadas) **sin dejar de vender arte**, ¿qué tan preparado está el código para cambiar de forma controlada?
+
+- **Auditoría.** Musa ya escondía variantes en el nombre: «Bloc de Acuarela 300 g **A4**», «Lienzo con Bastidor **50x70**», «Postales Ilustradas **x20**». Además, `UQ_Detalle_Pedido_Producto` y `Pedido.AgregarLinea` juntaban por producto: el A4 y el A3 no podían ir en el mismo pedido.
+- **Pregunta para el cliente.** El «Óleo Atardecer en los Andes», firmado, tiene stock 399 y la categoría dice "obras originales". ¿Originales o reproducciones? Si son ambas, son **variantes de la misma obra**. Lo decide el cliente, no un `if`.
+- **La decisión clave.** La variante por defecto **hereda el id del producto** (variante 22 = producto 22). Por eso las escenas 1–13, el inventario y los pedidos 1–200 no cambian ni un número.
+- **La membrana.** `Pedido.AgregarLinea(Producto)` sigue existiendo y se traduce a `AgregarLinea(Variante.Unica(producto))`.
+- **El evento.** `PedidoEnviado` gana `Variantes` como campo opcional al final; `Lineas` no se renombra ni se quita. `Inventario` es un lector tolerante: entiende el evento viejo y el nuevo.
+- **La base**, en dos despliegues (expandir y contraer): crear `Variantes` → rellenar con `VarianteID = ProductoID` → `DetallePedidos.VarianteID` con nulos → desplegar el código → `NOT NULL` y `UNIQUE (PedidoID, VarianteID)`, quitar `Productos.Precio` y `Stock`.
+- **Fuera de alcance, escrito.** Una foto numerada 7/25 no es una variante sino un *ejemplar*. Los atributos como JSON o como tabla `VarianteAtributos` es una decisión abierta.
+
+### Cómo se hizo el cambio (el orden importa)
+
+1. `tests/Musa.Demo.Tests/ComportamientoActualTests.cs`: 14 pruebas de caracterización escritas **antes** de tocar el dominio, con los números reales de las escenas (45.98, 873.97, 206.50…).
+2. El cambio. Solo una de esas pruebas cambió su **armado** (el servicio recibe `ILectorVariantes`); ninguna expectativa cambió.
+3. `VarianteTests.cs`: lo nuevo (dos formatos = dos líneas, foto de la variante, inventario por variante, evento viejo) y las invariantes de datos (id y SKU únicos, ninguna variante huérfana, el id viejo sigue vivo).
+
+La invariante «ninguna variante huérfana» no es teórica: la primera versión creaba variantes del lienzo #23, que no está en la muestra en memoria. La escena lo mostró y la prueba quedó para que no vuelva a pasar.
+
+## Escena 15: llega un ente externo
+
+Al preparar la escena, el proveedor elegido cambió sin avisar: `GET https://restcountries.com/v3.1/alpha/cl` respondió `301` hacia un JSON con `"code": "countries.version_deprecated"`. La v5 exige cuenta y API key, con 1.000 peticiones al mes en el plan gratuito. Es el riesgo R12 del `ARCHITECTURE.md`, ocurriendo de verdad.
+
+- **Puerto en nuestro idioma** (`Dominio/FuentePaises.cs`): `DatosPais` usa `Continente` con los valores de la tabla Paises, no la `subregion` del proveedor.
+- **Adaptador anticorrupción** (`Salida/PaisesRestCountries.cs`): lee solo lo que necesita, traduce «South America» a «América del Sur» y convierte caída, lentitud, HTTP 503, JSON roto, forma desconocida o deprecación en `Resultado.Falla`. Nunca inventa lo que no sabe traducir.
+- **Contratos grabados** (`Salida/Contratos/`): la deprecación, grabada byte a byte, y el formato v3.1, **reconstruido** y marcado como tal porque ya no se puede grabar. Se incrustan en el ensamblado: escena y pruebas corren sin red.
+- **Resiliencia en el borde** (`Program.cs`): `AddHttpClient<PaisesRestCountries>(…).AddStandardResilienceHandler()`. Con `MUSA_PAISES_EN_VIVO=1` la escena llama al proveedor real y obtiene la misma respuesta que el contrato grabado.
+- **Tamaño justo (DC17)**: la fuente oficial es `PaisesImportados` (tabla Paises + monedas ISO 4217), con cero llamadas externas. `PaisesConRespaldo` muestra cómo un proveedor opcional cae sin que Musa lo note.
+- **Pruebas** (`EnteExternoTests`): contrato grabado, traducción, glosario que no se inventa, campo nuevo ignorado, cinco fallas como `Resultado`, cancelación respetada, respaldo y datos importados.
+
+La v5 queda para cuando haya una cuenta: la API key va en una variable de entorno o en `dotnet user-secrets`, nunca en el código, y se graba una respuesta real antes de escribir su traducción.
+
+## Escena 16: dinero con moneda
+
+Cierra R7. Un `decimal` guarda la cantidad pero no la moneda, y el compilador deja sumar dólares con pesos.
+
+- **Auditoría.** La base guarda `Productos.Precio`, `Pedidos.Total` y `DetallePedidos.PrecioUnitario` sin columna de moneda. El código tenía montos sin moneda en el pedido, las variantes, los descuentos, el envío, Lealtad, Analítica y `Ui` ("$").
+- **Pregunta abierta G6.** ¿En qué moneda están los precios de Musa? Los CSV no lo dicen. Supuesto provisional, escrito en un solo lugar: `Dinero.MonedaBase = "USD"`.
+- **Dos fallas, dos respuestas.** Sumar `10 USD + 10 CLP` es un error de programación: **lanza**. Que un pedido en CLP reciba una variante en USD es una regla de negocio: la membrana responde **`Resultado`**.
+- **Caso más simple.** `Pedido`, `Variante` y `PedidoCreado` reciben `Moneda` opcional y al final. Todo lo de hoy queda en la moneda base, y las escenas 1–15 no cambian ni un número; el aviso al cliente sigue diciendo "$873.97".
+- **Receptores tolerantes.** Un evento sin moneda está en la base. Lealtad no regala puntos en otra moneda ("1 punto cada 100" siempre quiso decir 100 en la base) y Analítica abre un total por moneda.
+- **El orden de los commits.** `32df48a` fijó primero lo que hacían los tres receptores con un evento sin moneda; luego vino el cambio. De esas pruebas solo cambió la *forma* de un total (de `decimal` a `Dinero`), no su valor.
+- **Lo que no resuelve.** Convertir. Para eso hace falta un tipo de cambio (un ente externo, escena 15) congelado como foto de la venta (DC17). Los umbrales fijos quedaron en moneda base implícita (R15, resuelto en la escena 26).
+
+## Escena 17: Musa, vendedor #1
+
+El salto de tienda a plataforma (Farfetch, Artsper) sin reescribir el pedido.
+
+- **Caso más simple.** Musa es el vendedor #1. `Variante.VendedorId` y `DetallePedido.VendedorId` llegan opcionales y al final, con Musa por defecto. Todo lo que existe le pertenece y no cambia de significado.
+- **Sub-pedido.** El cliente paga **un** pedido; `Pedido.SubPedidos` lo agrupa por vendedor. Hoy, todo pedido tiene un solo sub-pedido, el de Musa, por el total de siempre. `SubPedidoDe(vendedor)` solo devuelve lo de ese vendedor.
+- **Comisión: el nuevo modelo de negocio.** Una tienda gana por margen; una plataforma, por comisión. `Vendedor.ComisionSobre(subtotal)`, y comisión + lo que se liquida suma exactamente el subtotal, también con redondeo.
+- **Ejemplo marcado como tal.** La "Galería Cerro Alegre", su comisión del 20 % y su xilografía enmarcada son de ejemplo. Lo real llegaría por un alta de vendedores.
+- **Lo que no decide.** G7 (¿quién absorbe el descuento?), R16 (`SucursalID` y `EmpleadoID` obligatorios en `Pedidos`), R17 (estado por sub-pedido) y R4 (liquidar mueve dinero de terceros: bandeja de salida y aprobación humana).
+- **Sin pruebas de caracterización nuevas.** Las 57 anteriores ya cubrían lo que este paso toca, y siguen en verde sin cambios.
+
+## Escena 18: ejemplar y reserva
+
+La invariante más delicada del arte: una obra única nunca está en dos pedidos activos.
+
+- **Un contador no es una cosa.** Para un bloc da igual cuál de las 180 unidades se lleva el cliente; para una foto firmada 3/5 o un original, no. `Ejemplar` es la unidad física concreta, y solo las variantes `PorEjemplar` se venden así. Lo de siempre sigue siendo fungible.
+- **Dos garantías distintas.** El pedido sabe que no tiene la 3/5 dos veces (`AgregarEjemplar`). Que **nadie más** la tenga lo garantiza la reserva, que es **atómica** (compare-and-set en `ReservasEnMemoria`). En SQL Server sería un `UPDATE` condicional que solo vale con `@@ROWCOUNT = 1`, nunca un `SELECT` seguido de un `UPDATE`.
+- **La carrera, en vivo.** 200 compradores a la vez por la acuarela única: la reserva ingenua (lee, espera lo que tarda un viaje a la base, escribe) tiene varios ganadores; la atómica, uno. La edición de 5 tiene exactamente 5 ganadores distintos.
+- **Vencimiento y compensación.** Un carrito abandonado libera la reserva a los 15 minutos; confirmar la venta la vuelve permanente; si el pedido rechaza el ejemplar (por ejemplo, otra moneda), la reserva se libera. El tiempo se simula con `RelojManual`, un `TimeProvider`.
+- **Ejemplos marcados.** La acuarela original y la edición de 5 de la foto no son datos de Musa. Son ejemplos.
+
+## Escena 19: creador
+
+Quién hizo cada cosa, sin inventarlo. Es el puente entre el comercio y una futura red social.
+
+- **Auditoría con filas reales.** Los autores viven dentro del nombre: «La Historia del Arte - **Gombrich**», «Modos de Ver - **John Berger**», «El Diario de **Frida Kahlo**». Y «**Botero** - Obra Completa» es la trampa: Botero va antes del guion y es el **tema** del libro, no su autor. La regla «lo que va después del guion es el autor» registraría a «Obra Completa» como autor.
+- **Decisiones provisionales.** G2: autor, artista, marca y editorial son el mismo concepto, `Creador`, y el **rol vive en la autoría**, no en la persona (Frida Kahlo es autora y artista de su diario). G1: la identidad será una `Cuenta` con roles, y un `Creador` no es una cuenta (Gombrich nunca tendrá una). G8 queda abierta: ¿«trata sobre» es una relación del catálogo?
+- **Lo que no se sabe no se inventa.** Las autorías se cargan como datos revisados a mano. Las obras de arte de Musa quedan «sin registrar»: los datos no dicen quién las pintó.
+- **Tres conceptos separados.** Creador (catálogo), Vendedor (comercio, escena 17) y Cuenta (identidad).
+- **Sin tocar nada existente.** La autoría es una relación nueva, no una columna en `Productos`. Las 79 pruebas anteriores siguen sin cambios y se suman 6.
+
+## Escena 20: receptores idempotentes
+
+Cierra R18, el riesgo alto antes de cualquier broker.
+
+- **El problema, en vivo.** El mismo `PedidoCreado` y el mismo `PedidoEnviado`, entregados dos veces, como hace un broker "al menos una vez": sin bandeja de entrada, el stock de la acuarela baja de 18 a 14 (no a 16) y Analítica cuenta 2 pedidos.
+- **Identidad (DC21, en parte).** Cada hormona trae un `EventoId` que nace solo con el evento, sin tocar ningún constructor. Un reenvío conserva el id; dos pedidos con el mismo contenido son dos hechos distintos.
+- **Bandeja de entrada (DC22).** Por receptor, recuerda qué ids ya procesó; es atómica (100 entregas simultáneas procesan una). Si el receptor falla, el id se olvida para poder reintentar.
+- **Dónde vive.** El bus la consulta antes de cada receptor, así que los cuatro receptores y las escenas 1–19 no cambiaron. Con un broker, cada consumidor guardaría su bandeja en la misma transacción que su efecto: en SQL, una tabla `(Receptor, EventoId)` con clave primaria.
+- **La prueba fija también el problema.** `IdempotenciaTests` corre el mismo escenario sin bandeja (stock −4) y con bandeja (stock −2).
+
+## Escena 21: pedidos en línea
+
+Cierra R16, que bloqueaba vender con una galería real.
+
+- **El supuesto.** `Pedidos.SucursalID` y `EmpleadoID` son NOT NULL: toda venta ocurría en un local y la registraba un empleado. Un pedido en línea a una galería no tiene ninguno de los dos.
+- **La regla.** Los dos o ninguno: mostrador (los de siempre) o en línea (`Pedido.EnLinea`). En el caso de uso, una solicitud a medias es un `Resultado.Falla`; en el constructor, un error de programación que lanza, como el `CHECK` que lo prohibiría en la base.
+- **Sin tocar a nadie.** `SucursalId` y `EmpleadoId` pasan a `int?`, y un `int` entra donde se espera `int?`: las escenas 1–20 y sus pruebas no cambiaron.
+- **El riesgo de verdad estaba en los reportes.** Un `INNER JOIN` con `Sucursales` hace desaparecer los pedidos en línea sin dar ningún error. `ReporteVentasPorSucursal` usa la versión `LEFT JOIN` con una fila "En línea", y una prueba exige que la suma del reporte sea la suma de los pedidos.
+- **En la base**, un solo despliegue: `ALTER COLUMN … NULL`, el `CHECK` de los dos o ninguno y, antes de desplegar, revisar cada `INNER JOIN` con `Sucursales` o `Empleados` en reportes y vistas.
+- **Pendiente.** El envío de un pedido en línea sale desde el país del vendedor, no de una sucursal.
+
+## Escena 22: curación como proyección
+
+El primer contexto de la plataforma con carpeta propia: `Curacion/`.
+
+- **La regla.** Lo que se recomienda nunca se escribe en el producto: nada de `Productos.EsBestseller` ni `EsRecomendado`, que serían una migración y un `UPDATE` masivo por cada idea de marketing.
+- **Más vendidos es una proyección.** `Tendencias` escucha `PedidoEnviado` en el bus (en silencio, sin ensuciar la consola) y mantiene su propia vista. La bandeja de entrada de la escena 20 la protege de duplicados.
+- **Desechable.** `Tendencias.Reconstruir` la vuelve a calcular desde los pedidos guardados; en la corrida completa, con 18 pedidos, coincide con la vista en vivo.
+- **Colecciones curadas** (ejemplos): autor, fechas (una exposición tiene inicio y fin) y solo IDs. Si un producto deja de existir, la colección lo omite; el catálogo nunca supo que fue curado.
+- **Lo pagado se etiqueta.** Una "galería de la semana" pagada (un Boost de Artsper) se muestra como PATROCINADA y no se mezcla con "más vendidos".
+- **Vigilado.** `CuracionTests` revisa, sobre el IL, que `Curacion/` no dependa de servicios, repositorios, el bus ni la consola.
+
+## Escena 23: negociación
+
+"Prix négociés" de Artsper, como una célula nueva con su propia membrana.
+
+- **Caso más simple.** Comprar a precio de lista es una negociación de cero rondas: `AgregarLinea`, como siempre.
+- **Las reglas viven en la célula.** Turnos (nadie propone dos veces seguidas), no retroceder (el comprador no baja su oferta; el vendedor no sube su contraoferta), entre 0 y el precio de lista, tope de rondas (el sistema corta) y vencimiento.
+- **Un piso que nunca se revela.** El vendedor tiene un mínimo; el sistema lo usa para validar contraofertas y aceptaciones, pero ningún mensaje lo dice y ningún miembro público lo expone (una prueba lo revisa por reflexión).
+- **El acuerdo es para un cliente y una variante**, con 24 horas de vigencia. `Pedido.AgregarAcordado` rechaza un acuerdo ajeno, vencido o repetido, y guarda el precio como foto con `NegociacionId`. La comisión de la escena 17 sale sola sobre el precio acordado: $165 → $33 para Musa, $132 a liquidar.
+- **Lo que no decide.** G9 (¿el piso es por variante o por negociación?), el uso único de un acuerdo entre pedidos (necesita un registro atómico, como la reserva) y negociar piezas únicas (combinar con la reserva; la membrana lo rechaza por ahora).
+
+## Escena 24: liquidaciones
+
+Pagarle a un vendedor mueve dinero de **terceros**. Por eso aquí se juntan todas las reglas que venían escritas.
+
+- **El sistema propone.** `Liquidacion.Proponer` toma solo los pedidos despachados y, de cada uno, solo el sub-pedido del vendedor: subtotal − comisión = neto. Del pedido #917, el bloc de Musa no aparece.
+- **Una persona firma.** "sistema" o un nombre vacío no aprueban; nada se marca pagado sin aprobación.
+- **Bandeja de salida (DC23).** Aprobar y encolar la orden de pago son un solo paso; el pago ocurre en una vuelta posterior. Si el proceso se cae en medio, la orden sigue ahí.
+- **La trampa clásica.** La pasarela transfiere y se corta la respuesta. El reintento lleva la misma clave de idempotencia (`liquidacion-1`), la pasarela la reconoce y **no** paga dos veces.
+- **Mensajes muertos (R19).** Tras 3 fallas, la orden sale de la bandeja y queda a la vista de una persona; la liquidación sigue firmada, no pagada.
+- **Libro mayor de solo agregar.** Un error se corrige con un reverso y un asiento nuevo; el historial muestra los tres. En SQL: `DENY UPDATE, DELETE`.
+- **Vigilado.** `LiquidacionTests` cubre todo lo anterior y revisa, sobre el IL, que el módulo no dependa de la consola ni de HTTP.
+
+## Escena 25: estado por sub-pedido
+
+Cierra R17. En una plataforma un pedido sale en varios paquetes: la galería despacha el lunes y Musa el viernes.
+
+- **Caso más simple.** Con un solo vendedor, enviar su parte es enviar el pedido: un cambio de estado, una hormona, igual que antes.
+- **El estado baja al sub-pedido.** `SubPedido.Estado` llegó opcional y al final. El del pedido se deriva: pasa a `Enviado` cuando salió la última parte, así que «Enviado» sigue significando «salió todo». `EstadoPedido` no ganó ningún valor nuevo.
+- **Una hormona nueva, no un significado nuevo.** `SubPedidoEnviado` avisa cada parte; `PedidoEnviado` sale una vez y al final. El inventario y las escenas 1–24 no se enteran de que ahora hay partes.
+- **La membrana.** Con una parte enviada, el pedido no acepta líneas ni descuentos y no se cancela entero: eso sería un reembolso parcial (G10, pendiente).
+- **Lo que destraba.** La galería se liquida cuando sale **lo suyo**, sin esperar a Musa.
+- **La base (expandir).** Tabla `SubPedidos (PedidoID, VendedorID, Estado, FechaEnvio, Guia)` rellenada con una fila por pedido de Musa; `Pedidos.Estado` se sigue escribiendo en la misma transacción.
+- **Vigilado.** `EstadoSubPedidoTests`: primero la caracterización del envío entero (commit `test:` antes del cambio), después las reglas nuevas.
+
+## Escena 26: umbrales con moneda
+
+Cierra R15. «Corporativo: 10 % desde 2,000», «envío 15» y «1 punto cada 100» eran dólares sin decirlo.
+
+- **El bug silencioso.** Un pedido corporativo de 64,000 CLP (EJEMPLO) pasaba el umbral de 2,000 y recibía 6,400 CLP de descuento: se comparaban pesos contra un número pensado en dólares. No había ningún error.
+- **Un porcentaje no tiene moneda; un umbral sí.** `IReglaDescuento.Calcular(Dinero)` llega con un cuerpo por defecto, así que Regular, Premium y VIP no cambiaron. Solo Corporativo, que tiene umbral, lo redefine.
+- **`Umbral`.** Un monto por moneda, que define el negocio (redondo y estable), nunca el tipo de cambio del día. Sin la moneda, falla con nombre.
+- **Lo de siempre no se movió.** Los constructores públicos son los mismos (la escena 10 sigue viendo «(nada)» en Lealtad); otra moneda entra por `ConUmbral`.
+- **Envío.** Los cargos fijos dicen su moneda (`TarifasEnvio`); cotizar en otra moneda falla con el motivo, porque falta la tarifa y el precio en esa moneda (G11).
+- **La base (expandir).** `Umbrales (Clave, Moneda, Monto, VigenteDesde)`: una moneda nueva son filas que aprueba el negocio, no un deploy.
+- **Vigilado.** `UmbralesTests`: primero la caracterización de los bordes (commit `test:` antes del cambio), después las reglas nuevas.
+
+## Escena 27: bandeja de salida
+
+Cierra DC23 para las hormonas (en pagos ya estaba desde la escena 24) y con eso R4.
+
+- **El problema.** `GuardarAsync(pedido)` y luego `PublicarAsync(evento)` son dos escrituras. Con el broker caído, el pedido existe y nadie se entera: la hormona no queda en ninguna parte.
+- **Juntos.** `IRepositorioPedidos.GuardarAsync` recibe las hormonas (opcional) y las guarda con el pedido en la misma «transacción». La bandeja vive en la misma base que los pedidos.
+- **El relevo.** `BandejaDeSalida.DespacharAsync` publica en orden de llegada y se detiene en la primera que no sale. El servicio lo intenta enseguida; lo que no sale, sale en la próxima vuelta.
+- **Al menos una vez.** Si el broker recibe y la confirmación se pierde, se republica con el mismo `EventoId` y la bandeja de entrada del receptor (escena 20) lo ignora: un solo aviso.
+- **Mensajes muertos.** Tras 3 fallas la hormona sale de la fila y la ve una persona; las que siguen pasan.
+- **Lo de siempre no se movió.** El constructor de `ServicioPedidos` y los 4 métodos de `IRepositorioPedidos` que enseña la escena 4 son los mismos; una prueba de caracterización lo vigila.
+- **En SQL.** `INSERT Pedidos` + `INSERT BandejaDeSalida` en la misma transacción; el relevo, un `BackgroundService` con `PeriodicTimer` (o CDC).
+- **Falta.** R19 del lado de los receptores: uno que falla siempre no tiene todavía quién lo reintente ni lo vea.
