@@ -8,6 +8,7 @@ using Musa.Demo.Dominio;
 using Musa.Demo.Escenas;
 using Musa.Demo.Mensajeria;
 using Musa.Demo.Salida;
+using Musa.Plataforma.Sqs;
 using Musa.Demo.Puertos;
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -26,8 +27,16 @@ servicios.AddSingleton<BandejaDeEntrada>();                     // escena 20: ca
 // Escena 28 · R19: 3 intentos con espera creciente; lo que no sale queda en mensajes muertos, por receptor.
 // Escena 30 · con MUSA_BUS=amqp://… el MISMO demo corre sobre RabbitMQ: cambiar de transporte es esta línea.
 var amqp = Environment.GetEnvironmentVariable("MUSA_BUS");
+// Escena 41 · con MUSA_SQS (una URL de ElasticMQ o LocalStack, o «aws») el mismo demo corre sobre Amazon SQS; MUSA_SNS da el abanico.
+var sqs = Environment.GetEnvironmentVariable("MUSA_SQS");
 var politicaBus = new PoliticaDeReintentos(3, TimeSpan.FromMilliseconds(50), PoliticaDeReintentos.FallaDeclaradaPermanente); // escena 34
-if (string.IsNullOrWhiteSpace(amqp))
+if (!string.IsNullOrWhiteSpace(sqs))
+    servicios.AddSingleton<IBusDeEventos>(sp =>
+    {
+        var (clienteSqs, clienteSns) = ClientesSqs.Desde(sqs, Environment.GetEnvironmentVariable("MUSA_SNS"));
+        return BusSqs.ConectarAsync(clienteSqs, clienteSns, sp.GetRequiredService<BandejaDeEntrada>(), politicaBus).GetAwaiter().GetResult();
+    });
+else if (string.IsNullOrWhiteSpace(amqp))
     servicios.AddSingleton<IBusDeEventos>(sp => new BusEnMemoria(sp.GetRequiredService<BandejaDeEntrada>(), politicaBus));
 else
     servicios.AddSingleton<IBusDeEventos>(sp => BusRabbitMq.ConectarAsync(new Uri(amqp), sp.GetRequiredService<BandejaDeEntrada>(),
@@ -120,14 +129,14 @@ using var cancelar = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancelar.Cancel(); };
 
 // Escena 32 · con un broker, el relevo de la bandeja de salida da vueltas en segundo plano (en memoria no hace falta).
-if (!string.IsNullOrWhiteSpace(amqp))
+if (!string.IsNullOrWhiteSpace(amqp) || !string.IsNullOrWhiteSpace(sqs))
     _ = new RelevoBandejaDeSalida(proveedor.GetRequiredService<IRepositorioPedidos>().BandejaDeSalida, bus, TimeSpan.FromSeconds(5))
         .CorrerAsync(cancelar.Token);
 
 var catalogo = proveedor.GetRequiredService<ILectorCatalogo>();
 Ui.Encabezado("Musa · tienda online de arte · demo de código mantenible y evolutivo");
 Ui.Info($"Catálogo: {catalogo.Origen}");
-Ui.Info($"Bus:      {(string.IsNullOrWhiteSpace(amqp) ? "en memoria (Channel)" : "RabbitMQ (MUSA_BUS)")}{(remotos.Length == 0 ? "" : $" · receptores en otro proceso: {string.Join(", ", remotos)}")}");
+Ui.Info($"Bus:      {(!string.IsNullOrWhiteSpace(sqs) ? $"Amazon SQS (MUSA_SQS{(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MUSA_SNS")) && sqs != "aws" ? ", sin SNS" : " + SNS")})" : string.IsNullOrWhiteSpace(amqp) ? "en memoria (Channel)" : "RabbitMQ (MUSA_BUS)")}{(remotos.Length == 0 ? "" : $" · receptores en otro proceso: {string.Join(", ", remotos)}")}");
 
 int[] numeros;
 using (var scope = proveedor.CreateScope())
