@@ -33,6 +33,8 @@ public sealed class BusSqs : IBusDeEventos, IAsyncDisposable
     private readonly string _prefijo;
     private readonly ConcurrentDictionary<Type, int> _receptoresPorTipo = new();
     private readonly List<string> _colasDeMuertos = [];
+    private readonly List<string> _colas = [];          // todo lo que este bus creó, para poder borrarlo (AWS cobra)
+    private readonly List<string> _suscripcionesSns = [];
     private readonly CancellationTokenSource _apagar = new();
     private readonly List<Task> _bucles = [];
     private int _pendientes;
@@ -64,7 +66,7 @@ public sealed class BusSqs : IBusDeEventos, IAsyncDisposable
         var nombre = $"{_prefijo}-{Limpio(receptor)}-{tipo}";
         var cola = (await _sqs.CreateQueueAsync(nombre)).QueueUrl;
         var muertos = (await _sqs.CreateQueueAsync($"{nombre}-muertos")).QueueUrl;
-        lock (_colasDeMuertos) _colasDeMuertos.Add(muertos);
+        lock (_colasDeMuertos) { _colasDeMuertos.Add(muertos); _colas.Add(cola); _colas.Add(muertos); }
 
         if (_sns is not null)
         {
@@ -85,7 +87,7 @@ public sealed class BusSqs : IBusDeEventos, IAsyncDisposable
                     },
                 }),
             });
-            await _sns.SubscribeAsync(new SubscribeRequest
+            var suscripcion = await _sns.SubscribeAsync(new SubscribeRequest
             {
                 TopicArn = _topicoArn, Protocol = "sqs", Endpoint = colaArn,
                 Attributes = new Dictionary<string, string>
@@ -94,6 +96,7 @@ public sealed class BusSqs : IBusDeEventos, IAsyncDisposable
                     ["FilterPolicy"] = $$"""{"{{AtributoTipo}}":["{{tipo}}"]}""",
                 },
             });
+            lock (_colasDeMuertos) _suscripcionesSns.Add(suscripcion.SubscriptionArn);
         }
         _receptoresPorTipo.AddOrUpdate(typeof(T), 1, (_, n) => n + 1);
         lock (_bucles) _bucles.Add(Task.Run(() => AtenderAsync(receptor, tipo, cola, muertos, manejador)));
@@ -247,8 +250,28 @@ public sealed class BusSqs : IBusDeEventos, IAsyncDisposable
     private static string Limpio(string receptor) =>
         new(receptor.Normalize(NormalizationForm.FormD).Where(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_').ToArray());
 
+    /// <summary>
+    /// Escena 41 · AWS: borra lo que ESTE bus creó (suscripciones, tópico, colas y colas de muertos). Las pruebas contra AWS
+    /// real lo llaman siempre al terminar, para no dejar recursos (ni costos) olvidados. Nunca toca recursos de otro prefijo.
+    /// </summary>
+    public async Task BorrarRecursosAsync(CancellationToken ct = default)
+    {
+        string[] colas, suscripciones;
+        lock (_colasDeMuertos) { colas = [.. _colas]; suscripciones = [.. _suscripcionesSns]; }
+        if (_sns is not null)
+        {
+            foreach (var s in suscripciones) await _sns.UnsubscribeAsync(s, ct);
+            await _sns.DeleteTopicAsync(_topicoArn, ct);
+        }
+        foreach (var c in colas) await _sqs.DeleteQueueAsync(c, ct);
+    }
+
+    private int _liberado;
+
+    /// <summary>Idempotente: llamarlo dos veces (un «await using» y una llamada explícita) no falla.</summary>
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _liberado, 1) == 1) return;
         _apagar.Cancel();
         Task[] bucles;
         lock (_bucles) bucles = [.. _bucles];
