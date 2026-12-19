@@ -14,7 +14,7 @@ El salto no es técnico: de **tienda** (un vendedor, stock propio) a **plataform
 | 16 ✓ | `Dinero` con moneda (hecha; falta la conversión) | una sola moneda | R7 |
 | 17 ✓ | Musa = **vendedor #1**; pedido → sub-pedidos por vendedor (hecha; faltan el estado por sub-pedido y las liquidaciones) | un pedido con un solo sub-pedido | R16 (pendiente) |
 | 18 ✓ | **Ejemplar** y reserva (hecha; falta pasar la reserva a la base) | variante fungible = contador | R3 |
-| 19 | **Creador** (artista, marca, editorial). Se adelanta: es el puente con la red social | autor dentro del nombre | — |
+| 19 ✓ | **Creador** (artista, marca, editorial): hecha con G1 y G2 provisionales; falta que una Cuenta «reclame» su Creador | autor dentro del nombre | — |
 | 20 | Curación (colecciones, exposiciones, tendencias) como **proyección de eventos** | `AnaliticaVentas` | — |
 | 21 | **Negociación** como célula nueva | cero rondas = precio de lista | — |
 | 22 | Liquidaciones con bandeja de salida y aprobación humana | no existe | R4 |
@@ -38,8 +38,9 @@ No es más comercio: es otra especie. El comercio protege **dinero** con transac
 
 | # | Pregunta | Propuesta provisional |
 |---|---|---|
-| G1 | ¿Cuenta, Cliente, Artista y Vendedor son una entidad o varias? | Cuenta con roles (DC12) |
-| G2 | ¿Gombrich (autor), Marni (marca) y un ilustrador son el mismo concepto? | `Creador` con un rol |
+| G1 | ¿Cuenta, Cliente, Artista y Vendedor son una entidad o varias? | **Provisional (escena 19):** Cuenta con roles (DC12); un Creador no es una Cuenta |
+| G2 | ¿Gombrich (autor), Marni (marca) y un ilustrador son el mismo concepto? | **Provisional (escena 19):** sí, `Creador`; el rol vive en la autoría (DC26) |
+| G8 | ¿«Trata sobre» (Botero en «Botero - Obra Completa») es una relación del catálogo? | Abierta: no se carga |
 | G3 | ¿"Sin IA" lo declara el artista, lo detecta un sistema o lo verifica la comunidad? | Procedencia con revisión humana (R11) |
 | G4 | ¿El fan art es una obra derivada? ¿Se puede vender? | Relación "inspirada en" + política de derechos |
 | G6 | ¿En qué moneda están los precios de Musa? Los CSV no lo dicen | USD (`Dinero.MonedaBase`), a confirmar |
@@ -48,7 +49,7 @@ No es más comercio: es otra especie. El comercio protege **dinero** con transac
 
 **Tamaño justo:** una red social con los 100 clientes de Musa está vacía (arranque en frío). La v1 sería perfil de creador + portafolio + seguir + aviso de obra nueva + "comprar esta obra": la comunidad como embudo hacia el comercio. Los comentarios llegan después y con moderación y bloqueo desde el primer día; los retos, cuando haya comunidad; el feed con algoritmo, al final (primero cronológico, sin IA). Imágenes, miniaturas y CDN se compran.
 
-**Orden propuesto:** Creador (escena 19, adelantada) → Cuenta con roles → Obra ≠ Producto → Seguir + aviso de obra nueva (cierra R10) → Procedencia y "sin IA". Siempre con el mismo ritual: glosario, pruebas que fijan lo actual, expandir, contraer.
+**Orden propuesto:** Creador (escena 19, hecha) → Cuenta con roles → Obra ≠ Producto → Seguir + aviso de obra nueva (cierra R10) → Procedencia y "sin IA". Siempre con el mismo ritual: glosario, pruebas que fijan lo actual, expandir, contraer.
 
 ## Hacia lo distribuido (brokers, nube, streams)
 

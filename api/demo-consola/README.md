@@ -3,11 +3,11 @@
 > Arquitectura, decisiones, riesgos y dónde va cada cambio: [`ARCHITECTURE.md`](ARCHITECTURE.md). Hacia dónde puede crecer (plataforma, red social, distribuido): [`docs/evolucion.md`](docs/evolucion.md).
 
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
-Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero la 17 convierte a Musa en el vendedor #1 de una futura plataforma y la 18 garantiza que una obra única nunca se venda dos veces.
+Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero la 17 convierte a Musa en el vendedor #1 de una futura plataforma la 18 garantiza que una obra única nunca se venda dos veces y la 19 registra quién creó cada cosa sin inventarlo.
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 18 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 19 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
@@ -35,6 +35,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 19 | **Creador** | El autor vive dentro del nombre («Modos de Ver - John Berger»); en «Botero - Obra Completa» Botero es el tema, no el autor. Autorías como datos revisados, con el rol en la relación | `Dominio/Creador.cs` |
 | 18 | **Ejemplar y reserva** | Un contador dice cuántas quedan; un ejemplar dice cuál. 200 compradores a la vez por una obra única: la reserva ingenua la vende varias veces, la atómica una sola | `Aplicacion/ServicioEjemplares.cs` |
 | 17 | **Musa, vendedor #1** | De tienda a plataforma: todo lo existente es del vendedor #1; un pedido con una galería se ve como dos sub-pedidos, con comisión y lo que se liquida | `Dominio/Vendedor.cs` |
 | 16 | **Dinero con moneda** | `Dinero` se niega a sumar USD con CLP (bug: lanza); un pedido en CLP rechaza una variante en USD (negocio: `Resultado`); Lealtad y Analítica dejan de mezclar monedas | `Dominio/Dinero.cs` |
@@ -139,3 +140,13 @@ La invariante más delicada del arte: una obra única nunca está en dos pedidos
 - **La carrera, en vivo.** 200 compradores a la vez por la acuarela única: la reserva ingenua (lee, espera lo que tarda un viaje a la base, escribe) tiene varios ganadores; la atómica, uno. La edición de 5 tiene exactamente 5 ganadores distintos.
 - **Vencimiento y compensación.** Un carrito abandonado libera la reserva a los 15 minutos; confirmar la venta la vuelve permanente; si el pedido rechaza el ejemplar (por ejemplo, otra moneda), la reserva se libera. El tiempo se simula con `RelojManual`, un `TimeProvider`.
 - **Ejemplos marcados.** La acuarela original y la edición de 5 de la foto no son datos de Musa. Son ejemplos.
+
+## Escena 19: creador
+
+Quién hizo cada cosa, sin inventarlo. Es el puente entre el comercio y una futura red social.
+
+- **Auditoría con filas reales.** Los autores viven dentro del nombre: «La Historia del Arte - **Gombrich**», «Modos de Ver - **John Berger**», «El Diario de **Frida Kahlo**». Y «**Botero** - Obra Completa» es la trampa: Botero va antes del guion y es el **tema** del libro, no su autor. La regla «lo que va después del guion es el autor» registraría a «Obra Completa» como autor.
+- **Decisiones provisionales.** G2: autor, artista, marca y editorial son el mismo concepto, `Creador`, y el **rol vive en la autoría**, no en la persona (Frida Kahlo es autora y artista de su diario). G1: la identidad será una `Cuenta` con roles, y un `Creador` no es una cuenta (Gombrich nunca tendrá una). G8 queda abierta: ¿«trata sobre» es una relación del catálogo?
+- **Lo que no se sabe no se inventa.** Las autorías se cargan como datos revisados a mano. Las obras de arte de Musa quedan «sin registrar»: los datos no dicen quién las pintó.
+- **Tres conceptos separados.** Creador (catálogo), Vendedor (comercio, escena 17) y Cuenta (identidad).
+- **Sin tocar nada existente.** La autoría es una relación nueva, no una columna en `Productos`. Las 79 pruebas anteriores siguen sin cambios y se suman 6.

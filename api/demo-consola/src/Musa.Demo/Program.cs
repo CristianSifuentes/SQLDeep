@@ -51,6 +51,9 @@ servicios.AddSingleton<ILectorOrganigrama, OrganigramaEnMemoria>();
 // Escena 14 · variantes (futura tabla Variantes, en memoria). Una línea: lo demás las recibe por constructor.
 servicios.AddSingleton<ILectorVariantes, VariantesEnMemoria>();
 
+// Escena 19 · creadores. El rol vive en la autoría, no en la persona.
+servicios.AddSingleton<ILectorCreadores, CreadoresEnMemoria>();
+
 // Escena 18 · ejemplares. La reserva es atómica: entre muchos compradores a la vez, gana uno.
 servicios.AddSingleton<IRegistroReservas, ReservasEnMemoria>();
 servicios.AddScoped<ServicioEjemplares>();

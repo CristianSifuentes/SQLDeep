@@ -6,7 +6,7 @@
 
 ## Propósito
 
-Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 18 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y siete evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica).
+Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 19 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y ocho evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores).
 
 **Criterio de éxito:** cada requerimiento nuevo **agrega** piezas y ajusta pocas; las pruebas escritas antes del cambio siguen en verde sin cambiar sus expectativas.
 
@@ -37,7 +37,7 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 ```mermaid
 flowchart LR
     U[Persona en consola] --> P[Program.cs<br/>raíz de composición]
-    P --> E[Escenas 1–18]
+    P --> E[Escenas 1–19]
     E --> S[ServicioPedidos]
     S --> D[Pedido · la célula]
     S --> L[(ILectorCatalogo<br/>ILectorVariantes<br/>memoria o SQL solo lectura)]
@@ -70,6 +70,8 @@ flowchart LR
 | **Sub-pedido** | La parte de un pedido que corresponde a un vendedor. El cliente paga un pedido; cada vendedor ve y envía su sub-pedido | un pedido aparte por vendedor |
 | **Comisión** | Lo que Musa cobra por cada venta de otro vendedor; lo demás se **liquida** al vendedor | descuento |
 | **Caso más simple** | Regla de evolución: generalizar para que lo de hoy sea el caso trivial del modelo nuevo | caso especial con `if` |
+| **Creador** | Quien hizo algo: artista, autor, marca o editorial (G2). Sin tipo fijo | `Cuenta` (Gombrich nunca tendrá una); `Vendedor` (quien vende) |
+| **Autoría** | La relación producto–creador–rol. El rol vive aquí, no en la persona: Frida Kahlo es autora **y** artista de su diario | una columna `CreadorId` en Productos |
 | **Cuenta** *(propuesto)* | Una persona u organización; comprador, creador, vendedor y seguidor son **roles** | `Cliente`, que hoy es solo comprador |
 | **Obra** *(propuesto)* | Lo que un creador hizo, se venda o no | `Producto` (la obra puesta en venta) |
 | **Publicación** *(propuesto)* | Un momento en el feed que muestra una obra, un proceso o un boceto | `Obra` |
@@ -106,6 +108,7 @@ flowchart LR
 | DC18 | `Dinero` como value object. Mezclar monedas **lanza** (bug); rechazar una variante de otra moneda es la membrana del `Pedido` con `Resultado` (negocio). La moneda del pedido es una **foto** | Seguir con `decimal` y una columna de moneda "al lado"; convertir automáticamente con un tipo de cambio fijo en el código | llega el cobro en otra moneda (tipo de cambio externo + foto) |
 | DC19 | Musa es el **vendedor #1**: `VendedorId` opcional y al final en `Variante` y `DetallePedido` (foto), por defecto Musa. El sub-pedido es una vista del pedido agrupada por vendedor | Un pedido separado por vendedor (el cliente paga N veces); `if (vendedor == Musa)`; una plataforma nueva aparte | llegan estados de envío por vendedor (R17) |
 | DC20 | Ejemplar + reserva **atómica** (compare-and-set; en SQL, `UPDATE` condicional con `@@ROWCOUNT = 1`). El pedido garantiza lo suyo (no repetir, moneda, estado); la reserva garantiza que nadie más lo tenga; si el pedido lo rechaza, la reserva se libera | "Stock 1" con un contador; leer y luego escribir; bloquear la tabla entera | la reserva pasa a la base (tabla `Ejemplares`) |
+| DC26 | `Creador` + `Autoria(producto, creador, rol)`; las autorías se cargan como **datos revisados**, nunca extraídas de los nombres; lo que no se sabe queda sin registrar | `CreadorId` en Productos (un solo creador y un solo rol); partir los nombres por el guion (convierte «Obra Completa» en autor) | se confirma G2 o se decide G8 |
 | DC21 *(propuesta)* | Cada hormona viaja en un **sobre**: `EventoId`, `Tipo`, `Version`, `OcurrioEn`, `CorrelacionId` (al estilo CloudEvents) | Usar el nombre del tipo .NET como contrato; confiar en el id que ponga el broker | — |
 | DC22 *(propuesta)* | **Receptores idempotentes** con bandeja de entrada (los `EventoId` ya procesados, por receptor) | Suponer que no hay duplicados; confiar en un "exactamente una vez" del broker | — |
 | DC23 *(propuesta)* | **Bandeja de salida transaccional** (outbox) antes del primer broker: el evento se guarda con el pedido y se publica después (cierra R4) | Guardar y luego publicar (doble escritura) | — |
@@ -150,7 +153,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 |---|---|---|---|
 | Lo que ya funcionaba sigue funcionando | `ComportamientoActualTests` (escenas 1, 2, 4, 8, 11, 13) | 100 % en verde, sin cambiar expectativas | ✓ automatizada |
 | Variantes sanas | `VarianteTests`: id y SKU únicos, ninguna huérfana, el id viejo vive, evento viejo entendido | 100 % | ✓ automatizada |
-| Las 18 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
+| Las 19 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
 | Núcleo limpio | `NucleoLimpioTests`: firmas **e IL** de `Dominio/` sin `Datos`, `Mensajeria`, `Escenas`, `Aplicacion`, `Salida`, `Ui`, `Console`, SQL, DI ni `System.Net.Http` | 0 referencias, deuda conocida vacía | ✓ automatizada |
 | El contrato de cada proveedor no cambió | `EnteExternoTests`: respuestas **grabadas** en `Salida/Contratos/` pasadas por el adaptador real | 100 % | ✓ automatizada |
 | La caída de un proveedor no rompe Musa | caído, lento, 503, JSON roto y forma desconocida son `Resultado`; con respaldo, la respuesta llega igual | 0 excepciones | ✓ automatizada |
