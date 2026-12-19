@@ -3,11 +3,11 @@
 > Arquitectura, decisiones, riesgos y dónde va cada cambio: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
-Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero y la 17 convierte a Musa en el vendedor #1 de una futura plataforma.
+Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero la 17 convierte a Musa en el vendedor #1 de una futura plataforma y la 18 garantiza que una obra única nunca se venda dos veces.
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 17 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 18 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
@@ -35,6 +35,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 18 | **Ejemplar y reserva** | Un contador dice cuántas quedan; un ejemplar dice cuál. 200 compradores a la vez por una obra única: la reserva ingenua la vende varias veces, la atómica una sola | `Aplicacion/ServicioEjemplares.cs` |
 | 17 | **Musa, vendedor #1** | De tienda a plataforma: todo lo existente es del vendedor #1; un pedido con una galería se ve como dos sub-pedidos, con comisión y lo que se liquida | `Dominio/Vendedor.cs` |
 | 16 | **Dinero con moneda** | `Dinero` se niega a sumar USD con CLP (bug: lanza); un pedido en CLP rechaza una variante en USD (negocio: `Resultado`); Lealtad y Analítica dejan de mezclar monedas | `Dominio/Dinero.cs` |
 | 15 | **Llega un ente externo** | REST Countries retiró la v3.1 mientras preparábamos la escena: puerto en nuestro idioma, adaptador anticorrupción, contrato grabado, proveedor caído y respaldo con datos importados | `Salida/PaisesRestCountries.cs` |
@@ -128,3 +129,13 @@ El salto de tienda a plataforma (Farfetch, Artsper) sin reescribir el pedido.
 - **Ejemplo marcado como tal.** La "Galería Cerro Alegre", su comisión del 20 % y su xilografía enmarcada son de ejemplo. Lo real llegaría por un alta de vendedores.
 - **Lo que no decide.** G7 (¿quién absorbe el descuento?), R16 (`SucursalID` y `EmpleadoID` obligatorios en `Pedidos`), R17 (estado por sub-pedido) y R4 (liquidar mueve dinero de terceros: bandeja de salida y aprobación humana).
 - **Sin pruebas de caracterización nuevas.** Las 57 anteriores ya cubrían lo que este paso toca, y siguen en verde sin cambios.
+
+## Escena 18: ejemplar y reserva
+
+La invariante más delicada del arte: una obra única nunca está en dos pedidos activos.
+
+- **Un contador no es una cosa.** Para un bloc da igual cuál de las 180 unidades se lleva el cliente; para una foto firmada 3/5 o un original, no. `Ejemplar` es la unidad física concreta, y solo las variantes `PorEjemplar` se venden así. Lo de siempre sigue siendo fungible.
+- **Dos garantías distintas.** El pedido sabe que no tiene la 3/5 dos veces (`AgregarEjemplar`). Que **nadie más** la tenga lo garantiza la reserva, que es **atómica** (compare-and-set en `ReservasEnMemoria`). En SQL Server sería un `UPDATE` condicional que solo vale con `@@ROWCOUNT = 1`, nunca un `SELECT` seguido de un `UPDATE`.
+- **La carrera, en vivo.** 200 compradores a la vez por la acuarela única: la reserva ingenua (lee, espera lo que tarda un viaje a la base, escribe) tiene varios ganadores; la atómica, uno. La edición de 5 tiene exactamente 5 ganadores distintos.
+- **Vencimiento y compensación.** Un carrito abandonado libera la reserva a los 15 minutos; confirmar la venta la vuelve permanente; si el pedido rechaza el ejemplar (por ejemplo, otra moneda), la reserva se libera. El tiempo se simula con `RelojManual`, un `TimeProvider`.
+- **Ejemplos marcados.** La acuarela original y la edición de 5 de la foto no son datos de Musa. Son ejemplos.

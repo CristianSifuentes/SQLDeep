@@ -11,10 +11,12 @@ namespace Musa.Demo.Dominio;
 /// <remarks>
 /// Escena 16: Moneda llegó opcional y al final; todas las variantes de hoy están en la moneda base.
 /// Escena 17: VendedorId, con la misma regla; todas las variantes de hoy son de Musa (vendedor #1).
+/// Escena 18: PorEjemplar, con la misma regla; todas las variantes de hoy son fungibles (se cuentan con Stock).
 /// </remarks>
 public sealed record Variante(int VarianteId, int ProductoId, string Sku, string NombreProducto,
                               IReadOnlyDictionary<string, string> Atributos, decimal Precio, int Stock,
-                              string Moneda = Dinero.MonedaBase, int VendedorId = Vendedor.MusaId)
+                              string Moneda = Dinero.MonedaBase, int VendedorId = Vendedor.MusaId,
+                              bool PorEjemplar = false)
 {
     public static readonly IReadOnlyDictionary<string, string> SinAtributos = new Dictionary<string, string>();
 

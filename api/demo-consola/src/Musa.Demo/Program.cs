@@ -51,6 +51,10 @@ servicios.AddSingleton<ILectorOrganigrama, OrganigramaEnMemoria>();
 // Escena 14 · variantes (futura tabla Variantes, en memoria). Una línea: lo demás las recibe por constructor.
 servicios.AddSingleton<ILectorVariantes, VariantesEnMemoria>();
 
+// Escena 18 · ejemplares. La reserva es atómica: entre muchos compradores a la vez, gana uno.
+servicios.AddSingleton<IRegistroReservas, ReservasEnMemoria>();
+servicios.AddScoped<ServicioEjemplares>();
+
 // Escena 17 · vendedores. Musa es el #1; todo lo que existe le pertenece.
 servicios.AddSingleton<ILectorVendedores, VendedoresEnMemoria>();
 
