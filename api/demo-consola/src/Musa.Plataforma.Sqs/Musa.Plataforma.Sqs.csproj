@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Escena 41 · el bus sobre Amazon SQS (+ SNS para el abanico): ElasticMQ, LocalStack o AWS real. Proyecto aparte. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Musa.Contratos\Musa.Contratos.csproj" />
+    <ProjectReference Include="..\Musa.Plataforma\Musa.Plataforma.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.SimpleNotificationService" Version="4.1.100.1" />
+    <PackageReference Include="AWSSDK.SQS" Version="4.1.100.1" />
+  </ItemGroup>
+
+</Project>

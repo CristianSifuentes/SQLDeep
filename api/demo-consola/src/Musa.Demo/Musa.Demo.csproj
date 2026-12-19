@@ -29,6 +29,7 @@
     <ProjectReference Include="..\Musa.Contratos\Musa.Contratos.csproj" />
     <ProjectReference Include="..\Musa.Plataforma\Musa.Plataforma.csproj" />
     <ProjectReference Include="..\Musa.Plataforma.ServiceBus\Musa.Plataforma.ServiceBus.csproj" />
+    <ProjectReference Include="..\Musa.Plataforma.Sqs\Musa.Plataforma.Sqs.csproj" />
   </ItemGroup>
 
   <ItemGroup>

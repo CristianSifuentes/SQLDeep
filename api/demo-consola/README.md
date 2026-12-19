@@ -8,7 +8,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 41 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 42 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud + el contrato del bus (la parte de RabbitMQ necesita Docker; sin él se salta)
 ```
@@ -51,6 +51,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
 | 42 | **Observabilidad** | Un pedido con el broker caído, seguido de punta a punta: una traza desde «crear pedido» hasta cada receptor, aunque el relevo publique después; el `traceparent` cruza RabbitMQ, Service Bus y otro proceso | `src/Musa.Plataforma/Trazas.cs` |
+| 41 | **Amazon SQS** | El mismo bus sobre SQS: con SNS (AWS, LocalStack) o sin él (ElasticMQ, abanico por nombre de cola); el contrato pasa 6 de 6 contra ElasticMQ y todo el demo corre encima | `src/Musa.Plataforma.Sqs/` |
 | 40 | **Azure Service Bus** | El mismo bus sobre un broker gestionado: entregas contadas y subcola de muertos nativas; el contrato pasa 6 de 6 contra el emulador oficial; todo el demo corre encima | `src/Musa.Plataforma.ServiceBus/` |
 | 39 | **El envío por capacidades** | `EmbalajeFragil` pregunta «¿es frágil?», no «¿es la categoría 1, 2 o 5?»; una categoría nueva se vuelve frágil con un dato | `Dominio/Capacidades.cs` |
 | 38 | **Los puertos, del lado de quien los usa** | Las 9 interfaces salen de `Datos/` a `Puertos/`; el núcleo deja de mirar la carpeta de la base; solo cambiaron `using` | `Puertos/Puertos.cs` |
@@ -422,6 +423,22 @@ El paso de la escalera DC24 después de RabbitMQ: no operar el broker. Rama inde
   La cadena queda en `~/.microsoft/usersecrets/musa-demo`, fuera del repositorio; una variable de entorno con el mismo nombre la reemplaza.
 - **El emulador en vivo.** Dos contenedores en una red: SQL Server (`ACCEPT_EULA=Y`, `MSSQL_SA_PASSWORD`) y el emulador (`SQL_SERVER=<alias del SQL>`, el mismo `MSSQL_SA_PASSWORD`, `Config.json` con el namespace `sbemulatorns`, puertos 5672 y 5300). Cadenas: `Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;` y, para administrar, la misma con `localhost:5300` en `MUSA_SERVICEBUS_ADMIN` (es la clave pública de desarrollo que documenta Microsoft, no un secreto).
 - **Límites del emulador.** No persiste entre reinicios, 10 conexiones, 50 entidades; en un Mac arm64 corre emulado (imagen amd64).
+
+## Escena 41: Amazon SQS
+
+Otra nube, el mismo contrato. Se construyó en paralelo con la escena 40: las dos salen de la 39.
+
+- **SQS es una cola, no un bus.** El abanico lo da SNS: un tópico `musa-hormonas` y una cola por receptor y tipo, suscrita con un filtro por tipo y entrega cruda. ElasticMQ no emula SNS: en ese modo el publicador lista las colas `musa-*-Tipo` y deja una copia en cada una. Es una diferencia real con AWS, escrita.
+- **Reintentos y muertos.** SQS cuenta las recepciones (`ApproximateReceiveCount`); esperar es cambiar la visibilidad (en segundos). Al rendirse, o con una falla permanente, se copia a `…-muertos` y luego se borra: si el proceso cae en medio queda duplicado, nunca perdido.
+- **Orden.** Colas estándar: «lo mejor posible». Para orden estricto por receptor, colas FIFO (otro paso).
+- **Probado con ElasticMQ, sin cuenta.** El mismo `ContratoDelBus` pasa 6 de 6, y todo el demo con `MUSA_SQS=http://localhost:9324` produce las mismas 89 hormonas que en memoria:
+
+  ```bash
+  docker run -d --rm --name musa-elasticmq -p 9324:9324 softwaremill/elasticmq-native
+  MUSA_SQS=http://localhost:9324 dotnet run --project src/Musa.Demo -- --todas
+  ```
+
+- **LocalStack y AWS real.** En sus propias ramas (`features/BrokerSqsLocalStack`, `features/BrokerSqsAws`): el mismo adaptador con SNS; las credenciales son tuyas y nunca pasan por el código.
 
 ## Escena 42: observabilidad
 
