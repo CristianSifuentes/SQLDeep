@@ -48,4 +48,56 @@ public class FallasPermanentesTests
         Assert.Equal(3, intentos);
         Assert.Equal(3, Assert.Single(bus.MensajesMuertos).Intentos);
     }
+
+    // ── Funciones de aptitud: lo permanente no gasta reintentos; lo pasajero sí los usa ──
+
+    private static readonly PoliticaDeReintentos ConCriterio = new(3, TimeSpan.FromMilliseconds(1), PoliticaDeReintentos.FallaDeclaradaPermanente);
+
+    [Fact]
+    public async Task Notificaciones_dice_que_un_cliente_inexistente_es_permanente()
+    {
+        var falla = await Assert.ThrowsAsync<FallaPermanente>(() => Notificaciones().AlCrearseUnPedido(new PedidoCreado(901, 999, 10m), default));
+
+        Assert.Equal("el cliente 999 no existe", falla.Message);
+    }
+
+    [Fact] // El caso que dejó pendiente la escena 28
+    public async Task Con_criterio_lo_permanente_muere_al_primer_intento()
+    {
+        var bus = new BusEnMemoria(new BandejaDeEntrada(), ConCriterio);
+        var notificaciones = Notificaciones();
+        var intentos = 0;
+        bus.Suscribir<PedidoCreado>("Notificaciones", async (e, ct) => { intentos++; await notificaciones.AlCrearseUnPedido(e, ct); });
+
+        await Callado(async () => { await bus.PublicarAsync(new PedidoCreado(901, 999, 10m)); await bus.EsperarInactivoAsync(); });
+
+        Assert.Equal(1, intentos);
+        var muerto = Assert.Single(bus.MensajesMuertos);
+        Assert.Equal((1, "el cliente 999 no existe"), (muerto.Intentos, muerto.Motivo));
+    }
+
+    [Fact] // El criterio no vuelve permanente lo pasajero
+    public async Task Con_criterio_lo_pasajero_se_sigue_reintentando()
+    {
+        var bus = new BusEnMemoria(new BandejaDeEntrada(), ConCriterio);
+        var intentos = 0;
+        bus.Suscribir<PedidoCreado>("Facturación", (_, _) => ++intentos < 3 ? throw new TimeoutException("lento") : Task.CompletedTask);
+
+        await Callado(async () => { await bus.PublicarAsync(new PedidoCreado(902, 8, 10m)); await bus.EsperarInactivoAsync(); });
+
+        Assert.Equal(3, intentos);
+        Assert.Empty(bus.MensajesMuertos);
+    }
+
+    [Theory] // La regla, sola
+    [InlineData(1, false, true)]
+    [InlineData(2, false, true)]
+    [InlineData(3, false, false)]
+    [InlineData(1, true, false)]
+    public void Reintenta_solo_lo_pasajero_y_dentro_del_tope(int intento, bool permanente, bool esperado)
+    {
+        Exception ex = permanente ? new FallaPermanente("no") : new TimeoutException("lento");
+
+        Assert.Equal(esperado, ConCriterio.Reintenta(ex, intento));
+    }
 }

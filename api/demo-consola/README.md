@@ -7,7 +7,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 33 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 34 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud + el contrato del bus (la parte de RabbitMQ necesita Docker; sin él se salta)
 ```
@@ -49,6 +49,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 34 | **Fallas permanentes** | Un cliente que no existe no aparece al tercer intento: Notificaciones lanza `FallaPermanente` y, con criterio, va directo a muertos; un timeout se sigue reintentando | `Mensajeria/FallaPermanente.cs` |
 | 33 | **El contrato de las hormonas** | v0 (grabado de la escena 30) viajaba con `Item1`/`Item2` y una propiedad calculada; v1 se escribe a mano, se documenta en AsyncAPI y el lector entiende las dos versiones, también en una cola de RabbitMQ real | `Salida/ContratoHormonas.cs`, `docs/asyncapi.yaml` |
 | 32 | **Un receptor en otro proceso** | Notificaciones vive en `src/Musa.Notificaciones` (Generic Host); misma cola, mismo código; probado lanzando el proceso de verdad contra RabbitMQ; el relevo de la bandeja de salida corre solo | `src/Musa.Notificaciones/ReceptorRemoto.cs` |
 | 31 | **Negociar una pieza única** | Negociar no aparta la obra; aceptar sí, y primero se aparta: si se vendió mientras negociaban, no se acepta y la negociación sigue abierta; 100 compradores de lista contra la aceptación → 1 dueño | `Aplicacion/ServicioPiezaNegociada.cs` |
@@ -335,3 +336,12 @@ Cierra DC25. Mientras todo vivía en un proceso, el contrato era el tipo de C#; 
 - **Referencia.** El escritor tiene que producir `hormona-*.v1.json` byte a byte: cambiar el contrato obliga a regrabar, y eso se ve en el diff.
 - **El día del despliegue.** `MensajesViejosTests` publica un cuerpo v0 en RabbitMQ real, como el publicador anterior, y el consumidor nuevo lo entiende.
 - **Documentado.** `docs/asyncapi.yaml` (AsyncAPI 3.0): canales, mensajes, campos obligatorios y las reglas de evolución.
+
+## Escena 34: fallas permanentes
+
+Cierra el pendiente de la escena 28: reintentar sirve para lo pasajero, no para lo que nunca va a funcionar.
+
+- **El receptor dice qué pasó.** Notificaciones ya no usa `First()` (que fallaba con un mensaje del runtime en inglés): si el cliente no existe, lanza `FallaPermanente("el cliente 999 no existe")`.
+- **La política decide.** `PoliticaDeReintentos` recibe, opcional y al final, `EsPermanente`. Con `FallaDeclaradaPermanente` (lo que usan `Program.cs` y `Musa.Notificaciones`), una falla permanente va directo a mensajes muertos en el primer intento; un timeout se sigue reintentando. Sin criterio, todo se reintenta como en la escena 28.
+- **En los dos transportes.** `BusEnMemoria` y `BusRabbitMq` preguntan lo mismo (`Reintenta(ex, intento)`), y el contrato del bus suma una prueba que pasa contra los dos.
+- **Lo visible en escenas anteriores.** La escena 28 ahora muestra «el cliente 999 no existe» en vez del mensaje del runtime, con los mismos 3 intentos (su política no tiene criterio).

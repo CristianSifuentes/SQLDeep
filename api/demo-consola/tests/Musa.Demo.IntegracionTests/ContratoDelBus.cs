@@ -92,4 +92,22 @@ public abstract class ContratoDelBus
         Assert.Equal((3, 1), (intentos, sanos));
         Assert.Equal(1, await MuertosAsync(bus));
     }
+
+    protected async Task Lo_permanente_muere_al_primer_intento()
+    {
+        var bus = await CrearAsync(new BandejaDeEntrada(),
+                                   new PoliticaDeReintentos(3, TimeSpan.FromMilliseconds(1), PoliticaDeReintentos.FallaDeclaradaPermanente));
+        var intentos = 0;
+        bus.Suscribir<PedidoCreado>("Notificaciones", (_, _) =>
+        {
+            Interlocked.Increment(ref intentos);
+            throw new FallaPermanente("el cliente 999 no existe");
+        });
+
+        await bus.PublicarAsync(new PedidoCreado(906, 999, 10m));
+        await bus.EsperarInactivoAsync(new CancellationTokenSource(TimeSpan.FromSeconds(20)).Token);
+
+        Assert.Equal(1, intentos);
+        Assert.Equal(1, await MuertosAsync(bus));
+    }
 }
