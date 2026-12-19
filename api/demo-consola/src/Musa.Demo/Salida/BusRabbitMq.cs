@@ -11,7 +11,8 @@ namespace Musa.Demo.Salida;
 /// nada de Dominio, Aplicacion ni los receptores sabe que existe. Cambiar de transporte = esta clase + una línea en Program.cs.
 ///
 /// Cómo se traducen las decisiones ya tomadas:
-///   - DC21 · el sobre: EventoId viaja como MessageId, el tipo como Type, el cuerpo en JSON.
+///   - DC21 · el sobre: EventoId viaja como MessageId, el nombre del contrato como Type («musa.pedido.creado»),
+///     la versión en el encabezado «musa-version» y el cuerpo según ContratoHormonas (DC25, escena 33).
 ///   - DC22 · la bandeja de entrada sigue del lado del receptor: el broker garantiza «al menos una vez», no «exactamente una».
 ///   - DC33 · reintentos: el adaptador republica una copia a la misma cola con el encabezado «musa-entrega» (el conteo propio
 ///     del broker no es portable entre versiones); en el último intento la rechaza sin reencolar y el BROKER la manda al
@@ -23,8 +24,6 @@ namespace Musa.Demo.Salida;
 /// </summary>
 public sealed class BusRabbitMq : IBusDeEventos, IAsyncDisposable
 {
-    private static readonly JsonSerializerOptions Json = new() { IncludeFields = true }; // las tuplas de las hormonas son campos
-
     private readonly IConnection _conexion;
     private readonly IChannel _publicador;
     private readonly SemaphoreSlim _turnoPublicar = new(1, 1); // un canal no se comparte entre publicaciones simultáneas
@@ -86,7 +85,7 @@ public sealed class BusRabbitMq : IBusDeEventos, IAsyncDisposable
             T evento;
             try
             {
-                evento = JsonSerializer.Deserialize<T>(entrega.Body.Span, Json)!;
+                evento = (T)ContratoHormonas.Leer(typeof(T), entrega.Body.Span, entrega.BasicProperties.MessageId); // v1 y v0
             }
             catch (JsonException ex) // un sobre ilegible no mejora reintentándolo: directo a muertos
             {
@@ -140,14 +139,16 @@ public sealed class BusRabbitMq : IBusDeEventos, IAsyncDisposable
     public async ValueTask PublicarAsync<T>(T evento, CancellationToken ct = default) where T : notnull
     {
         var tipo = evento.GetType();
+        var hormona = evento as IHormona ?? throw new ArgumentException($"{tipo.Name} no es una hormona: no viaja por el broker.", nameof(evento));
         var propiedades = new BasicProperties
         {
-            MessageId = (evento as IHormona)?.EventoId.ToString(),
-            Type = tipo.Name,
+            MessageId = hormona.EventoId.ToString(),
+            Type = ContratoHormonas.NombreDe(tipo),
             ContentType = "application/json",
             Persistent = true,
+            Headers = new Dictionary<string, object?> { ["musa-version"] = ContratoHormonas.Version },
         };
-        var cuerpo = JsonSerializer.SerializeToUtf8Bytes(evento, tipo, Json);
+        var cuerpo = ContratoHormonas.Escribir(hormona); // routing key: el nombre del tipo, como antes (las colas no cambian)
         Interlocked.Add(ref _pendientes, _receptoresPorTipo.GetValueOrDefault(tipo));
 
         await _turnoPublicar.WaitAsync(ct);

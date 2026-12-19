@@ -1,0 +1,141 @@
+asyncapi: 3.0.0
+info:
+  title: Musa · hormonas
+  version: 1.0.0
+  description: |
+    El contrato de los eventos que Musa publica por RabbitMQ (escena 33, DC25). Lo escribe y lo lee
+    `src/Musa.Demo/Salida/ContratoHormonas.cs`; los ejemplos exactos están grabados en
+    `src/Musa.Demo/Salida/Contratos/hormona-*.v1.json` y una prueba exige que el escritor los produzca byte a byte.
+
+    Reglas de evolución:
+    - Agregar un campo OPCIONAL es compatible: los lectores ignoran lo que no conocen.
+    - Renombrar, quitar o cambiar el significado de un campo NO es una versión nueva: es una hormona nueva, con otro nombre.
+    - La versión anterior (v0, publicada por la escena 30: PascalCase, tuplas como Item1/Item2) se sigue leyendo.
+    - Entrega «al menos una vez»: los consumidores son idempotentes por `eventoId`.
+
+defaultContentType: application/json
+
+servers:
+  local:
+    host: localhost:5672
+    protocol: amqp
+    description: RabbitMQ local (docker run -p 5672:5672 rabbitmq:4-management)
+
+channels:
+  hormonas:
+    address: musa.hormonas
+    description: |
+      Exchange de tipo topic. La routing key es el nombre del tipo (PedidoCreado, PedidoEnviado, SubPedidoEnviado);
+      cada receptor tiene su cola quorum «musa.<Receptor>.<Tipo>» con dead-letter exchange «musa.muertos».
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: musa.hormonas
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      pedidoCreado:
+        $ref: '#/components/messages/pedidoCreado'
+      pedidoEnviado:
+        $ref: '#/components/messages/pedidoEnviado'
+      subPedidoEnviado:
+        $ref: '#/components/messages/subPedidoEnviado'
+
+operations:
+  publicarPedidoCreado:
+    action: send
+    channel:
+      $ref: '#/channels/hormonas'
+    messages:
+      - $ref: '#/channels/hormonas/messages/pedidoCreado'
+  publicarPedidoEnviado:
+    action: send
+    channel:
+      $ref: '#/channels/hormonas'
+    messages:
+      - $ref: '#/channels/hormonas/messages/pedidoEnviado'
+  publicarSubPedidoEnviado:
+    action: send
+    channel:
+      $ref: '#/channels/hormonas'
+    messages:
+      - $ref: '#/channels/hormonas/messages/subPedidoEnviado'
+
+components:
+  messages:
+    pedidoCreado:
+      name: musa.pedido.creado
+      title: Se creó un pedido
+      headers:
+        $ref: '#/components/schemas/encabezados'
+      payload:
+        type: object
+        required: [version, eventoId, pedidoId, clienteId, total, moneda]
+        properties:
+          version: { type: integer, const: 1 }
+          eventoId: { type: string, format: uuid }
+          pedidoId: { type: integer }
+          clienteId: { type: integer }
+          total: { type: number, description: Total con descuento, en la moneda del pedido }
+          moneda: { type: string, pattern: '^[A-Z]{3}$', description: Código ISO 4217 }
+          subdivisionEnvioId: { type: integer, description: Opcional. Foto de la subdivisión de envío }
+      examples:
+        - name: grabado
+          payload: { version: 1, eventoId: 0b9c3f1e-6a2d-4c8e-9f10-2a7b5d3e4c01, pedidoId: 951, clienteId: 8, total: 64000, moneda: CLP, subdivisionEnvioId: 12 }
+    pedidoEnviado:
+      name: musa.pedido.enviado
+      title: Salió el pedido entero (todas sus partes)
+      headers:
+        $ref: '#/components/schemas/encabezados'
+      payload:
+        type: object
+        required: [version, eventoId, pedidoId, clienteId, lineas]
+        properties:
+          version: { type: integer, const: 1 }
+          eventoId: { type: string, format: uuid }
+          pedidoId: { type: integer }
+          clienteId: { type: integer }
+          lineas:
+            type: array
+            items:
+              type: object
+              required: [productoId, cantidad]
+              properties:
+                productoId: { type: integer }
+                cantidad: { type: integer }
+          variantes:
+            description: Opcional (llegó con la escena 14). Si falta, cada producto es su variante única.
+            $ref: '#/components/schemas/lineasPorVariante'
+    subPedidoEnviado:
+      name: musa.subpedido.enviado
+      title: Salió la parte de un vendedor
+      headers:
+        $ref: '#/components/schemas/encabezados'
+      payload:
+        type: object
+        required: [version, eventoId, pedidoId, clienteId, vendedorId, variantes]
+        properties:
+          version: { type: integer, const: 1 }
+          eventoId: { type: string, format: uuid }
+          pedidoId: { type: integer }
+          clienteId: { type: integer }
+          vendedorId: { type: integer }
+          variantes:
+            $ref: '#/components/schemas/lineasPorVariante'
+  schemas:
+    encabezados:
+      type: object
+      properties:
+        musa-version: { type: integer, description: Versión del cuerpo (1) }
+        musa-entrega: { type: integer, description: Número de intento cuando el adaptador reintenta (escena 30) }
+    lineasPorVariante:
+      type: array
+      items:
+        type: object
+        required: [varianteId, cantidad]
+        properties:
+          varianteId: { type: integer }
+          cantidad: { type: integer }

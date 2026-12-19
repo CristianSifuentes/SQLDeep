@@ -7,7 +7,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 32 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 33 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud + el contrato del bus (la parte de RabbitMQ necesita Docker; sin él se salta)
 ```
@@ -49,6 +49,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 33 | **El contrato de las hormonas** | v0 (grabado de la escena 30) viajaba con `Item1`/`Item2` y una propiedad calculada; v1 se escribe a mano, se documenta en AsyncAPI y el lector entiende las dos versiones, también en una cola de RabbitMQ real | `Salida/ContratoHormonas.cs`, `docs/asyncapi.yaml` |
 | 32 | **Un receptor en otro proceso** | Notificaciones vive en `src/Musa.Notificaciones` (Generic Host); misma cola, mismo código; probado lanzando el proceso de verdad contra RabbitMQ; el relevo de la bandeja de salida corre solo | `src/Musa.Notificaciones/ReceptorRemoto.cs` |
 | 31 | **Negociar una pieza única** | Negociar no aparta la obra; aceptar sí, y primero se aparta: si se vendió mientras negociaban, no se acepta y la negociación sigue abierta; 100 compradores de lista contra la aceptación → 1 dueño | `Aplicacion/ServicioPiezaNegociada.cs` |
 | 30 | **Un broker de verdad** | `BusRabbitMq` detrás de `IBusDeEventos`; el mismo contrato (5 pruebas) pasa contra el bus en memoria y contra RabbitMQ 4 en un contenedor; con `MUSA_BUS` las 30 escenas corren sobre RabbitMQ | `Salida/BusRabbitMq.cs` |
@@ -323,3 +324,14 @@ El siguiente peldaño después del broker: una célula se muda de proceso sin ca
 - **Probado con dos procesos de verdad.** `ProcesoRemotoTests` lanza `dotnet Musa.Notificaciones.dll` contra RabbitMQ en un contenedor y publica el mismo evento dos veces: el otro proceso avisa una vez e ignora el duplicado. A mano: con el worker apagado, el aviso espera en la cola y llega cuando vuelve.
 - **El relevo, solo.** `RelevoBandejaDeSalida` despacha lo pendiente cada 5 s con un `PeriodicTimer` cuando hay broker; ya no depende de que alguien cree un pedido.
 - **Lo que deja de ser cierto.** La bandeja de entrada vive en la memoria de cada proceso: con dos instancias de Notificaciones, un duplicado que llegue a la otra no se detecta. Para escalar, va a una tabla compartida. Y Notificaciones referencia el proyecto entero del demo: lo que debería compartir son los contratos de las hormonas (DC25).
+
+## Escena 33: el contrato de las hormonas
+
+Cierra DC25. Mientras todo vivía en un proceso, el contrato era el tipo de C#; en el cable eso deja de alcanzar.
+
+- **v0, grabado.** Los cuerpos que publicaba la escena 30, generados con ese mismo serializador (`Salida/Contratos/hormona-*.v0.json`): tuplas como `Item1`/`Item2` y `TotalConMoneda`, una propiedad calculada que viajaba de regalo.
+- **v1, escrito a mano.** `ContratoHormonas` escribe campo por campo, en camelCase, con nombres explícitos (`productoId`, `cantidad`). El sobre lleva `Type = musa.pedido.creado` y `musa-version = 1`; la routing key no cambia, para no tocar las colas existentes.
+- **Lector tolerante.** Entiende v0 y v1, ignora campos que no conoce y deja en null lo opcional que falte. Lo obligatorio que falte, o con un tipo equivocado, es un sobre ilegible: va a muertos sin gastar reintentos.
+- **Referencia.** El escritor tiene que producir `hormona-*.v1.json` byte a byte: cambiar el contrato obliga a regrabar, y eso se ve en el diff.
+- **El día del despliegue.** `MensajesViejosTests` publica un cuerpo v0 en RabbitMQ real, como el publicador anterior, y el consumidor nuevo lo entiende.
+- **Documentado.** `docs/asyncapi.yaml` (AsyncAPI 3.0): canales, mensajes, campos obligatorios y las reglas de evolución.
