@@ -453,6 +453,19 @@ MUSA_SQS=http://localhost:4566 MUSA_SNS=http://localhost:4566 dotnet run --proje
 
 Sin el token, `ContratoSqsLocalStack` se salta (y no descarga la imagen). Este paso no se corrió al escribirlo: no había token.
 
+### SQS en AWS real (con tu cuenta)
+
+El mismo adaptador, con SNS. Las credenciales salen de la cadena estándar de AWS (tu perfil en `~/.aws` o variables `AWS_*`): nunca van en el repositorio. AWS puede cobrar, así que las pruebas corren solo si las habilitas a propósito, y cada una borra al terminar todo lo que creó (suscripciones, tópico, colas y colas de muertos).
+
+```bash
+aws configure --profile musa        # o: aws sso login --profile musa
+export AWS_PROFILE=musa AWS_REGION=us-east-1
+MUSA_PRUEBAS_AWS=1 dotnet test tests/Musa.Demo.IntegracionTests --filter ContratoSqsAws
+MUSA_SQS=aws dotnet run --project src/Musa.Demo -- --todas   # crea musa-hormonas y sus colas: bórralas después
+```
+
+Sin `MUSA_PRUEBAS_AWS=1` o sin credenciales, `ContratoSqsAws` se salta. Este paso no se corrió al escribirlo: no había cuenta de AWS. Lo que sí se probó: `BorrarRecursosAsync` no deja ninguna cola del bus (contra ElasticMQ), y liberar el bus dos veces ya no falla (la prueba de limpieza lo descubrió).
+
 ## Escena 42: observabilidad
 
 Cierra R20: un hecho sin hora no se puede ordenar, y un pedido que cruza bandejas, brokers y procesos no se puede seguir con un log por pieza.
