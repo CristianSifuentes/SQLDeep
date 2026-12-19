@@ -23,8 +23,14 @@ else
 servicios.AddSingleton<IRepositorioPedidos, PedidosEnMemoria>();
 servicios.AddSingleton<BandejaDeEntrada>();                     // escena 20: cada receptor procesa cada hormona una vez (R18)
 // Escena 28 · R19: 3 intentos con espera creciente; lo que no sale queda en mensajes muertos, por receptor.
-servicios.AddSingleton<IBusDeEventos>(sp => new BusEnMemoria(sp.GetRequiredService<BandejaDeEntrada>(),
-                                                             new PoliticaDeReintentos(3, TimeSpan.FromMilliseconds(50))));
+// Escena 30 · con MUSA_BUS=amqp://… el MISMO demo corre sobre RabbitMQ: cambiar de transporte es esta línea.
+var amqp = Environment.GetEnvironmentVariable("MUSA_BUS");
+var politicaBus = new PoliticaDeReintentos(3, TimeSpan.FromMilliseconds(50));
+if (string.IsNullOrWhiteSpace(amqp))
+    servicios.AddSingleton<IBusDeEventos>(sp => new BusEnMemoria(sp.GetRequiredService<BandejaDeEntrada>(), politicaBus));
+else
+    servicios.AddSingleton<IBusDeEventos>(sp => BusRabbitMq.ConectarAsync(new Uri(amqp), sp.GetRequiredService<BandejaDeEntrada>(),
+                                                                          politicaBus).GetAwaiter().GetResult()); // al arrancar
 servicios.AddSingleton(TimeProvider.System);
 
 servicios.AddSingleton<IReglaDescuento, DescuentoRegular>();
@@ -110,6 +116,7 @@ Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancelar.Cancel(); };
 var catalogo = proveedor.GetRequiredService<ILectorCatalogo>();
 Ui.Encabezado("Musa · tienda online de arte · demo de código mantenible y evolutivo");
 Ui.Info($"Catálogo: {catalogo.Origen}");
+Ui.Info($"Bus:      {(string.IsNullOrWhiteSpace(amqp) ? "en memoria (Channel)" : "RabbitMQ (MUSA_BUS)")}");
 
 int[] numeros;
 using (var scope = proveedor.CreateScope())

@@ -6,7 +6,7 @@
 
 ## Propósito
 
-Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 29 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y trece evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores, receptores idempotentes, pedidos en línea, curación, negociación, liquidaciones, estado por sub-pedido, umbrales con moneda, bandeja de salida, mensajes muertos, acuerdo de uso único).
+Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 30 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y trece evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores, receptores idempotentes, pedidos en línea, curación, negociación, liquidaciones, estado por sub-pedido, umbrales con moneda, bandeja de salida, mensajes muertos, acuerdo de uso único, un broker de verdad).
 
 **Criterio de éxito:** cada requerimiento nuevo **agrega** piezas y ajusta pocas; las pruebas escritas antes del cambio siguen en verde sin cambiar sus expectativas.
 
@@ -16,7 +16,7 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 - **No escribe en la base.** Con `MUSA_CONN` solo hace `SELECT`. Pedidos, variantes, geografía y organigrama viven en memoria.
 - **No es un marketplace (todavía).** El modelo ya conoce vendedores y sub-pedidos (escena 17), pero Musa es el único vendedor real, todo se cobra en la moneda base, el estado es del pedido entero y no hay liquidaciones. [`docs/evolucion.md`](docs/evolucion.md) dice cómo llegar sin caos.
 - **No es una red social.** No hay cuentas, obras, publicaciones ni seguidores. [`docs/evolucion.md`](docs/evolucion.md) explica por qué se diseñaría **al lado** del comercio y no dentro.
-- **No es distribuido.** Un solo proceso y un bus en memoria: cada evento llega una vez y en orden. Fuera del proceso eso deja de ser cierto (R18–R21).
+- **No es distribuido (por defecto).** Un solo proceso y un bus en memoria. Con `MUSA_BUS=amqp://…` el mismo demo usa RabbitMQ (escena 30), pero los receptores siguen en el mismo proceso.
 - **No es la fuente de verdad** de ningún dato: eso es la base Musa (`sqlserver/01_crear_tablas.sql`).
 
 ## Estilo y mapa de módulos
@@ -29,12 +29,13 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 | `Aplicacion/` | Casos de uso que orquestan sin calcular: `ServicioPedidos` | Dominio, contratos de Datos y Mensajeria |
 | `Datos/` | Contratos de lectura (`ILectorCatalogo`, `ILectorVariantes`, `IRepositorioPedidos`…) y sus implementaciones en memoria o SQL Server | Dominio |
 | `Mensajeria/` | El bus (`Channel`), las hormonas (`PedidoCreado`, `PedidoEnviado`, `SubPedidoEnviado`), las bandejas de entrada y de salida, y los receptores (Inventario, Notificaciones, Lealtad, Analítica) | Dominio, Datos |
-| `Salida/` | **Adaptadores** de los puertos: consola para los avisos, `PaisesRestCountries` (anticorrupción) y `Contratos/` con las respuestas grabadas de entes externos | Dominio, `Ui`, `HttpClient` |
+| `Salida/` | **Adaptadores** de los puertos: consola para los avisos, `PaisesRestCountries` (anticorrupción), `BusRabbitMq` (el bus sobre un broker), los simuladores de pasarela y broker y `Contratos/` con las respuestas grabadas de entes externos | Dominio, `Ui`, `HttpClient` |
 | `Curacion/` | Primer **contexto** de la plataforma con carpeta propia: proyecciones (`Tendencias`) y colecciones curadas. Solo lee | Dominio, Mensajería (las hormonas que escucha); lo vigila `CuracionTests` |
 | `Liquidaciones/` | Segundo contexto con carpeta propia: pagar a los vendedores. Propone el sistema, firma una persona, paga una vuelta posterior (bandeja de salida), con clave de idempotencia, mensajes muertos y libro mayor de solo agregar | Dominio; nunca consola ni HTTP (lo vigila `LiquidacionTests`) |
 | `Escenas/` | Una clase por escena (`IEscena`); se descubren por reflexión | todo |
 | `Program.cs` | **Raíz de composición**: el único lugar que conoce clases concretas | todo |
 | `tests/Musa.Demo.Tests/` | Funciones de aptitud | el demo |
+| `tests/Musa.Demo.IntegracionTests/` | El contrato de `IBusDeEventos`, corrido contra el bus en memoria y contra RabbitMQ real (Testcontainers; se salta sin Docker) | el demo, Testcontainers |
 
 ```mermaid
 flowchart LR
@@ -129,11 +130,12 @@ flowchart LR
 | DC32 | **Umbrales por moneda** (`Umbral`): cada umbral o monto fijo dice su moneda y se define por moneda; un porcentaje no tiene moneda (cuerpo por defecto en `IReglaDescuento.Calcular(Dinero)`). Constructores públicos sin cambios; otra moneda entra por `ConUmbral` | Convertir al tipo de cambio del día (umbral que oscila y con centavos); un `if (moneda == "USD")` en cada regla; cambiar la firma `Calcular(decimal)` de golpe | el negocio pide umbrales por país en vez de por moneda |
 | DC33 | **Reintentos y mensajes muertos por receptor**: `PoliticaDeReintentos` (opcional en el bus, por defecto un intento: lo de siempre; en Program.cs, 3 con espera creciente). Si se rinde, `MensajeMuerto` con el evento entero y el motivo, solo para ese receptor; `ReintentarAsync` es una acción humana y pasa por la bandeja de entrada | Reintentar para siempre; descartar tras N fallas; una sola cola de muertos para todos los receptores (se perdería quién falló) | el bus pasa a un broker con DLQ nativa |
 | DC34 | **Uso único del acuerdo** fuera de la célula: `ServicioAcuerdos` lo toma con `IRegistroAcuerdos` (atómico) antes de `AgregarAcordado`, compensa si el pedido lo rechaza y lo libera si el pedido se cancela (G12 provisional). En SQL, `UPDATE AcuerdosDePrecio … WHERE PedidoID IS NULL` con `@@ROWCOUNT = 1` | Validarlo en el pedido (no ve los demás); `SELECT` y luego `INSERT`; índice UNIQUE filtrado en `DetallePedidos` (bloquearía la liberación al cancelar) | G12 se cierra con «no se recupera» (entonces el índice basta) |
+| DC35 | **RabbitMQ como adaptador** de `IBusDeEventos`, elegido en la raíz de composición con `MUSA_BUS`. Sobre en `MessageId`/`Type`, exchange topic, una cola quorum por receptor y tipo, confirmaciones del publicador; reintentos contados por el adaptador (copia con `musa-entrega` a la cola de ESE receptor) y dead-letter exchange al rendirse | Contar con `x-delivery-count` del broker (no llegó en RabbitMQ 4 con AMQP 0.9.1 en las pruebas); `requeue` infinito; un exchange por receptor; Service Bus primero (necesita cuenta en la nube) | un receptor vive en otro proceso o la carga pide particionar |
 | DC30 | Liquidar: el sistema propone (solo lo despachado, solo lo del vendedor), una **persona** firma, aprobar y encolar son un solo paso y el pago ocurre en una **vuelta posterior** con **clave de idempotencia**; tras 3 fallas, **mensajes muertos**; el libro mayor **solo agrega** | Pagar en el mismo paso que se aprueba; reintentar sin clave; corregir saldos con UPDATE | cambia el proveedor de pagos o su forma de idempotencia |
 | DC21 *(en parte)* | Cada hormona viaja en un **sobre**. Hecho: `EventoId`, que nace solo con el evento (escena 20). Falta: `Tipo`, `Version`, `OcurrioEn`, `CorrelacionId` (al estilo CloudEvents) | Usar el nombre del tipo .NET como contrato; confiar en el id que ponga el broker | — |
 | DC22 | **Receptores idempotentes** con bandeja de entrada (los `EventoId` ya procesados, por receptor), aplicada por el bus antes de cada receptor; si el receptor falla, el id se olvida para reintentar (escena 20) | Suponer que no hay duplicados; confiar en un "exactamente una vez" del broker | — |
 | DC23 | **Bandeja de salida transaccional** (outbox). Órdenes de pago (escena 24) y hormonas del bus (escena 27): el repositorio guarda el pedido y sus hormonas juntos; el relevo publica en orden de llegada, se detiene en la primera que no sale y tras 3 intentos la manda a mensajes muertos. «Al menos una vez» + bandeja de entrada (DC22) = un efecto | Guardar y luego publicar (doble escritura); transacción distribuida (2PC) entre la base y el broker | el relevo se vuelve cuello de botella (particionar por agregado o CDC) |
-| DC24 *(propuesta)* | **Escalera del broker:** en proceso → outbox en proceso → broker gestionado (cola o tópico) cuando un receptor viva en otro proceso → streaming (Kafka) solo si se necesita reproducir la historia o alto volumen | Kafka o microservicios desde el inicio (desarrollo orientado al currículum) | el feed social se separa (DC13) |
+| DC24 *(en parte)* | **Escalera del broker** (hecho hasta el tercer peldaño con RabbitMQ, escena 30): en proceso → outbox en proceso → broker gestionado (cola o tópico) cuando un receptor viva en otro proceso → streaming (Kafka) solo si se necesita reproducir la historia o alto volumen | Kafka o microservicios desde el inicio (desarrollo orientado al currículum) | el feed social se separa (DC13) |
 | DC25 *(propuesta)* | El contrato de cada hormona se documenta en **AsyncAPI** y se prueba con eventos **grabados** de versiones anteriores | Tipos C# compartidos como único contrato | — |
 | DC10 *(abierta)* | Atributos de variante: ¿JSON en una columna o tabla `VarianteAtributos`? | Columnas fijas por atributo | al implementar facetas tipo Farfetch |
 | DC11 *(propuesta)* | La red social es otro conjunto de contextos, unido al comercio por **un solo puente**: `Obra` ↔ `Producto` | Modelarla dentro del dominio de comercio (contadores de "me gusta" en `Productos`, `Cliente` con 60 columnas) | el puente necesita más de una relación |
@@ -174,7 +176,8 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 |---|---|---|---|
 | Lo que ya funcionaba sigue funcionando | `ComportamientoActualTests` (escenas 1, 2, 4, 8, 11, 13) | 100 % en verde, sin cambiar expectativas | ✓ automatizada |
 | Variantes sanas | `VarianteTests`: id y SKU únicos, ninguna huérfana, el id viejo vive, evento viejo entendido | 100 % | ✓ automatizada |
-| Las 29 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
+| El broker se comporta como el bus en memoria | `ContratoDelBus`: las mismas 5 pruebas (sobre, abanico, duplicado, pasajero, venenoso) contra `BusEnMemoria` y contra RabbitMQ 4 en un contenedor | 10/10 | ✓ automatizada (la mitad necesita Docker) |
+| Las 30 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
 | Núcleo limpio | `NucleoLimpioTests`: firmas **e IL** de `Dominio/` sin `Datos`, `Mensajeria`, `Escenas`, `Aplicacion`, `Salida`, `Ui`, `Console`, SQL, DI ni `System.Net.Http` | 0 referencias, deuda conocida vacía | ✓ automatizada |
 | El contrato de cada proveedor no cambió | `EnteExternoTests`: respuestas **grabadas** en `Salida/Contratos/` pasadas por el adaptador real | 100 % | ✓ automatizada |
 | La caída de un proveedor no rompe Musa | caído, lento, 503, JSON roto y forma desconocida son `Resultado`; con respaldo, la respuesta llega igual | 0 excepciones | ✓ automatizada |
@@ -213,7 +216,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | Un formato o edición de un producto | filas en `VariantesEnMemoria` | no |
 | Devoluciones en N días | mensaje nuevo en `Pedido` + hormona nueva | sí: un estado nuevo en `EstadoPedido` |
 | Una galería como vendedora | escena 17 + R16 en [`docs/evolucion.md`](docs/evolucion.md) | sí: es un salto de modelo |
-| Un receptor en otro proceso (broker) | DC22, DC23 y DC33 ya están; falta un adaptador de `IBusDeEventos` y el relevo como `BackgroundService` | no, si el orden se respeta |
+| Un receptor en otro proceso (broker) | Ya está el adaptador (`BusRabbitMq`, escena 30) y su contrato; falta mover el receptor a otro proceso y el relevo de la bandeja de salida como `BackgroundService` | no: la idempotencia, la bandeja de salida y los muertos ya lo esperan |
 | Una escena nueva | clase `IEscena` en `Escenas/` | no (se descubre sola) |
 
 ## Evolución
