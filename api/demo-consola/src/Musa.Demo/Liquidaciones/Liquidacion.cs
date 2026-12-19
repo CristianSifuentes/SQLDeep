@@ -45,13 +45,14 @@ public sealed class Liquidacion
     }
 
     /// <summary>
-    /// El SISTEMA propone: de cada pedido DESPACHADO toma solo la parte del vendedor (su sub-pedido) y calcula subtotal,
+    /// El SISTEMA propone: de cada pedido toma solo la parte del vendedor (su sub-pedido) y calcula subtotal,
     /// comisión y neto. Lo que no se despachó no se liquida; lo de otros vendedores no se ve.
+    /// Escena 25 (R17): "despachado" es el estado del SUB-PEDIDO. La galería cobra cuando sale lo suyo, no cuando sale lo de Musa.
     /// </summary>
     public static Resultado<Liquidacion> Proponer(int id, Vendedor vendedor, IEnumerable<Pedido> pedidos)
     {
         var lista = pedidos.ToList();
-        if (lista.Any(p => p.Estado is not (EstadoPedido.Enviado or EstadoPedido.Completado)))
+        if (lista.Any(p => p.SubPedidoDe(vendedor.VendedorId)?.Estado is EstadoPedido.EnProceso or EstadoPedido.Cancelado))
             return Resultado<Liquidacion>.Falla("Solo se liquida lo que ya se despachó.");
         if (lista.Select(p => p.PedidoId).Distinct().Count() != lista.Count)
             return Resultado<Liquidacion>.Falla("Un pedido no se liquida dos veces en la misma liquidación.");

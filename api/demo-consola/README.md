@@ -7,7 +7,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 24 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 25 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
@@ -35,6 +35,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 25 | **Estado por sub-pedido** | La galería despacha el lunes y Musa el viernes: el pedido sigue en proceso, no acepta cambios, la galería ya se puede liquidar y `PedidoEnviado` sale una sola vez, con la última parte | `Dominio/Pedido.cs` (`EnviarSubPedido`) |
 | 24 | **Liquidaciones** | El sistema propone, una persona firma, el pago ocurre después con clave de idempotencia (la pasarela transfiere y no responde: el reintento no paga dos veces), mensajes muertos y libro mayor de solo agregar | `Liquidaciones/ServicioLiquidaciones.cs` |
 | 23 | **Negociación** | Una célula con turnos, sin retroceder, tope de rondas, vencimiento y un piso que se valida sin revelarse; el acuerdo entra al pedido como foto | `Dominio/Negociacion.cs` |
 | 22 | **Curación como proyección** | «Más vendidos» se calcula escuchando hormonas y se puede tirar y reconstruir; las colecciones guardan IDs y fechas; lo patrocinado se etiqueta | `Curacion/Tendencias.cs` |
@@ -209,3 +210,15 @@ Pagarle a un vendedor mueve dinero de **terceros**. Por eso aquí se juntan toda
 - **Mensajes muertos (R19).** Tras 3 fallas, la orden sale de la bandeja y queda a la vista de una persona; la liquidación sigue firmada, no pagada.
 - **Libro mayor de solo agregar.** Un error se corrige con un reverso y un asiento nuevo; el historial muestra los tres. En SQL: `DENY UPDATE, DELETE`.
 - **Vigilado.** `LiquidacionTests` cubre todo lo anterior y revisa, sobre el IL, que el módulo no dependa de la consola ni de HTTP.
+
+## Escena 25: estado por sub-pedido
+
+Cierra R17. En una plataforma un pedido sale en varios paquetes: la galería despacha el lunes y Musa el viernes.
+
+- **Caso más simple.** Con un solo vendedor, enviar su parte es enviar el pedido: un cambio de estado, una hormona, igual que antes.
+- **El estado baja al sub-pedido.** `SubPedido.Estado` llegó opcional y al final. El del pedido se deriva: pasa a `Enviado` cuando salió la última parte, así que «Enviado» sigue significando «salió todo». `EstadoPedido` no ganó ningún valor nuevo.
+- **Una hormona nueva, no un significado nuevo.** `SubPedidoEnviado` avisa cada parte; `PedidoEnviado` sale una vez y al final. El inventario y las escenas 1–24 no se enteran de que ahora hay partes.
+- **La membrana.** Con una parte enviada, el pedido no acepta líneas ni descuentos y no se cancela entero: eso sería un reembolso parcial (G10, pendiente).
+- **Lo que destraba.** La galería se liquida cuando sale **lo suyo**, sin esperar a Musa.
+- **La base (expandir).** Tabla `SubPedidos (PedidoID, VendedorID, Estado, FechaEnvio, Guia)` rellenada con una fila por pedido de Musa; `Pedidos.Estado` se sigue escribiendo en la misma transacción.
+- **Vigilado.** `EstadoSubPedidoTests`: primero la caracterización del envío entero (commit `test:` antes del cambio), después las reglas nuevas.

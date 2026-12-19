@@ -19,5 +19,7 @@ public sealed record Vendedor(int VendedorId, string Nombre, int PaisId, decimal
 /// <summary>
 /// La parte de un pedido que corresponde a un vendedor: sus líneas y su subtotal. El cliente paga UN pedido;
 /// cada vendedor prepara y envía su sub-pedido. Hoy todo pedido tiene un solo sub-pedido: el de Musa.
+/// Escena 25: Estado llegó opcional y al final (R17). Un sub-pedido usa los mismos estados que un pedido.
 /// </summary>
-public sealed record SubPedido(int VendedorId, IReadOnlyList<DetallePedido> Lineas, Dinero Subtotal);
+public sealed record SubPedido(int VendedorId, IReadOnlyList<DetallePedido> Lineas, Dinero Subtotal,
+                               EstadoPedido Estado = EstadoPedido.EnProceso);

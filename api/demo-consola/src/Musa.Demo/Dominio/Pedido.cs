@@ -39,6 +39,7 @@ public sealed class Pedido(int pedidoId, int clienteId, int? sucursalId, int? em
         new(pedidoId, clienteId, null, null, fechaPedido, subdivisionEnvioId, moneda);
 
     private readonly List<DetallePedido> _lineas = [];
+    private readonly Dictionary<int, EstadoPedido> _estadoSub = []; // escena 25: el estado de cada vendedor (R17)
 
     public int PedidoId { get; } = pedidoId;
     public int ClienteId { get; } = clienteId;
@@ -69,10 +70,15 @@ public sealed class Pedido(int pedidoId, int clienteId, int? sucursalId, int? em
     public Dinero SubtotalConMoneda => new(Subtotal, Moneda);
     public Dinero TotalConMoneda => new(Total, Moneda);
 
-    /// <summary>Escena 17: el pedido visto por vendedor. Hoy siempre hay uno solo: el de Musa.</summary>
+    /// <summary>Escena 17: el pedido visto por vendedor. Hoy siempre hay uno solo: el de Musa.
+    /// Escena 25: cada sub-pedido lleva su propio estado; el del pedido es la suma de los suyos.</summary>
     public IReadOnlyList<SubPedido> SubPedidos =>
         [.. _lineas.GroupBy(l => l.VendedorId).OrderBy(g => g.Key)
-                   .Select(g => new SubPedido(g.Key, g.ToList(), new Dinero(g.Sum(l => l.Subtotal), Moneda)))];
+                   .Select(g => new SubPedido(g.Key, g.ToList(), new Dinero(g.Sum(l => l.Subtotal), Moneda),
+                                              _estadoSub.GetValueOrDefault(g.Key, EstadoPedido.EnProceso)))];
+
+    /// <summary>Ya salió la parte de algún vendedor, pero no todas: el pedido sigue EnProceso y ya no admite cambios.</summary>
+    public bool EnviadoEnParte => Estado == EstadoPedido.EnProceso && _estadoSub.Values.Any(e => e == EstadoPedido.Enviado);
 
     /// <summary>Lo único que un vendedor puede ver del pedido: su parte. Nunca las líneas de otro vendedor.</summary>
     public SubPedido? SubPedidoDe(int vendedorId) => SubPedidos.FirstOrDefault(s => s.VendedorId == vendedorId);
@@ -85,8 +91,7 @@ public sealed class Pedido(int pedidoId, int clienteId, int? sucursalId, int? em
 
     public Resultado AgregarLinea(Variante variante, int cantidad)
     {
-        if (Estado != EstadoPedido.EnProceso)
-            return Resultado.Falla($"El pedido ya está {Estado}: no acepta más líneas.");
+        if (Cerrado() is { } cerrado) return cerrado;
         if (cantidad <= 0)
             return Resultado.Falla($"Cantidad inválida ({cantidad}) para «{variante.NombreProducto}».");
         if (variante.PorEjemplar)
@@ -109,8 +114,7 @@ public sealed class Pedido(int pedidoId, int clienteId, int? sucursalId, int? em
     /// </summary>
     public Resultado AgregarEjemplar(Variante variante, Ejemplar ejemplar)
     {
-        if (Estado != EstadoPedido.EnProceso)
-            return Resultado.Falla($"El pedido ya está {Estado}: no acepta más líneas.");
+        if (Cerrado() is { } cerrado) return cerrado;
         if (!variante.PorEjemplar)
             return Resultado.Falla($"«{variante.Descripcion}» no se vende por ejemplar: usa AgregarLinea.");
         if (ejemplar.VarianteId != variante.VarianteId)
@@ -131,8 +135,7 @@ public sealed class Pedido(int pedidoId, int clienteId, int? sucursalId, int? em
     /// </summary>
     public Resultado AgregarAcordado(Variante variante, AcuerdoDePrecio acuerdo, DateTimeOffset ahora)
     {
-        if (Estado != EstadoPedido.EnProceso)
-            return Resultado.Falla($"El pedido ya está {Estado}: no acepta más líneas.");
+        if (Cerrado() is { } cerrado) return cerrado;
         if (acuerdo.ClienteId != ClienteId)
             return Resultado.Falla("Ese precio se acordó con otro cliente.");
         if (acuerdo.VarianteId != variante.VarianteId)
@@ -152,6 +155,11 @@ public sealed class Pedido(int pedidoId, int clienteId, int? sucursalId, int? em
         return Resultado.Ok();
     }
 
+    private Resultado? Cerrado() =>
+        Estado != EstadoPedido.EnProceso ? Resultado.Falla($"El pedido ya está {Estado}: no acepta más líneas.")
+        : EnviadoEnParte ? Resultado.Falla("Ya salió parte del pedido: no acepta más líneas.")
+        : null;
+
     private Resultado? MonedaDistinta(Variante variante) => variante.Moneda == Moneda
         ? null
         : Resultado.Falla($"«{variante.Descripcion}» está en {variante.Moneda} y el pedido en {Moneda}: "
@@ -159,7 +167,7 @@ public sealed class Pedido(int pedidoId, int clienteId, int? sucursalId, int? em
 
     public Resultado AplicarDescuento(decimal monto)
     {
-        if (Estado != EstadoPedido.EnProceso)
+        if (Estado != EstadoPedido.EnProceso || EnviadoEnParte)
             return Resultado.Falla("Solo se descuenta un pedido en proceso.");
         if (monto < 0 || monto > Subtotal)
             return Resultado.Falla($"Descuento ${monto:N2} fuera de rango (0 – ${Subtotal:N2}).");
@@ -167,20 +175,54 @@ public sealed class Pedido(int pedidoId, int clienteId, int? sucursalId, int? em
         return Resultado.Ok();
     }
 
+    /// <summary>El mensaje de siempre: envía lo que falte, de todos los vendedores a la vez. Con un solo vendedor es lo de antes.</summary>
     public Resultado Enviar()
     {
         if (_lineas.Count == 0) return Resultado.Falla("Un pedido sin líneas no se puede enviar.");
-        return Transicion(EstadoPedido.EnProceso, EstadoPedido.Enviado);
+        if (Estado != EstadoPedido.EnProceso)
+            return Resultado.Falla($"Solo un pedido {EstadoPedido.EnProceso} pasa a {EstadoPedido.Enviado} (este está {Estado}).");
+        foreach (var sub in SubPedidos.Where(s => s.Estado == EstadoPedido.EnProceso))
+            _estadoSub[sub.VendedorId] = EstadoPedido.Enviado;
+        CambiarA(EstadoPedido.Enviado);
+        return Resultado.Ok();
     }
 
-    public Resultado Completar() => Transicion(EstadoPedido.Enviado, EstadoPedido.Completado);
+    /// <summary>
+    /// Escena 25 · cierra R17. Cada vendedor despacha SU parte cuando la tiene lista. El pedido pasa a Enviado (y la hormona
+    /// de siempre puede salir) solo cuando salió la última parte: lo que significaba "Enviado" no cambia.
+    /// </summary>
+    public Resultado EnviarSubPedido(int vendedorId)
+    {
+        if (Estado != EstadoPedido.EnProceso) return Resultado.Falla($"El pedido ya está {Estado}.");
+        if (SubPedidoDe(vendedorId) is not { } sub) return Resultado.Falla($"El pedido no tiene nada del vendedor #{vendedorId}.");
+        if (sub.Estado != EstadoPedido.EnProceso) return Resultado.Falla($"La parte del vendedor #{vendedorId} ya está {sub.Estado}.");
+
+        _estadoSub[vendedorId] = EstadoPedido.Enviado;
+        if (SubPedidos.All(s => s.Estado == EstadoPedido.Enviado)) CambiarA(EstadoPedido.Enviado);
+        return Resultado.Ok();
+    }
+
+    public Resultado Completar()
+    {
+        var r = Transicion(EstadoPedido.Enviado, EstadoPedido.Completado);
+        if (r.Exito) MarcarTodos(EstadoPedido.Completado);
+        return r;
+    }
 
     public Resultado Cancelar()
     {
         if (Estado is EstadoPedido.Completado or EstadoPedido.Cancelado)
             return Resultado.Falla($"No se puede cancelar un pedido {Estado}.");
+        if (EnviadoEnParte) // devolver una parte es un reembolso parcial: un movimiento nuevo, no borrar lo que salió (pendiente)
+            return Resultado.Falla("Ya salió parte del pedido: no se cancela entero (reembolso parcial, pendiente).");
+        MarcarTodos(EstadoPedido.Cancelado);
         CambiarA(EstadoPedido.Cancelado);
         return Resultado.Ok();
+    }
+
+    private void MarcarTodos(EstadoPedido estado)
+    {
+        foreach (var vendedorId in _lineas.Select(l => l.VendedorId).Distinct()) _estadoSub[vendedorId] = estado;
     }
 
     private Resultado Transicion(EstadoPedido desde, EstadoPedido hacia)

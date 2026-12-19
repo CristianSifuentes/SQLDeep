@@ -67,18 +67,31 @@ public sealed class ServicioPedidos(
         return Resultado<Pedido>.Ok(pedido);
     }
 
-    public async Task<Resultado> EnviarAsync(int pedidoId, CancellationToken ct = default)
+    /// <summary>El caso de uso de siempre: todo sale a la vez. Ahora también avisa por cada vendedor cuya parte salió.</summary>
+    public Task<Resultado> EnviarAsync(int pedidoId, CancellationToken ct = default) =>
+        DespacharAsync(pedidoId, p => p.Enviar(), ct);
+
+    /// <summary>Escena 25 · R17: un vendedor despacha su parte. La hormona de siempre sale solo con la última parte.</summary>
+    public Task<Resultado> EnviarSubPedidoAsync(int pedidoId, int vendedorId, CancellationToken ct = default) =>
+        DespacharAsync(pedidoId, p => p.EnviarSubPedido(vendedorId), ct);
+
+    private async Task<Resultado> DespacharAsync(int pedidoId, Func<Pedido, Resultado> despachar, CancellationToken ct)
     {
         var pedido = repositorio.Obtener(pedidoId);
         if (pedido is null) return Resultado.Falla($"El pedido {pedidoId} no existe.");
 
-        var r = pedido.Enviar();
+        var antes = pedido.SubPedidos.Where(s => s.Estado == EstadoPedido.Enviado).Select(s => s.VendedorId).ToHashSet();
+        var r = despachar(pedido);
         if (!r.Exito) return r;
 
         await repositorio.GuardarAsync(pedido, ct);
-        await bus.PublicarAsync(new PedidoEnviado(pedido.PedidoId, pedido.ClienteId,
-            [.. pedido.Lineas.Select(l => (l.ProductoId, l.Cantidad))],          // lo que los receptores viejos ya leían
-            [.. pedido.Lineas.Select(l => (l.VarianteId, l.Cantidad))]), ct);    // lo nuevo, agregado al final
+        foreach (var sub in pedido.SubPedidos.Where(s => s.Estado == EstadoPedido.Enviado && !antes.Contains(s.VendedorId)))
+            await bus.PublicarAsync(new SubPedidoEnviado(pedido.PedidoId, pedido.ClienteId, sub.VendedorId,
+                [.. sub.Lineas.Select(l => (l.VarianteId, l.Cantidad))]), ct);
+        if (pedido.Estado == EstadoPedido.Enviado)
+            await bus.PublicarAsync(new PedidoEnviado(pedido.PedidoId, pedido.ClienteId,
+                [.. pedido.Lineas.Select(l => (l.ProductoId, l.Cantidad))],          // lo que los receptores viejos ya leían
+                [.. pedido.Lineas.Select(l => (l.VarianteId, l.Cantidad))]), ct);    // lo nuevo, agregado al final
         return Resultado.Ok();
     }
 }

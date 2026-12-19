@@ -23,6 +23,15 @@ public sealed record PedidoEnviado(int PedidoId, int ClienteId, IReadOnlyList<(i
     public Guid EventoId { get; init; } = Guid.NewGuid();
 }
 
+// Escena 25 · R17. Una hormona NUEVA en vez de cambiar el significado de la vieja: PedidoEnviado sigue diciendo
+// "salió el pedido entero" y llega una sola vez; SubPedidoEnviado dice "salió la parte de este vendedor".
+// Quien quiera enterarse por partes se suscribe a la nueva; nadie que ya escuchaba se entera de nada distinto.
+public sealed record SubPedidoEnviado(int PedidoId, int ClienteId, int VendedorId,
+                                      IReadOnlyList<(int VarianteId, int Cantidad)> Variantes) : IHormona
+{
+    public Guid EventoId { get; init; } = Guid.NewGuid();
+}
+
 public interface IBusDeEventos
 {
     void Suscribir<T>(string receptor, Func<T, CancellationToken, Task> manejador);
