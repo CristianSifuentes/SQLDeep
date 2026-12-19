@@ -68,7 +68,7 @@ public sealed record MensajeMuerto(string Receptor, object Evento, int Intentos,
 /// </summary>
 public sealed class BusEnMemoria : IBusDeEventos
 {
-    private readonly BandejaDeEntrada? _bandeja;
+    private readonly IBandejaDeEntrada? _bandeja;
     private readonly PoliticaDeReintentos _politica;
 
     private readonly Channel<object> _cola = Channel.CreateUnbounded<object>(new UnboundedChannelOptions { SingleReader = true });
@@ -77,7 +77,7 @@ public sealed class BusEnMemoria : IBusDeEventos
     private readonly Lock _candado = new();
     private int _pendientes;
 
-    public BusEnMemoria(BandejaDeEntrada? bandeja = null, PoliticaDeReintentos? politica = null)
+    public BusEnMemoria(IBandejaDeEntrada? bandeja = null, PoliticaDeReintentos? politica = null)
     {
         _bandeja = bandeja;
         _politica = politica ?? PoliticaDeReintentos.UnIntento;
@@ -136,7 +136,7 @@ public sealed class BusEnMemoria : IBusDeEventos
     private async Task<bool> EntregarAsync(string receptor, object evento, Func<object, CancellationToken, Task> manejar, CancellationToken ct)
     {
         var hormona = evento as IHormona;
-        if (_bandeja is not null && hormona is not null && !_bandeja.PrimeraVez(receptor, hormona.EventoId))
+        if (_bandeja is not null && hormona is not null && !await _bandeja.PrimeraVezAsync(receptor, hormona.EventoId))
         {
             Ui.Nota($"{receptor} ignoró un duplicado de {evento.GetType().Name} ({hormona.EventoId.ToString()[..8]})");
             QuitarMuerto(receptor, evento);
@@ -159,7 +159,7 @@ public sealed class BusEnMemoria : IBusDeEventos
                     await Task.Delay(espera, ct);
                     continue;
                 }
-                if (_bandeja is not null && hormona is not null) _bandeja.Olvidar(receptor, hormona.EventoId); // se podrá reintentar
+                if (_bandeja is not null && hormona is not null) await _bandeja.OlvidarAsync(receptor, hormona.EventoId); // se podrá reintentar
                 var permanente = intento < _politica.Intentos; // se rindió antes de tiempo: la política la declaró permanente
                 Ui.Mal($"{receptor} falló con {evento.GetType().Name}: {ex.Message}{(permanente ? " (permanente: sin reintentos)" : "")}");
                 lock (_candado) _muertos.Add(new MensajeMuerto(receptor, evento, intento, ex.Message, DateTimeOffset.UtcNow));

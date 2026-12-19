@@ -37,4 +37,13 @@ public class BandejaCompartidaTests
     [Fact]
     public async Task Con_una_bandeja_por_instancia_el_duplicado_produce_dos_efectos() =>
         Assert.Equal(2, await DosInstancias(new BandejaDeEntrada(), new BandejaDeEntrada()));
+
+    // ── Funciones de aptitud: una sola bandeja para todas las instancias ──────────────────
+
+    [Fact] // La misma idea que la tabla compartida, en memoria: si las dos preguntan al mismo árbitro, un solo efecto
+    public async Task Con_una_bandeja_compartida_el_duplicado_produce_un_efecto()
+    {
+        var compartida = new BandejaDeEntrada();
+        Assert.Equal(1, await DosInstancias(compartida, compartida));
+    }
 }
