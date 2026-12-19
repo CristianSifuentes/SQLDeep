@@ -14,7 +14,14 @@
 USE Musa;
 GO
 
-select * from DetallePedidos 
+select * from Productos;
+
+select detallepedido.PedidoID,
+detallepedido.PrecioUnitario as monto_detalle_pedido,
+productos.Precio as precio_producto
+ from DetallePedidos detallepedido
+INNER join Productos productos 
+on productos.ProductoID = detallepedido.ProductoID
 -- Escribe tu solución aquí:
 
 

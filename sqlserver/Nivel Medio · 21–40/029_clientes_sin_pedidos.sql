@@ -14,4 +14,10 @@ GO
 
 -- Escribe tu solución aquí:
 
+select * from Clientes clientes
+LEFT JOIN Pedidos pedido
+on pedido.ClienteID = clientes.ClienteID and pedido.ClienteID is NULL;
 
+select * from Clientes clientes
+LEFT JOIN Pedidos pedido
+on pedido.ClienteID = clientes.ClienteID and pedido.ClienteID is not NULL;
