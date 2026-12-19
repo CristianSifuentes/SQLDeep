@@ -1,13 +1,7 @@
+using Musa.Demo.Puertos;
 using Musa.Demo.Dominio;
 
 namespace Musa.Demo.Datos;
-
-/// <summary>Lectura de creadores y autorías (futuras tablas Creadores y Autorias). Interfaz nueva; nada existente la necesita.</summary>
-public interface ILectorCreadores
-{
-    Task<IReadOnlyList<Creador>> CreadoresAsync(CancellationToken ct = default);
-    Task<IReadOnlyList<Autoria>> AutoriasAsync(CancellationToken ct = default);
-}
 
 /// <summary>
 /// Solo lo que se sabe con certeza, cargado como datos y revisado a mano, no extraído de los nombres:
