@@ -1,0 +1,114 @@
+using System.Text;
+using Microsoft.Extensions.DependencyInjection;
+using Musa.Demo;
+using Musa.Demo.Aplicacion;
+using Musa.Demo.Datos;
+using Musa.Demo.Dominio;
+using Musa.Demo.Escenas;
+using Musa.Demo.Mensajeria;
+
+Console.OutputEncoding = Encoding.UTF8;
+
+// ── Raíz de composición: el ÚNICO lugar que conoce las clases concretas ─────────────
+var servicios = new ServiceCollection();
+
+var conexion = Environment.GetEnvironmentVariable("MUSA_CONN");
+if (string.IsNullOrWhiteSpace(conexion))
+    servicios.AddSingleton<ILectorCatalogo>(_ => new CatalogoEnMemoria());
+else
+    servicios.AddSingleton<ILectorCatalogo>(_ => new CatalogoSqlServer(conexion));
+
+servicios.AddSingleton<IRepositorioPedidos, PedidosEnMemoria>();
+servicios.AddSingleton<IBusDeEventos, BusEnMemoria>();
+servicios.AddSingleton(TimeProvider.System);
+
+servicios.AddSingleton<IReglaDescuento, DescuentoRegular>();
+servicios.AddSingleton<IReglaDescuento, DescuentoPremium>();
+servicios.AddSingleton<IReglaDescuento, DescuentoCorporativo>();
+servicios.AddSingleton<IReglaDescuento, DescuentoVip>();      // abierto/cerrado: VIP = una línea más
+servicios.AddTransient<CalculadoraDescuentos>();
+servicios.AddScoped<ServicioPedidos>();
+
+servicios.AddSingleton<Notificador, NotificadorEmail>();
+servicios.AddSingleton<Notificador, NotificadorWhatsApp>();
+servicios.AddSingleton<Inventario>();
+servicios.AddSingleton<Notificaciones>();
+servicios.AddSingleton<ProgramaLealtad>();
+
+servicios.AddSingleton<ICargoEnvio, EnvioBase>();
+servicios.AddSingleton<ICargoEnvio, EmbalajeFragil>();
+servicios.AddSingleton<ICargoEnvio, SeguroDeObra>();
+servicios.AddSingleton<ICargoEnvio, CertificadoAutenticidad>();
+servicios.AddSingleton<ICargoEnvio, EnvioInternacional>();
+servicios.AddSingleton<CotizadorEnvio>();
+
+servicios.AddSingleton<OperacionSingleton>();
+servicios.AddScoped<OperacionScoped>();
+servicios.AddTransient<OperacionTransient>();
+
+foreach (var escena in typeof(IEscena).Assembly.GetTypes()
+             .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IEscena).IsAssignableFrom(t)))
+    servicios.AddTransient(typeof(IEscena), escena);
+
+await using var proveedor = servicios.BuildServiceProvider(
+    new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+
+// Conectar receptores a las hormonas. Ventas no se entera de quién escucha.
+var bus = proveedor.GetRequiredService<IBusDeEventos>();
+bus.Suscribir<PedidoCreado>("Notificaciones", proveedor.GetRequiredService<Notificaciones>().AlCrearseUnPedido);
+bus.Suscribir<PedidoEnviado>("Inventario", proveedor.GetRequiredService<Inventario>().AlEnviarseUnPedido);
+
+// ── Ejecución ──────────────────────────────────────────────────────────────────────
+using var cancelar = new CancellationTokenSource();
+Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancelar.Cancel(); };
+
+var catalogo = proveedor.GetRequiredService<ILectorCatalogo>();
+Ui.Encabezado("Musa · tienda online de arte · demo de código mantenible y evolutivo");
+Ui.Info($"Catálogo: {catalogo.Origen}");
+
+if (args.Contains("--todas"))
+{
+    for (var n = 1; n <= 11; n++) await Correr(n);
+    return;
+}
+if (args.Length == 2 && args[0] == "--escena" && int.TryParse(args[1], out var unica))
+{
+    await Correr(unica);
+    return;
+}
+
+while (!cancelar.IsCancellationRequested)
+{
+    using (var scope = proveedor.CreateScope())
+    {
+        Console.WriteLine();
+        foreach (var e in scope.ServiceProvider.GetServices<IEscena>().OrderBy(e => e.Numero))
+            Console.WriteLine($"  {e.Numero,2}. {e.Titulo}");
+        Console.WriteLine("   T. Todas en orden      Q. Salir");
+    }
+    Console.Write("\n¿Qué escena? ");
+    var opcion = Console.ReadLine()?.Trim().ToUpperInvariant();
+    if (opcion is null or "Q") break;
+    if (opcion == "T") { for (var n = 1; n <= 11; n++) await Correr(n); continue; }
+    if (int.TryParse(opcion, out var numero)) await Correr(numero);
+}
+
+async Task Correr(int numero)
+{
+    using var scope = proveedor.CreateScope(); // un scope por escena = una "petición"
+    var escena = scope.ServiceProvider.GetServices<IEscena>().FirstOrDefault(e => e.Numero == numero);
+    if (escena is null) { Ui.Mal($"No existe la escena {numero}."); return; }
+
+    Ui.Encabezado($"{escena.Numero}. {escena.Titulo}");
+    Ui.Concepto(escena.Idea, escena.Analogia);
+    try
+    {
+        await escena.EjecutarAsync(cancelar.Token);
+    }
+    catch (OperationCanceledException) when (cancelar.IsCancellationRequested)
+    {
+        Ui.Mal("Cancelado por el usuario.");
+        return;
+    }
+    Ui.Entrevista(escena.Entrevista.Pregunta, escena.Entrevista.Respuesta);
+}

@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Musa.Demo/Musa.Demo.csproj" />
+  </Folder>
+</Solution>

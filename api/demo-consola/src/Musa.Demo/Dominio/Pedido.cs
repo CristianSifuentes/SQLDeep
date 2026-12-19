@@ -1,0 +1,96 @@
+namespace Musa.Demo.Dominio;
+
+public enum EstadoPedido { EnProceso, Enviado, Completado, Cancelado }
+
+/// <summary>Una fila de DetallePedidos. Guarda el PrecioUnitario del momento (no el Precio actual).</summary>
+public sealed record DetallePedido(int ProductoId, string NombreProducto, int Cantidad, decimal PrecioUnitario)
+{
+    public decimal Subtotal => Cantidad * PrecioUnitario;
+}
+
+public sealed class EstadoCambiadoEventArgs(EstadoPedido anterior, EstadoPedido nuevo) : EventArgs
+{
+    public EstadoPedido Anterior { get; } = anterior;
+    public EstadoPedido Nuevo { get; } = nuevo;
+}
+
+/// <summary>
+/// La célula de Musa (Alan Kay). El estado vive detrás de la membrana:
+/// nadie escribe Estado, Descuento ni las líneas directamente; solo se envían mensajes
+/// (AgregarLinea, AplicarDescuento, Enviar, Completar, Cancelar) y la célula decide.
+/// </summary>
+public sealed class Pedido(int pedidoId, int clienteId, int sucursalId, int empleadoId, DateTime fechaPedido)
+{
+    private readonly List<DetallePedido> _lineas = [];
+
+    public int PedidoId { get; } = pedidoId;
+    public int ClienteId { get; } = clienteId;
+    public int SucursalId { get; } = sucursalId;
+    public int EmpleadoId { get; } = empleadoId;
+    public DateTime FechaPedido { get; } = fechaPedido;
+
+    public EstadoPedido Estado { get; private set; } = EstadoPedido.EnProceso;
+    public decimal Descuento { get; private set; }
+    public IReadOnlyList<DetallePedido> Lineas => _lineas.AsReadOnly();
+    public decimal Subtotal => _lineas.Sum(l => l.Subtotal);
+    public decimal Total => Subtotal - Descuento;
+
+    /// <summary>Hormona local: avisa a quien esté suscrito, sin saber quién es.</summary>
+    public event EventHandler<EstadoCambiadoEventArgs>? EstadoCambiado;
+
+    public Resultado AgregarLinea(Producto producto, int cantidad)
+    {
+        if (Estado != EstadoPedido.EnProceso)
+            return Resultado.Falla($"El pedido ya está {Estado}: no acepta más líneas.");
+        if (cantidad <= 0)
+            return Resultado.Falla($"Cantidad inválida ({cantidad}) para «{producto.NombreProducto}».");
+
+        var i = _lineas.FindIndex(l => l.ProductoId == producto.ProductoId);
+        if (i >= 0)
+            _lineas[i] = _lineas[i] with { Cantidad = _lineas[i].Cantidad + cantidad };
+        else
+            _lineas.Add(new DetallePedido(producto.ProductoId, producto.NombreProducto, cantidad, producto.Precio));
+        return Resultado.Ok();
+    }
+
+    public Resultado AplicarDescuento(decimal monto)
+    {
+        if (Estado != EstadoPedido.EnProceso)
+            return Resultado.Falla("Solo se descuenta un pedido en proceso.");
+        if (monto < 0 || monto > Subtotal)
+            return Resultado.Falla($"Descuento ${monto:N2} fuera de rango (0 – ${Subtotal:N2}).");
+        Descuento = monto;
+        return Resultado.Ok();
+    }
+
+    public Resultado Enviar()
+    {
+        if (_lineas.Count == 0) return Resultado.Falla("Un pedido sin líneas no se puede enviar.");
+        return Transicion(EstadoPedido.EnProceso, EstadoPedido.Enviado);
+    }
+
+    public Resultado Completar() => Transicion(EstadoPedido.Enviado, EstadoPedido.Completado);
+
+    public Resultado Cancelar()
+    {
+        if (Estado is EstadoPedido.Completado or EstadoPedido.Cancelado)
+            return Resultado.Falla($"No se puede cancelar un pedido {Estado}.");
+        CambiarA(EstadoPedido.Cancelado);
+        return Resultado.Ok();
+    }
+
+    private Resultado Transicion(EstadoPedido desde, EstadoPedido hacia)
+    {
+        if (Estado != desde)
+            return Resultado.Falla($"Solo un pedido {desde} pasa a {hacia} (este está {Estado}).");
+        CambiarA(hacia);
+        return Resultado.Ok();
+    }
+
+    private void CambiarA(EstadoPedido nuevo)
+    {
+        var anterior = Estado;
+        Estado = nuevo;
+        EstadoCambiado?.Invoke(this, new EstadoCambiadoEventArgs(anterior, nuevo));
+    }
+}
