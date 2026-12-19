@@ -3,6 +3,7 @@
     <Project Path="src/Musa.Demo/Musa.Demo.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Musa.Demo.IntegracionTests/Musa.Demo.IntegracionTests.csproj" />
     <Project Path="tests/Musa.Demo.Tests/Musa.Demo.Tests.csproj" />
   </Folder>
 </Solution>
