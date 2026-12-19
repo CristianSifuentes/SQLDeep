@@ -7,7 +7,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 39 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 40 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud + el contrato del bus (la parte de RabbitMQ necesita Docker; sin él se salta)
 ```
@@ -49,6 +49,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 40 | **Azure Service Bus** | El mismo bus sobre un broker gestionado: entregas contadas y subcola de muertos nativas; el contrato pasa 6 de 6 contra el emulador oficial; todo el demo corre encima | `src/Musa.Plataforma.ServiceBus/` |
 | 39 | **El envío por capacidades** | `EmbalajeFragil` pregunta «¿es frágil?», no «¿es la categoría 1, 2 o 5?»; una categoría nueva se vuelve frágil con un dato | `Dominio/Capacidades.cs` |
 | 38 | **Los puertos, del lado de quien los usa** | Las 9 interfaces salen de `Datos/` a `Puertos/`; el núcleo deja de mirar la carpeta de la base; solo cambiaron `using` | `Puertos/Puertos.cs` |
 | 37 | **Una fila por receptor** | Facturación espera 1 s para reintentar y Analítica termina igual en menos de medio segundo; cada receptor conserva su orden | `src/Musa.Plataforma/Bus.cs` |
@@ -401,3 +402,21 @@ Cierra R6: dos reglas de envío decidían con ids de categoría escritos en el c
 - **El dato dice quién la tiene.** `CapacidadesPorCategoria.DeHoy` tiene los mismos datos de siempre, en un solo lugar y con nombre. El cotizador los agrega al contexto (parámetro opcional, inyectable); mañana se cargan de una tabla `CategoriaCapacidades`.
 - **Lo de siempre no se movió.** `CapacidadesTests` caracterizó qué cargos aplican a cada una de las 8 categorías antes del cambio; ninguna cambió.
 - **La prueba de que ya no mira ids.** Con el dato vacío, la Pintura no paga embalaje; con una categoría inventada (EJEMPLO: 99 Vitrales) marcada frágil, paga embalaje sin tocar ninguna regla.
+
+## Escena 40: un broker gestionado (Azure Service Bus)
+
+El paso de la escalera DC24 después de RabbitMQ: no operar el broker. Rama independiente: sale de la escena 39.
+
+- **El adaptador.** `BusServiceBus` (`src/Musa.Plataforma.ServiceBus`, SDK oficial `Azure.Messaging.ServiceBus` 7.21.0): un tópico `musa.hormonas` y una suscripción por receptor y tipo, filtrada por `Subject`. El cuerpo es el contrato v1 de siempre.
+- **Lo que el servicio trae de serie.** Cuenta las entregas (`DeliveryCount`) y tiene una subcola de muertos por suscripción: el adaptador no lleva su propio contador como en RabbitMQ. Lo permanente va directo a muertos.
+- **Probado con el emulador oficial.** `mcr.microsoft.com/azure-messaging/servicebus-emulator` y su SQL Server, en una red propia (Testcontainers). El mismo `ContratoDelBus` pasa 6 de 6, y todo el demo con `MUSA_SERVICEBUS` produce las mismas hormonas que en memoria.
+- **Contra Azure real (lo corres tú).** Un namespace nivel Standard (Basic no tiene tópicos) y:
+
+  ```bash
+  dotnet user-secrets set MUSA_SERVICEBUS "<cadena del namespace>" --project src/Musa.Demo
+  dotnet run --project src/Musa.Demo -- --todas
+  ```
+
+  La cadena queda en `~/.microsoft/usersecrets/musa-demo`, fuera del repositorio; una variable de entorno con el mismo nombre la reemplaza.
+- **El emulador en vivo.** Dos contenedores en una red: SQL Server (`ACCEPT_EULA=Y`, `MSSQL_SA_PASSWORD`) y el emulador (`SQL_SERVER=<alias del SQL>`, el mismo `MSSQL_SA_PASSWORD`, `Config.json` con el namespace `sbemulatorns`, puertos 5672 y 5300). Cadenas: `Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;` y, para administrar, la misma con `localhost:5300` en `MUSA_SERVICEBUS_ADMIN` (es la clave pública de desarrollo que documenta Microsoft, no un secreto).
+- **Límites del emulador.** No persiste entre reinicios, 10 conexiones, 50 entidades; en un Mac arm64 corre emulado (imagen amd64).

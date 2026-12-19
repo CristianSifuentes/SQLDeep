@@ -5,10 +5,14 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- Escena 40 · la cadena de Azure Service Bus real va en dotnet user-secrets (fuera del repo), nunca en el código. -->
+    <UserSecretsId>musa-demo</UserSecretsId>
     <RootNamespace>Musa.Demo</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.14" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.0.0" />
@@ -24,6 +28,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Musa.Contratos\Musa.Contratos.csproj" />
     <ProjectReference Include="..\Musa.Plataforma\Musa.Plataforma.csproj" />
+    <ProjectReference Include="..\Musa.Plataforma.ServiceBus\Musa.Plataforma.ServiceBus.csproj" />
   </ItemGroup>
 
   <ItemGroup>
