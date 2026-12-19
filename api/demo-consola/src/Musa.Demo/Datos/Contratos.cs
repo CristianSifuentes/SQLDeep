@@ -1,3 +1,4 @@
+using Musa.Demo.Mensajeria;
 using Musa.Demo.Dominio;
 
 namespace Musa.Demo.Datos;
@@ -23,7 +24,14 @@ public interface ILectorCatalogo
 public interface IRepositorioPedidos
 {
     int SiguienteId();
-    Task GuardarAsync(Pedido pedido, CancellationToken ct = default);
+    /// <summary>
+    /// Escena 27 · DC23: el pedido y las hormonas que hay que avisar se guardan JUNTOS (en SQL, la misma transacción).
+    /// Sin hormonas es el guardar de siempre.
+    /// </summary>
+    Task GuardarAsync(Pedido pedido, IReadOnlyList<IHormona>? hormonas = null, CancellationToken ct = default);
+
+    /// <summary>La bandeja de salida vive en la misma base que los pedidos: por eso guardar y encolar pueden ser uno.</summary>
+    BandejaDeSalida BandejaDeSalida { get; }
     Pedido? Obtener(int pedidoId);
     IReadOnlyList<Pedido> Todos();
 }

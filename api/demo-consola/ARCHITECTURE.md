@@ -6,7 +6,7 @@
 
 ## Propósito
 
-Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 26 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y trece evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores, receptores idempotentes, pedidos en línea, curación, negociación, liquidaciones, estado por sub-pedido, umbrales con moneda).
+Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 27 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y trece evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores, receptores idempotentes, pedidos en línea, curación, negociación, liquidaciones, estado por sub-pedido, umbrales con moneda, bandeja de salida).
 
 **Criterio de éxito:** cada requerimiento nuevo **agrega** piezas y ajusta pocas; las pruebas escritas antes del cambio siguen en verde sin cambiar sus expectativas.
 
@@ -28,7 +28,7 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 | `Dominio/` | Las células y sus reglas: `Pedido`, `Variante`, descuentos, cargos de envío, `Organigrama`, `Subdivision`, `Resultado`, y los **puertos** de salida (`IPasarelaEmail`, `IPasarelaWhatsApp`) | nada del demo: lo vigila `NucleoLimpioTests` |
 | `Aplicacion/` | Casos de uso que orquestan sin calcular: `ServicioPedidos` | Dominio, contratos de Datos y Mensajeria |
 | `Datos/` | Contratos de lectura (`ILectorCatalogo`, `ILectorVariantes`, `IRepositorioPedidos`…) y sus implementaciones en memoria o SQL Server | Dominio |
-| `Mensajeria/` | El bus (`Channel`), las hormonas (`PedidoCreado`, `PedidoEnviado`) y los receptores (Inventario, Notificaciones, Lealtad, Analítica) | Dominio, Datos |
+| `Mensajeria/` | El bus (`Channel`), las hormonas (`PedidoCreado`, `PedidoEnviado`, `SubPedidoEnviado`), las bandejas de entrada y de salida, y los receptores (Inventario, Notificaciones, Lealtad, Analítica) | Dominio, Datos |
 | `Salida/` | **Adaptadores** de los puertos: consola para los avisos, `PaisesRestCountries` (anticorrupción) y `Contratos/` con las respuestas grabadas de entes externos | Dominio, `Ui`, `HttpClient` |
 | `Curacion/` | Primer **contexto** de la plataforma con carpeta propia: proyecciones (`Tendencias`) y colecciones curadas. Solo lee | Dominio, Mensajería (las hormonas que escucha); lo vigila `CuracionTests` |
 | `Liquidaciones/` | Segundo contexto con carpeta propia: pagar a los vendedores. Propone el sistema, firma una persona, paga una vuelta posterior (bandeja de salida), con clave de idempotencia, mensajes muertos y libro mayor de solo agregar | Dominio; nunca consola ni HTTP (lo vigila `LiquidacionTests`) |
@@ -130,7 +130,7 @@ flowchart LR
 | DC30 | Liquidar: el sistema propone (solo lo despachado, solo lo del vendedor), una **persona** firma, aprobar y encolar son un solo paso y el pago ocurre en una **vuelta posterior** con **clave de idempotencia**; tras 3 fallas, **mensajes muertos**; el libro mayor **solo agrega** | Pagar en el mismo paso que se aprueba; reintentar sin clave; corregir saldos con UPDATE | cambia el proveedor de pagos o su forma de idempotencia |
 | DC21 *(en parte)* | Cada hormona viaja en un **sobre**. Hecho: `EventoId`, que nace solo con el evento (escena 20). Falta: `Tipo`, `Version`, `OcurrioEn`, `CorrelacionId` (al estilo CloudEvents) | Usar el nombre del tipo .NET como contrato; confiar en el id que ponga el broker | — |
 | DC22 | **Receptores idempotentes** con bandeja de entrada (los `EventoId` ya procesados, por receptor), aplicada por el bus antes de cada receptor; si el receptor falla, el id se olvida para reintentar (escena 20) | Suponer que no hay duplicados; confiar en un "exactamente una vez" del broker | — |
-| DC23 *(en parte)* | **Bandeja de salida transaccional** (outbox). Hecha para las órdenes de pago (escena 24). Falta para las hormonas del bus: el evento se guarda con el pedido y se publica después | Guardar y luego publicar (doble escritura) | — |
+| DC23 | **Bandeja de salida transaccional** (outbox). Órdenes de pago (escena 24) y hormonas del bus (escena 27): el repositorio guarda el pedido y sus hormonas juntos; el relevo publica en orden de llegada, se detiene en la primera que no sale y tras 3 intentos la manda a mensajes muertos. «Al menos una vez» + bandeja de entrada (DC22) = un efecto | Guardar y luego publicar (doble escritura); transacción distribuida (2PC) entre la base y el broker | el relevo se vuelve cuello de botella (particionar por agregado o CDC) |
 | DC24 *(propuesta)* | **Escalera del broker:** en proceso → outbox en proceso → broker gestionado (cola o tópico) cuando un receptor viva en otro proceso → streaming (Kafka) solo si se necesita reproducir la historia o alto volumen | Kafka o microservicios desde el inicio (desarrollo orientado al currículum) | el feed social se separa (DC13) |
 | DC25 *(propuesta)* | El contrato de cada hormona se documenta en **AsyncAPI** y se prueba con eventos **grabados** de versiones anteriores | Tipos C# compartidos como único contrato | — |
 | DC10 *(abierta)* | Atributos de variante: ¿JSON en una columna o tabla `VarianteAtributos`? | Columnas fijas por atributo | al implementar facetas tipo Farfetch |
@@ -147,7 +147,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | R1 | ~~`Dominio/Notificador.cs` escribía en consola (`Ui.Info`)~~ | — | — | **Resuelto** (DC14): puertos en el dominio, adaptadores en `Salida/`. Commits `a605191` (deuda registrada) → el siguiente (deuda pagada) |
 | R2 | Los contratos (`ILector…`) viven en `Datos/`, junto a sus implementaciones | Baja | Siempre | Aceptado; en la API viven en `Application` (D2) |
 | R3 | Asignar algo único (un id, un ejemplar) con "leer y luego escribir" | Alta con piezas únicas | — | **Mitigado** para ejemplares (escena 18, DC20): reserva atómica probada con 200 compradores concurrentes. El id del pedido en memoria es atómico (`Interlocked`); en la base, `IDENTITY` |
-| R4 *(en parte)* | Publicar la hormona no es parte de la transacción del pedido | Alta con dinero de terceros | Media | **Resolver** con bandeja de salida (*outbox*) antes de liquidar a vendedores |
+| R4 | ~~Publicar la hormona no es parte de la transacción del pedido~~ | — | — | **Resuelto** (escenas 24 y 27, DC23): pagos y hormonas pasan por la bandeja de salida |
 | R5 | `ServicioPedidos` lee todos los clientes y variantes para usar uno | Media | Crece con el catálogo | Mitigar con lecturas por id al usar catálogos grandes |
 | R6 | `Envio.cs` decide por ids de categoría (`[1, 2, 5]`) | Media | Crece con la taxonomía | Mitigar: reglas por capacidad (`Tiene("fragil")`) |
 | R7 | ~~Montos como `decimal` sin moneda~~ | — | — | **Resuelto** (escena 16, DC18): `Dinero`, `Pedido.Moneda`, `PedidoCreado.Moneda`; Lealtad y Analítica ya no mezclan monedas. Falta convertir: necesita tipo de cambio |
@@ -160,7 +160,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | R13 | Límite de uso del proveedor (`429`) o caída prolongada | Media | Media | **Mitigar**: caché con vencimiento, circuit breaker y degradación decidida por el negocio según la criticidad |
 | R14 | Datos personales enviados a un tercero (o a una API de práctica) | Alta | Baja | **Resolver antes**: solo los datos mínimos; las APIs de práctica nunca reciben datos de clientes |
 | R18 | ~~Receptores no idempotentes~~ | — | — | **Resuelto** en proceso (escena 20, DC22): el mismo hecho dos veces produce un solo efecto. Con un broker, la bandeja se guarda en la misma transacción que el efecto |
-| R19 | Si un receptor falla, `BusEnMemoria` lo registra en consola y sigue: el evento se pierde para ese receptor | Media | Baja hoy | **Resuelto para pagos** (escena 24: 3 intentos y mensajes muertos). En el bus, la bandeja de entrada ya permite reintentar (escena 20); falta la cola de mensajes muertos |
+| R19 | Si un receptor falla, `BusEnMemoria` lo registra en consola y sigue: el evento se pierde para ese receptor | Media | Baja hoy | **Resuelto para pagos** (escena 24) **y para publicar** (escena 27: lo que no sale tras 3 intentos va a mensajes muertos). Falta el lado de los **receptores**: la bandeja de entrada permite reintentar (escena 20), pero si un receptor falla siempre, nadie lo reintenta ni lo ve |
 | R20 | Los eventos no tienen identidad ni hora: no se pueden deduplicar, ordenar ni trazar | Media | — | DC21 |
 | R21 | El canal es ilimitado (`CreateUnbounded`): sin contrapresión si un receptor se atrasa | Baja hoy | — | Canal acotado o broker |
 | R10 | `Notificaciones` avisa por **todos** los canales en **cada** evento | Alta con volumen social (spam) | Baja hoy | Preferencias, avisos en la app y resumen antes del primer "seguir" |
@@ -172,7 +172,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 |---|---|---|---|
 | Lo que ya funcionaba sigue funcionando | `ComportamientoActualTests` (escenas 1, 2, 4, 8, 11, 13) | 100 % en verde, sin cambiar expectativas | ✓ automatizada |
 | Variantes sanas | `VarianteTests`: id y SKU únicos, ninguna huérfana, el id viejo vive, evento viejo entendido | 100 % | ✓ automatizada |
-| Las 26 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
+| Las 27 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
 | Núcleo limpio | `NucleoLimpioTests`: firmas **e IL** de `Dominio/` sin `Datos`, `Mensajeria`, `Escenas`, `Aplicacion`, `Salida`, `Ui`, `Console`, SQL, DI ni `System.Net.Http` | 0 referencias, deuda conocida vacía | ✓ automatizada |
 | El contrato de cada proveedor no cambió | `EnteExternoTests`: respuestas **grabadas** en `Salida/Contratos/` pasadas por el adaptador real | 100 % | ✓ automatizada |
 | La caída de un proveedor no rompe Musa | caído, lento, 503, JSON roto y forma desconocida son `Resultado`; con respaldo, la respuesta llega igual | 0 excepciones | ✓ automatizada |
@@ -188,7 +188,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | Cada vendedor despacha lo suyo sin romper a nadie | `EstadoSubPedidoTests`: caracterización del envío entero (un solo cambio de estado, un solo `PedidoEnviado`); con una parte enviada el pedido sigue en proceso y no acepta cambios; `PedidoEnviado` sale una vez y al final; la galería se liquida cuando sale lo suyo | 100 % | ✓ automatizada |
 | Ningún umbral se compara en la escala equivocada | `UmbralesTests`: caracterización de los bordes (2,000 · 500 · 15/25/40/10); en USD el camino con `Dinero` da lo mismo que el `decimal`; 2,500 CLP contra el umbral en USD falla; con el umbral en CLP funciona | 0 comparaciones entre monedas | ✓ automatizada |
 | Recibir dos veces el mismo evento no cambia nada | `IdempotenciaTests`: sin bandeja el stock baja 4 (el problema, fijado); con bandeja baja 2; 100 entregas simultáneas procesan una | 0 efectos duplicados | ✓ automatizada |
-| Ningún evento se pierde en silencio | lo que falla N veces queda en mensajes muertos | 0 perdidos | ◐ órdenes de pago sí (escena 24); hormonas del bus todavía no |
+| Ningún evento se pierde en silencio | lo que falla N veces queda en mensajes muertos | 0 perdidos | ◐ pagos y publicación sí (`LiquidacionTests`, `BandejaDeSalidaTests`: broker caído, orden de llegada, confirmación perdida, 3 fallas, 8 relevos a la vez); los receptores que fallan siempre, todavía no |
 | Los eventos de ayer se siguen entendiendo | eventos grabados de la versión anterior pasados por los receptores actuales | 100 % | ◐ hoy por código (lector tolerante); falta grabarlos |
 | Lo social no toca el comercio | ningún módulo social escribe en tablas de comercio; las escenas 1–14 dan los mismos números | 0 escrituras | ✗ llega con DC11 |
 | Bloquear es absoluto | quien está bloqueado no ve, comenta ni menciona | 0 | ✗ llega con el grafo social |
@@ -210,7 +210,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | Un formato o edición de un producto | filas en `VariantesEnMemoria` | no |
 | Devoluciones en N días | mensaje nuevo en `Pedido` + hormona nueva | sí: un estado nuevo en `EstadoPedido` |
 | Una galería como vendedora | escena 17 + R16 en [`docs/evolucion.md`](docs/evolucion.md) | sí: es un salto de modelo |
-| Un receptor en otro proceso (broker) | DC22 ya está; faltan DC23 (outbox) y R19 (mensajes muertos); luego un adaptador de `IBusDeEventos` | no, si el orden se respeta |
+| Un receptor en otro proceso (broker) | DC22 y DC23 ya están; falta R19 del lado de los receptores; luego un adaptador de `IBusDeEventos` y el relevo como `BackgroundService` | no, si el orden se respeta |
 | Una escena nueva | clase `IEscena` en `Escenas/` | no (se descubre sola) |
 
 ## Evolución

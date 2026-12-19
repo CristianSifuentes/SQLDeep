@@ -56,7 +56,7 @@ public sealed class E25_EstadoPorSubPedido(ILectorCatalogo catalogo, ILectorVari
         var mixto = Pedido.EnLinea(926, 8, DateTime.Now);
         mixto.AgregarLinea((await variantes.VariantesAsync(ct)).First(v => v.VarianteId == 22), 2);
         mixto.AgregarLinea(Enmarcada, 1);
-        await repo.GuardarAsync(mixto, ct);
+        await repo.GuardarAsync(mixto, ct: ct);
         Mostrar(mixto);
 
         Ui.Paso("Lunes · la galería despacha su parte");

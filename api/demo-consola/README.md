@@ -7,7 +7,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 26 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 27 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
@@ -35,6 +35,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 27 | **Bandeja de salida** | Con el broker caído, «guardar y luego publicar» deja un pedido sin aviso. Ahora la hormona se guarda con el pedido y un relevo la publica en orden; si la confirmación se pierde, se republica y la bandeja de entrada la ignora; tras 3 fallas, mensajes muertos | `Mensajeria/BandejaDeSalida.cs` |
 | 26 | **Umbrales con moneda** | «10 % desde 2,000» eran dólares sin decirlo: 64,000 CLP daban 6,400 CLP de descuento. `Umbral` por moneda; un porcentaje no tiene moneda; sin la moneda, la regla falla con nombre | `Dominio/Umbral.cs` |
 | 25 | **Estado por sub-pedido** | La galería despacha el lunes y Musa el viernes: el pedido sigue en proceso, no acepta cambios, la galería ya se puede liquidar y `PedidoEnviado` sale una sola vez, con la última parte | `Dominio/Pedido.cs` (`EnviarSubPedido`) |
 | 24 | **Liquidaciones** | El sistema propone, una persona firma, el pago ocurre después con clave de idempotencia (la pasarela transfiere y no responde: el reintento no paga dos veces), mensajes muertos y libro mayor de solo agregar | `Liquidaciones/ServicioLiquidaciones.cs` |
@@ -235,3 +236,16 @@ Cierra R15. «Corporativo: 10 % desde 2,000», «envío 15» y «1 punto cada 10
 - **Envío.** Los cargos fijos dicen su moneda (`TarifasEnvio`); cotizar en otra moneda falla con el motivo, porque falta la tarifa y el precio en esa moneda (G11).
 - **La base (expandir).** `Umbrales (Clave, Moneda, Monto, VigenteDesde)`: una moneda nueva son filas que aprueba el negocio, no un deploy.
 - **Vigilado.** `UmbralesTests`: primero la caracterización de los bordes (commit `test:` antes del cambio), después las reglas nuevas.
+
+## Escena 27: bandeja de salida
+
+Cierra DC23 para las hormonas (en pagos ya estaba desde la escena 24) y con eso R4.
+
+- **El problema.** `GuardarAsync(pedido)` y luego `PublicarAsync(evento)` son dos escrituras. Con el broker caído, el pedido existe y nadie se entera: la hormona no queda en ninguna parte.
+- **Juntos.** `IRepositorioPedidos.GuardarAsync` recibe las hormonas (opcional) y las guarda con el pedido en la misma «transacción». La bandeja vive en la misma base que los pedidos.
+- **El relevo.** `BandejaDeSalida.DespacharAsync` publica en orden de llegada y se detiene en la primera que no sale. El servicio lo intenta enseguida; lo que no sale, sale en la próxima vuelta.
+- **Al menos una vez.** Si el broker recibe y la confirmación se pierde, se republica con el mismo `EventoId` y la bandeja de entrada del receptor (escena 20) lo ignora: un solo aviso.
+- **Mensajes muertos.** Tras 3 fallas la hormona sale de la fila y la ve una persona; las que siguen pasan.
+- **Lo de siempre no se movió.** El constructor de `ServicioPedidos` y los 4 métodos de `IRepositorioPedidos` que enseña la escena 4 son los mismos; una prueba de caracterización lo vigila.
+- **En SQL.** `INSERT Pedidos` + `INSERT BandejaDeSalida` en la misma transacción; el relevo, un `BackgroundService` con `PeriodicTimer` (o CDC).
+- **Falta.** R19 del lado de los receptores: uno que falla siempre no tiene todavía quién lo reintente ni lo vea.

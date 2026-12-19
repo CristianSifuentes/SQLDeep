@@ -63,9 +63,10 @@ public sealed class ServicioPedidos(
         var d = pedido.AplicarDescuento(descuento.Valor!.Monto);
         if (!d.Exito) return Resultado<Pedido>.Falla(d.Error!);
 
-        await repositorio.GuardarAsync(pedido, ct);
-        await bus.PublicarAsync(new PedidoCreado(pedido.PedidoId, pedido.ClienteId, pedido.Total, pedido.SubdivisionEnvioId,
-                                                 pedido.Moneda), ct);
+        // Escena 27 · DC23: el pedido y su hormona se guardan juntos; publicar es un paso aparte que puede fallar sin perder nada.
+        await repositorio.GuardarAsync(pedido, [new PedidoCreado(pedido.PedidoId, pedido.ClienteId, pedido.Total,
+                                                                 pedido.SubdivisionEnvioId, pedido.Moneda)], ct);
+        await repositorio.BandejaDeSalida.DespacharAsync(bus, ct); // intento inmediato; lo que no sale, sale en la próxima vuelta
         return Resultado<Pedido>.Ok(pedido);
     }
 
@@ -86,14 +87,17 @@ public sealed class ServicioPedidos(
         var r = despachar(pedido);
         if (!r.Exito) return r;
 
-        await repositorio.GuardarAsync(pedido, ct);
-        foreach (var sub in pedido.SubPedidos.Where(s => s.Estado == EstadoPedido.Enviado && !antes.Contains(s.VendedorId)))
-            await bus.PublicarAsync(new SubPedidoEnviado(pedido.PedidoId, pedido.ClienteId, sub.VendedorId,
-                [.. sub.Lineas.Select(l => (l.VarianteId, l.Cantidad))]), ct);
+        List<IHormona> hormonas = [.. pedido.SubPedidos
+            .Where(s => s.Estado == EstadoPedido.Enviado && !antes.Contains(s.VendedorId))
+            .Select(s => new SubPedidoEnviado(pedido.PedidoId, pedido.ClienteId, s.VendedorId,
+                [.. s.Lineas.Select(l => (l.VarianteId, l.Cantidad))]))];
         if (pedido.Estado == EstadoPedido.Enviado)
-            await bus.PublicarAsync(new PedidoEnviado(pedido.PedidoId, pedido.ClienteId,
+            hormonas.Add(new PedidoEnviado(pedido.PedidoId, pedido.ClienteId,
                 [.. pedido.Lineas.Select(l => (l.ProductoId, l.Cantidad))],          // lo que los receptores viejos ya leían
-                [.. pedido.Lineas.Select(l => (l.VarianteId, l.Cantidad))]), ct);    // lo nuevo, agregado al final
+                [.. pedido.Lineas.Select(l => (l.VarianteId, l.Cantidad))]));        // lo nuevo, agregado al final
+
+        await repositorio.GuardarAsync(pedido, hormonas, ct);       // DC23: juntos
+        await repositorio.BandejaDeSalida.DespacharAsync(bus, ct);  // y publicar, aparte
         return Resultado.Ok();
     }
 }
