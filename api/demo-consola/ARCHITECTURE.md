@@ -15,6 +15,7 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 - **No es la API de Musa.** La API vive en [`../`](../README.md) con arquitectura celular (Kay entre células, Clean dentro; [D9](../docs/decisiones.md)). Este demo es el **laboratorio** donde se ensaya cada evolución antes de llevarla allá.
 - **No escribe en la base.** Con `MUSA_CONN` solo hace `SELECT`. Pedidos, variantes, geografía y organigrama viven en memoria.
 - **No es un marketplace (todavía).** Hay un solo vendedor (Musa), una sola moneda implícita y stock contable. La sección *Hacia la plataforma* dice cómo llegar sin caos.
+- **No es una red social.** No hay cuentas, obras, publicaciones ni seguidores. La sección *Hacia la red social* explica por qué se diseñaría **al lado** del comercio y no dentro.
 - **No es la fuente de verdad** de ningún dato: eso es la base Musa (`sqlserver/01_crear_tablas.sql`).
 
 ## Estilo y mapa de módulos
@@ -59,6 +60,9 @@ flowchart LR
 | **Ejemplar** *(después)* | Una unidad física concreta (foto 7/25) | variante |
 | **Subdivisión** | Región en Chile, provincia en Ecuador (ISO 3166-2). El cliente dijo "estado" | estado |
 | **Caso más simple** | Regla de evolución: generalizar para que lo de hoy sea el caso trivial del modelo nuevo | caso especial con `if` |
+| **Cuenta** *(propuesto)* | Una persona u organización; comprador, creador, vendedor y seguidor son **roles** | `Cliente`, que hoy es solo comprador |
+| **Obra** *(propuesto)* | Lo que un creador hizo, se venda o no | `Producto` (la obra puesta en venta) |
+| **Publicación** *(propuesto)* | Un momento en el feed que muestra una obra, un proceso o un boceto | `Obra` |
 
 ## Contratos
 
@@ -86,6 +90,9 @@ flowchart LR
 | DC8 | Las hormonas evolucionan con campos opcionales al final | Renombrar campos; versionar todo el evento por cada cambio | un cambio no se puede expresar agregando |
 | DC9 | Pruebas de caracterización **antes** de cada cambio estructural | Probar solo lo nuevo | — |
 | DC10 *(abierta)* | Atributos de variante: ¿JSON en una columna o tabla `VarianteAtributos`? | Columnas fijas por atributo | al implementar facetas tipo Farfetch |
+| DC11 *(propuesta)* | La red social es otro conjunto de contextos, unido al comercio por **un solo puente**: `Obra` ↔ `Producto` | Modelarla dentro del dominio de comercio (contadores de "me gusta" en `Productos`, `Cliente` con 60 columnas) | el puente necesita más de una relación |
+| DC12 *(propuesta)* | **Cuenta con roles**; cada `Cliente` actual es una cuenta con rol comprador y Musa, una cuenta organización | Tablas separadas `Artistas`, `Seguidores`, `Vendedores` para la misma persona | el glosario G1 se cierra distinto |
+| DC13 *(propuesta)* | El feed y las tendencias son **proyecciones** de eventos y el primer candidato a mitosis (D9) | Calcular el feed con joins al leer; separar Pedidos primero | el feed no escala dentro del monolito |
 
 El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual con pruebas → expandir → cambiar lecturas → contraer**. En git se ve así: `1d8ed03` (pruebas) antes de `4626a0a` (variantes).
 
@@ -102,6 +109,8 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | R7 | Montos como `decimal` sin moneda | Alta al vender en € o MXN | Baja hoy | Tipo `Dinero(Monto, Moneda)` antes del primer vendedor extranjero |
 | R8 | `BusEnMemoria` no se detiene y `EsperarInactivoAsync` consulta cada 20 ms | Baja | — | Aceptado en el demo |
 | R9 | Datos contradictorios: el óleo "original" tiene stock 399 | — | — | **Pregunta abierta** para el cliente, no un `if` |
+| R10 | `Notificaciones` avisa por **todos** los canales en **cada** evento | Alta con volumen social (spam) | Baja hoy | Preferencias, avisos en la app y resumen antes del primer "seguir" |
+| R11 | Un detector de IA marca como generada la obra de un artista humano (autoinmunidad) | Alta: rompe la confianza de la comunidad | — | Procedencia como declaración + evidencia + revisión humana; nunca un booleano automático |
 
 ## Funciones de aptitud
 
@@ -113,6 +122,9 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | Núcleo limpio | `Dominio/` no referencia `Datos`, `Mensajeria`, `Escenas` ni `Ui` | 0 referencias | ✗ pendiente; hoy falla por R1 |
 | Una obra única nunca está en dos pedidos activos | prueba de concurrencia sobre `Ejemplar` | 0 | ✗ llega con el ejemplar |
 | Nunca se suman monedas distintas | pruebas de `Dinero` | 0 | ✗ llega con R7 |
+| Lo social no toca el comercio | ningún módulo social escribe en tablas de comercio; las escenas 1–14 dan los mismos números | 0 escrituras | ✗ llega con DC11 |
+| Bloquear es absoluto | quien está bloqueado no ve, comenta ni menciona | 0 | ✗ llega con el grafo social |
+| La autoría y la procedencia no se degradan | una republicación conserva al autor; "no entrenar" sobrevive a exportaciones | 0 | ✗ llega con la obra |
 
 ## Dónde iría un cambio
 
@@ -139,12 +151,39 @@ El salto no es técnico: de **tienda** (un vendedor, stock propio) a **plataform
 | 15 | `Dinero` con moneda | una sola moneda | R7 |
 | 16 | Musa = **vendedor #1**; pedido → sub-pedidos por vendedor | un pedido con un solo sub-pedido | — |
 | 17 | **Ejemplar** y reserva | variante fungible = contador | R3 |
-| 18 | **Creador** (artista, marca, editorial) | autor dentro del nombre | — |
+| 18 | **Creador** (artista, marca, editorial). Se adelanta: es el puente con la red social | autor dentro del nombre | — |
 | 19 | Curación (colecciones, exposiciones, tendencias) como **proyección de eventos** | `AnaliticaVentas` | — |
 | 20 | **Negociación** como célula nueva | cero rondas = precio de lista | — |
 | 21 | Liquidaciones con bandeja de salida y aprobación humana | no existe | R4 |
 
 Contextos destino (módulos de un monolito, como en D9; mitosis solo si un equipo lo justifica): **Catálogo · Vendedores · Comercial · Pedidos · Pagos y liquidaciones · Logística · Curación**. Cada uno escribe solo en sus tablas; los demás se enteran por hormonas. Pagos, búsqueda y traducciones se **compran** antes de construirse.
+
+## Hacia la red social (Cara, Artfol, DeviantArt, Behance, Artisteo)
+
+No es más comercio: es otra especie. El comercio protege **dinero** con transacciones escasas y consistencia fuerte. La red social protege **personas y autoría** con interacciones abundantes, lecturas masivas (el feed) y consistencia eventual. Por eso el código debe estar listo para **convivir** con ella, no para absorberla (DC11).
+
+| Reutiliza | Para |
+|---|---|
+| Bus, receptores y proyecciones (escenas 10 y 12) | aviso a seguidores, reputación, feed y tendencias |
+| `Organigrama` (escena 13) | hilos de comentarios: árbol con `RespondeAId` y guardia de ciclos. **El grafo de seguidores no es un árbol**: A sigue a B y B sigue a A, así que se recorre con un conjunto de visitados, nunca con la recursión del organigrama |
+| La célula con membrana | `Publicacion`, `Reto` y `Reporte` como células nuevas |
+| Variante y la foto | "comprar esta obra" desde una publicación |
+
+**Contextos nuevos:** Cuentas y roles · Perfil y portafolio · Grafo social · Conversación · Comunidad (retos y concursos) · Confianza y seguridad · Feed (solo proyecciones). **Puente único:** `Obra` ↔ `Producto`; el comercio publica `ObraVendida` y el feed la muestra, y ningún contexto lee las tablas del otro.
+
+**Glosario abierto** (se cierra con el cliente antes de escribir código; fecha de corte por definir):
+
+| # | Pregunta | Propuesta provisional |
+|---|---|---|
+| G1 | ¿Cuenta, Cliente, Artista y Vendedor son una entidad o varias? | Cuenta con roles (DC12) |
+| G2 | ¿Gombrich (autor), Marni (marca) y un ilustrador son el mismo concepto? | `Creador` con un rol |
+| G3 | ¿"Sin IA" lo declara el artista, lo detecta un sistema o lo verifica la comunidad? | Procedencia con revisión humana (R11) |
+| G4 | ¿El fan art es una obra derivada? ¿Se puede vender? | Relación "inspirada en" + política de derechos |
+| G5 | "Colección" ya significa galería de portafolio, selección curada y temporada | Un nombre distinto por contexto |
+
+**Tamaño justo:** una red social con los 100 clientes de Musa está vacía (arranque en frío). La v1 sería perfil de creador + portafolio + seguir + aviso de obra nueva + "comprar esta obra": la comunidad como embudo hacia el comercio. Los comentarios llegan después y con moderación y bloqueo desde el primer día; los retos, cuando haya comunidad; el feed con algoritmo, al final (primero cronológico, sin IA). Imágenes, miniaturas y CDN se compran.
+
+**Orden propuesto:** Creador (escena 18, adelantada) → Cuenta con roles → Obra ≠ Producto → Seguir + aviso de obra nueva (cierra R10) → Procedencia y "sin IA". Siempre con el mismo ritual: glosario, pruebas que fijan lo actual, expandir, contraer.
 
 ---
 
