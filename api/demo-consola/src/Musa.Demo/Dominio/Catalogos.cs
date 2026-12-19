@@ -11,7 +11,8 @@ public sealed record Empleado(int EmpleadoId, string Nombre, string Apellido, in
 
 public sealed record TipoCliente(int TipoClienteId, string NombreTipo);
 
-public sealed record Cliente(int ClienteId, string Nombre, string Apellido, int PaisId, int TipoClienteId)
+public sealed record Cliente(int ClienteId, string Nombre, string Apellido, int PaisId, int TipoClienteId,
+                            string? Ciudad = null)
 {
     public string NombreCompleto => $"{Nombre} {Apellido}";
 }

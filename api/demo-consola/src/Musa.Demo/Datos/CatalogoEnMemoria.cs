@@ -16,6 +16,7 @@ public sealed class CatalogoEnMemoria(TimeSpan latencia) : ILectorCatalogo
     [
         new(1, "AR", "Argentina", "América del Sur"),
         new(2, "CL", "Chile", "América del Sur"),
+        new(10, "EC", "Ecuador", "América del Sur"),
     ];
 
     private static readonly Sucursal[] Sucursales =
@@ -25,6 +26,8 @@ public sealed class CatalogoEnMemoria(TimeSpan latencia) : ILectorCatalogo
         new(3, "Sucursal Córdoba", "Córdoba", 1),
         new(4, "Sucursal Santiago Centro", "Santiago", 2),
         new(5, "Sucursal Providencia", "Santiago", 2),
+        new(17, "Sucursal Quito", "Quito", 10),
+        new(18, "Sucursal Guayaquil", "Guayaquil", 10),
     ];
 
     private static readonly Empleado[] Empleados =
@@ -34,6 +37,8 @@ public sealed class CatalogoEnMemoria(TimeSpan latencia) : ILectorCatalogo
         new(3, "Juan", "Martínez", 3, "Vendedor Senior"),
         new(4, "Ana", "Rodríguez", 4, "Vendedor Junior"),
         new(5, "Luis", "González", 5, "Cajero"),
+        new(37, "Alejandro", "Díaz", 17, "Gerente de Sucursal"),
+        new(38, "Lucía", "Cruz", 18, "Jefe de Ventas"),
     ];
 
     private static readonly TipoCliente[] Tipos =
@@ -43,11 +48,15 @@ public sealed class CatalogoEnMemoria(TimeSpan latencia) : ILectorCatalogo
 
     private static readonly Cliente[] Clientes =
     [
-        new(2, "Florencia", "López", 2, 3),
-        new(6, "Agustina", "Hernández", 2, 2),
-        new(8, "Luciana", "Sánchez", 2, 1),
-        new(16, "Jimena", "Ramos", 1, 1),
-        new(94, "Valentina", "Castro", 1, 4),
+        new(2, "Florencia", "López", 2, 3, "Valparaíso"),
+        new(6, "Agustina", "Hernández", 2, 2, "Antofagasta"),
+        new(8, "Luciana", "Sánchez", 2, 1, "Concepción"),
+        new(16, "Jimena", "Ramos", 1, 1, "Mendoza"),
+        new(21, "Antonio", "García", 2, 1, "Santiago"),
+        new(33, "Santiago", "Morales", 10, 1, "Quito"),
+        new(42, "Renata", "López", 10, 1, "Guayaquil"),
+        new(71, "Emilio", "Flores", 10, 2, "Manta"),
+        new(94, "Valentina", "Castro", 1, 4, "Córdoba"),
     ];
 
     private static readonly Categoria[] Categorias =

@@ -19,7 +19,7 @@ public sealed class E02_Oop(ILectorCatalogo catalogo, CalculadoraDescuentos desc
     {
         Ui.Paso("Encapsulamiento: la regla vive dentro del Pedido");
         var bloc = (await catalogo.ProductosAsync(ct)).First(p => p.ProductoId == 22);
-        var pedido = new Pedido(102, 8, 4, 4, DateTime.Now);
+        var pedido = new Pedido(902, 8, 4, 4, DateTime.Now);
         pedido.AgregarLinea(bloc, 2);
         var r = pedido.AplicarDescuento(-50m);
         Ui.Mal($"AplicarDescuento(-50) → {r.Error}");

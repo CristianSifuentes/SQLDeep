@@ -33,7 +33,7 @@ public sealed class E04_Solid(ILectorCatalogo catalogo, IEnumerable<IReglaDescue
         var piedra = (await catalogo.ProductosAsync(ct)).First(p => p.ProductoId == 12);
         foreach (IReglaDescuento regla in new IReglaDescuento[] { new DescuentoVip(), new PromoMalHecha() })
         {
-            var pedido = new Pedido(103, 94, 1, 1, DateTime.Now);
+            var pedido = new Pedido(903, 94, 1, 1, DateTime.Now);
             pedido.AgregarLinea(piedra, 1); // $249.99
             var r = pedido.AplicarDescuento(regla.Calcular(pedido.Subtotal));
             if (r.Exito) Ui.Ok($"{regla.GetType().Name}: total {Ui.Dinero(pedido.Total)}");
