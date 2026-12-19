@@ -3,11 +3,11 @@
 > Arquitectura, decisiones, riesgos y dónde va cada cambio: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
-Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad y la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende.
+Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende y la 15 habla con un ente externo que no controlamos.
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 14 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 15 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
@@ -35,6 +35,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 15 | **Llega un ente externo** | REST Countries retiró la v3.1 mientras preparábamos la escena: puerto en nuestro idioma, adaptador anticorrupción, contrato grabado, proveedor caído y respaldo con datos importados | `Salida/PaisesRestCountries.cs` |
 | 14 | **Llega la variante** | El producto es la idea, la variante es lo que se vende: A4/A3, original/lámina. La pieza única hereda el id del producto; nada de lo anterior cambia | `Dominio/Variante.cs` |
 
 ## Cómo se relacionan las 9 tablas con el código
@@ -89,3 +90,16 @@ La pregunta de fondo: si mañana Musa quiere vender como Farfetch (tallas, marca
 3. `VarianteTests.cs`: lo nuevo (dos formatos = dos líneas, foto de la variante, inventario por variante, evento viejo) y las invariantes de datos (id y SKU únicos, ninguna variante huérfana, el id viejo sigue vivo).
 
 La invariante «ninguna variante huérfana» no es teórica: la primera versión creaba variantes del lienzo #23, que no está en la muestra en memoria. La escena lo mostró y la prueba quedó para que no vuelva a pasar.
+
+## Escena 15: llega un ente externo
+
+Al preparar la escena, el proveedor elegido cambió sin avisar: `GET https://restcountries.com/v3.1/alpha/cl` respondió `301` hacia un JSON con `"code": "countries.version_deprecated"`. La v5 exige cuenta y API key, con 1.000 peticiones al mes en el plan gratuito. Es el riesgo R12 del `ARCHITECTURE.md`, ocurriendo de verdad.
+
+- **Puerto en nuestro idioma** (`Dominio/FuentePaises.cs`): `DatosPais` usa `Continente` con los valores de la tabla Paises, no la `subregion` del proveedor.
+- **Adaptador anticorrupción** (`Salida/PaisesRestCountries.cs`): lee solo lo que necesita, traduce «South America» a «América del Sur» y convierte caída, lentitud, HTTP 503, JSON roto, forma desconocida o deprecación en `Resultado.Falla`. Nunca inventa lo que no sabe traducir.
+- **Contratos grabados** (`Salida/Contratos/`): la deprecación, grabada byte a byte, y el formato v3.1, **reconstruido** y marcado como tal porque ya no se puede grabar. Se incrustan en el ensamblado: escena y pruebas corren sin red.
+- **Resiliencia en el borde** (`Program.cs`): `AddHttpClient<PaisesRestCountries>(…).AddStandardResilienceHandler()`. Con `MUSA_PAISES_EN_VIVO=1` la escena llama al proveedor real y obtiene la misma respuesta que el contrato grabado.
+- **Tamaño justo (DC17)**: la fuente oficial es `PaisesImportados` (tabla Paises + monedas ISO 4217), con cero llamadas externas. `PaisesConRespaldo` muestra cómo un proveedor opcional cae sin que Musa lo note.
+- **Pruebas** (`EnteExternoTests`): contrato grabado, traducción, glosario que no se inventa, campo nuevo ignorado, cinco fallas como `Resultado`, cancelación respetada, respaldo y datos importados.
+
+La v5 queda para cuando haya una cuenta: la API key va en una variable de entorno o en `dotnet user-secrets`, nunca en el código, y se graba una respuesta real antes de escribir su traducción.

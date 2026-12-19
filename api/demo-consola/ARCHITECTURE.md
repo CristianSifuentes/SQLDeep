@@ -6,7 +6,7 @@
 
 ## Propósito
 
-Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 14 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y tres evoluciones reales (ventas por subdivisión, organigrama, variantes).
+Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 15 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y cuatro evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo).
 
 **Criterio de éxito:** cada requerimiento nuevo **agrega** piezas y ajusta pocas; las pruebas escritas antes del cambio siguen en verde sin cambiar sus expectativas.
 
@@ -28,7 +28,7 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 | `Aplicacion/` | Casos de uso que orquestan sin calcular: `ServicioPedidos` | Dominio, contratos de Datos y Mensajeria |
 | `Datos/` | Contratos de lectura (`ILectorCatalogo`, `ILectorVariantes`, `IRepositorioPedidos`…) y sus implementaciones en memoria o SQL Server | Dominio |
 | `Mensajeria/` | El bus (`Channel`), las hormonas (`PedidoCreado`, `PedidoEnviado`) y los receptores (Inventario, Notificaciones, Lealtad, Analítica) | Dominio, Datos |
-| `Salida/` | **Adaptadores** de los puertos: hoy escriben en consola; mañana SMTP o la API de WhatsApp | Dominio, `Ui` |
+| `Salida/` | **Adaptadores** de los puertos: consola para los avisos, `PaisesRestCountries` (anticorrupción) y `Contratos/` con las respuestas grabadas de entes externos | Dominio, `Ui`, `HttpClient` |
 | `Escenas/` | Una clase por escena (`IEscena`); se descubren por reflexión | todo |
 | `Program.cs` | **Raíz de composición**: el único lugar que conoce clases concretas | todo |
 | `tests/Musa.Demo.Tests/` | Funciones de aptitud | el demo |
@@ -36,7 +36,7 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 ```mermaid
 flowchart LR
     U[Persona en consola] --> P[Program.cs<br/>raíz de composición]
-    P --> E[Escenas 1–14]
+    P --> E[Escenas 1–15]
     E --> S[ServicioPedidos]
     S --> D[Pedido · la célula]
     S --> L[(ILectorCatalogo<br/>ILectorVariantes<br/>memoria o SQL solo lectura)]
@@ -116,7 +116,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | R7 | Montos como `decimal` sin moneda | Alta al vender en € o MXN | Baja hoy | Tipo `Dinero(Monto, Moneda)` antes del primer vendedor extranjero |
 | R8 | `BusEnMemoria` no se detiene y `EsperarInactivoAsync` consulta cada 20 ms | Baja | — | Aceptado en el demo |
 | R9 | Datos contradictorios: el óleo "original" tiene stock 399 | — | — | **Pregunta abierta** para el cliente, no un `if` |
-| R12 | Un proveedor cambia su esquema sin avisar | Media | Media | **Mitigar**: lector tolerante en el adaptador + prueba de contrato con una respuesta grabada |
+| R12 | Un proveedor cambia su esquema sin avisar | Media | **Ocurrió** el 2026-12-19: REST Countries retiró la v3.1 | **Mitigado** (escena 15): lector tolerante + contrato grabado + `Resultado.Falla` con el código del proveedor |
 | R13 | Límite de uso del proveedor (`429`) o caída prolongada | Media | Media | **Mitigar**: caché con vencimiento, circuit breaker y degradación decidida por el negocio según la criticidad |
 | R14 | Datos personales enviados a un tercero (o a una API de práctica) | Alta | Baja | **Resolver antes**: solo los datos mínimos; las APIs de práctica nunca reciben datos de clientes |
 | R10 | `Notificaciones` avisa por **todos** los canales en **cada** evento | Alta con volumen social (spam) | Baja hoy | Preferencias, avisos en la app y resumen antes del primer "seguir" |
@@ -128,10 +128,10 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 |---|---|---|---|
 | Lo que ya funcionaba sigue funcionando | `ComportamientoActualTests` (escenas 1, 2, 4, 8, 11, 13) | 100 % en verde, sin cambiar expectativas | ✓ automatizada |
 | Variantes sanas | `VarianteTests`: id y SKU únicos, ninguna huérfana, el id viejo vive, evento viejo entendido | 100 % | ✓ automatizada |
-| Las 14 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
+| Las 15 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
 | Núcleo limpio | `NucleoLimpioTests`: firmas **e IL** de `Dominio/` sin `Datos`, `Mensajeria`, `Escenas`, `Aplicacion`, `Salida`, `Ui`, `Console`, SQL, DI ni `System.Net.Http` | 0 referencias, deuda conocida vacía | ✓ automatizada |
-| El contrato de cada proveedor no cambió | prueba con una respuesta **grabada** pasada por el adaptador | 100 % | ✗ llega con el primer ente externo |
-| La caída de un proveedor no tumba la venta | adaptador falso que siempre falla; `ServicioPedidos` sigue creando pedidos | 0 pedidos perdidos | ✗ llega con el primer ente externo |
+| El contrato de cada proveedor no cambió | `EnteExternoTests`: respuestas **grabadas** en `Salida/Contratos/` pasadas por el adaptador real | 100 % | ✓ automatizada |
+| La caída de un proveedor no rompe Musa | caído, lento, 503, JSON roto y forma desconocida son `Resultado`; con respaldo, la respuesta llega igual | 0 excepciones | ✓ automatizada |
 | Nunca un doble cobro | la clave de idempotencia se genera una vez por pedido y se reutiliza en cada intento | 0 | ✗ llega con la pasarela de pagos |
 | Una obra única nunca está en dos pedidos activos | prueba de concurrencia sobre `Ejemplar` | 0 | ✗ llega con el ejemplar |
 | Nunca se suman monedas distintas | pruebas de `Dinero` | 0 | ✗ llega con R7 |
@@ -163,13 +163,13 @@ El salto no es técnico: de **tienda** (un vendedor, stock propio) a **plataform
 
 | Escena | Paso | El caso de hoy | Riesgo que cierra |
 |---|---|---|---|
-| 15 | `Dinero` con moneda | una sola moneda | R7 |
-| 16 | Musa = **vendedor #1**; pedido → sub-pedidos por vendedor | un pedido con un solo sub-pedido | — |
-| 17 | **Ejemplar** y reserva | variante fungible = contador | R3 |
-| 18 | **Creador** (artista, marca, editorial). Se adelanta: es el puente con la red social | autor dentro del nombre | — |
-| 19 | Curación (colecciones, exposiciones, tendencias) como **proyección de eventos** | `AnaliticaVentas` | — |
-| 20 | **Negociación** como célula nueva | cero rondas = precio de lista | — |
-| 21 | Liquidaciones con bandeja de salida y aprobación humana | no existe | R4 |
+| 16 | `Dinero` con moneda (las monedas ya llegan en `DatosPais`) | una sola moneda | R7 |
+| 17 | Musa = **vendedor #1**; pedido → sub-pedidos por vendedor | un pedido con un solo sub-pedido | — |
+| 18 | **Ejemplar** y reserva | variante fungible = contador | R3 |
+| 19 | **Creador** (artista, marca, editorial). Se adelanta: es el puente con la red social | autor dentro del nombre | — |
+| 20 | Curación (colecciones, exposiciones, tendencias) como **proyección de eventos** | `AnaliticaVentas` | — |
+| 21 | **Negociación** como célula nueva | cero rondas = precio de lista | — |
+| 22 | Liquidaciones con bandeja de salida y aprobación humana | no existe | R4 |
 
 Contextos destino (módulos de un monolito, como en D9; mitosis solo si un equipo lo justifica): **Catálogo · Vendedores · Comercial · Pedidos · Pagos y liquidaciones · Logística · Curación**. Cada uno escribe solo en sus tablas; los demás se enteran por hormonas. Pagos, búsqueda y traducciones se **compran** antes de construirse.
 
@@ -198,7 +198,7 @@ No es más comercio: es otra especie. El comercio protege **dinero** con transac
 
 **Tamaño justo:** una red social con los 100 clientes de Musa está vacía (arranque en frío). La v1 sería perfil de creador + portafolio + seguir + aviso de obra nueva + "comprar esta obra": la comunidad como embudo hacia el comercio. Los comentarios llegan después y con moderación y bloqueo desde el primer día; los retos, cuando haya comunidad; el feed con algoritmo, al final (primero cronológico, sin IA). Imágenes, miniaturas y CDN se compran.
 
-**Orden propuesto:** Creador (escena 18, adelantada) → Cuenta con roles → Obra ≠ Producto → Seguir + aviso de obra nueva (cierra R10) → Procedencia y "sin IA". Siempre con el mismo ritual: glosario, pruebas que fijan lo actual, expandir, contraer.
+**Orden propuesto:** Creador (escena 19, adelantada) → Cuenta con roles → Obra ≠ Producto → Seguir + aviso de obra nueva (cierra R10) → Procedencia y "sin IA". Siempre con el mismo ritual: glosario, pruebas que fijan lo actual, expandir, contraer.
 
 ---
 
