@@ -1,12 +1,13 @@
 # Musa · demo en consola de código mantenible y evolutivo
 
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
-Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo y la 13 recorre un organigrama con recursividad.
+Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad y la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende.
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 13 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 14 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
+dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
 
 Por defecto usa filas **reales** copiadas de la base Musa, guardadas en memoria. También puede leer la base real (**solo SELECT**: nunca inserta, actualiza ni borra):
@@ -32,6 +33,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 14 | **Llega la variante** | El producto es la idea, la variante es lo que se vende: A4/A3, original/lámina. La pieza única hereda el id del producto; nada de lo anterior cambia | `Dominio/Variante.cs` |
 
 ## Cómo se relacionan las 9 tablas con el código
 
@@ -39,6 +41,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 |---|---|
 | Paises, Sucursales, Empleados, TiposCliente, Clientes, Categorias, Productos | `record` inmutables, leídos con `ILectorCatalogo` |
 | Pedidos + DetallePedidos | `Pedido` (la célula) + `DetallePedido`. Viven solo en memoria y siguen desde el #201 (Musa ya tiene 200) |
+| *Variantes* (propuesta) | `Variante` + `ILectorVariantes`. En memoria: la base aún no tiene la tabla (escena 14) |
 
 Como en el ejercicio 39, `DetallePedido.PrecioUnitario` guarda el precio **del momento de la venta**, no el `Productos.Precio` actual.
 
@@ -64,3 +67,23 @@ La geografía vive en memoria (`GeografiaEnMemoria`) porque la base Musa no tien
 - **Puente a SQL.** Caso base ↔ miembro ancla, llamada recursiva ↔ miembro recursivo, `nivel + 1` ↔ columna `Nivel`, guardia ↔ `MAXRECURSION`. La CTE completa queda como práctica en SQLDeep.
 
 `OrganigramaEnMemoria` vive en memoria aunque se use `MUSA_CONN`: la base no tiene `JefeID` y el demo nunca escribe en ella.
+
+## Escena 14: llega la variante
+
+La pregunta de fondo: si mañana Musa quiere vender como Farfetch (tallas, marcas, temporadas) **sin dejar de vender arte**, ¿qué tan preparado está el código para cambiar de forma controlada?
+
+- **Auditoría.** Musa ya escondía variantes en el nombre: «Bloc de Acuarela 300 g **A4**», «Lienzo con Bastidor **50x70**», «Postales Ilustradas **x20**». Además, `UQ_Detalle_Pedido_Producto` y `Pedido.AgregarLinea` juntaban por producto: el A4 y el A3 no podían ir en el mismo pedido.
+- **Pregunta para el cliente.** El «Óleo Atardecer en los Andes», firmado, tiene stock 399 y la categoría dice "obras originales". ¿Originales o reproducciones? Si son ambas, son **variantes de la misma obra**. Lo decide el cliente, no un `if`.
+- **La decisión clave.** La variante por defecto **hereda el id del producto** (variante 22 = producto 22). Por eso las escenas 1–13, el inventario y los pedidos 1–200 no cambian ni un número.
+- **La membrana.** `Pedido.AgregarLinea(Producto)` sigue existiendo y se traduce a `AgregarLinea(Variante.Unica(producto))`.
+- **El evento.** `PedidoEnviado` gana `Variantes` como campo opcional al final; `Lineas` no se renombra ni se quita. `Inventario` es un lector tolerante: entiende el evento viejo y el nuevo.
+- **La base**, en dos despliegues (expandir y contraer): crear `Variantes` → rellenar con `VarianteID = ProductoID` → `DetallePedidos.VarianteID` con nulos → desplegar el código → `NOT NULL` y `UNIQUE (PedidoID, VarianteID)`, quitar `Productos.Precio` y `Stock`.
+- **Fuera de alcance, escrito.** Una foto numerada 7/25 no es una variante sino un *ejemplar*. Los atributos como JSON o como tabla `VarianteAtributos` es una decisión abierta.
+
+### Cómo se hizo el cambio (el orden importa)
+
+1. `tests/Musa.Demo.Tests/ComportamientoActualTests.cs`: 14 pruebas de caracterización escritas **antes** de tocar el dominio, con los números reales de las escenas (45.98, 873.97, 206.50…).
+2. El cambio. Solo una de esas pruebas cambió su **armado** (el servicio recibe `ILectorVariantes`); ninguna expectativa cambió.
+3. `VarianteTests.cs`: lo nuevo (dos formatos = dos líneas, foto de la variante, inventario por variante, evento viejo) y las invariantes de datos (id y SKU únicos, ninguna variante huérfana, el id viejo sigue vivo).
+
+La invariante «ninguna variante huérfana» no es teórica: la primera versión creaba variantes del lienzo #23, que no está en la muestra en memoria. La escena lo mostró y la prueba quedó para que no vuelva a pasar.

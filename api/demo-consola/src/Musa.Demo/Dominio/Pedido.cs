@@ -2,8 +2,12 @@ namespace Musa.Demo.Dominio;
 
 public enum EstadoPedido { EnProceso, Enviado, Completado, Cancelado }
 
-/// <summary>Una fila de DetallePedidos. Guarda el PrecioUnitario del momento (no el Precio actual).</summary>
-public sealed record DetallePedido(int ProductoId, string NombreProducto, int Cantidad, decimal PrecioUnitario)
+/// <summary>
+/// Una fila de DetallePedidos. Guarda el PrecioUnitario del momento (no el Precio actual).
+/// Escena 14: la línea es de una VARIANTE. Descripcion es la foto de la variante vendida;
+/// ProductoId se conserva a propósito para que "ventas por producto" no necesite un join.
+/// </summary>
+public sealed record DetallePedido(int ProductoId, int VarianteId, string Descripcion, int Cantidad, decimal PrecioUnitario)
 {
     public decimal Subtotal => Cantidad * PrecioUnitario;
 }
@@ -45,18 +49,23 @@ public sealed class Pedido(int pedidoId, int clienteId, int sucursalId, int empl
     /// <summary>Hormona local: avisa a quien esté suscrito, sin saber quién es.</summary>
     public event EventHandler<EstadoCambiadoEventArgs>? EstadoCambiado;
 
-    public Resultado AgregarLinea(Producto producto, int cantidad)
+    /// <summary>El mensaje de siempre. La membrana lo traduce a la variante única: quien lo envía no cambia.</summary>
+    public Resultado AgregarLinea(Producto producto, int cantidad) => AgregarLinea(Variante.Unica(producto), cantidad);
+
+    public Resultado AgregarLinea(Variante variante, int cantidad)
     {
         if (Estado != EstadoPedido.EnProceso)
             return Resultado.Falla($"El pedido ya está {Estado}: no acepta más líneas.");
         if (cantidad <= 0)
-            return Resultado.Falla($"Cantidad inválida ({cantidad}) para «{producto.NombreProducto}».");
+            return Resultado.Falla($"Cantidad inválida ({cantidad}) para «{variante.NombreProducto}».");
 
-        var i = _lineas.FindIndex(l => l.ProductoId == producto.ProductoId);
+        // Antes se juntaba por ProductoId: el A4 y el A3 del mismo bloc habrían sido UNA línea.
+        var i = _lineas.FindIndex(l => l.VarianteId == variante.VarianteId);
         if (i >= 0)
             _lineas[i] = _lineas[i] with { Cantidad = _lineas[i].Cantidad + cantidad };
         else
-            _lineas.Add(new DetallePedido(producto.ProductoId, producto.NombreProducto, cantidad, producto.Precio));
+            _lineas.Add(new DetallePedido(variante.ProductoId, variante.VarianteId, variante.Descripcion,
+                                          cantidad, variante.Precio));
         return Resultado.Ok();
     }
 

@@ -4,33 +4,39 @@ using Musa.Demo.Dominio;
 
 namespace Musa.Demo.Mensajeria;
 
-/// <summary>Célula Inventario: dueña del stock. Ventas nunca la llama; solo escucha la hormona PedidoEnviado.</summary>
-public sealed class Inventario(ILectorCatalogo catalogo)
+/// <summary>
+/// Célula Inventario: dueña del stock. Ventas nunca la llama; solo escucha la hormona PedidoEnviado.
+/// Escena 14: el stock es por VARIANTE (el A4 y el A3 se agotan por separado). Como la variante única hereda
+/// el id del producto, StockDeAsync(2) sigue respondiendo lo mismo que antes para los productos de siempre.
+/// </summary>
+public sealed class Inventario(ILectorVariantes variantes)
 {
     private readonly ConcurrentDictionary<int, int> _stock = new();
 
-    public async Task<int> StockDeAsync(int productoId, CancellationToken ct = default)
+    public async Task<int> StockDeAsync(int varianteId, CancellationToken ct = default)
     {
         await CargarSiHaceFaltaAsync(ct);
-        return _stock.GetValueOrDefault(productoId);
+        return _stock.GetValueOrDefault(varianteId);
     }
 
     public async Task AlEnviarseUnPedido(PedidoEnviado e, CancellationToken ct)
     {
         await CargarSiHaceFaltaAsync(ct);
-        foreach (var (productoId, cantidad) in e.Lineas)
+        // Lector tolerante: si el evento trae variantes las usa; si es un evento viejo, cada producto es su variante única.
+        var lineas = e.Variantes ?? [.. e.Lineas.Select(l => (VarianteId: l.ProductoId, l.Cantidad))];
+        foreach (var (varianteId, cantidad) in lineas)
         {
-            var restante = _stock.AddOrUpdate(productoId, 0, (_, actual) => actual - cantidad);
-            Ui.Hormona($"Inventario ← PedidoEnviado #{e.PedidoId}: producto {productoId} −{cantidad} → quedan {restante}");
-            if (restante < 20) Ui.Nota($"Inventario: stock bajo del producto {productoId} ({restante}).");
+            var restante = _stock.AddOrUpdate(varianteId, 0, (_, actual) => actual - cantidad);
+            Ui.Hormona($"Inventario ← PedidoEnviado #{e.PedidoId}: variante {varianteId} −{cantidad} → quedan {restante}");
+            if (restante < 20) Ui.Nota($"Inventario: stock bajo de la variante {varianteId} ({restante}).");
         }
     }
 
     private async Task CargarSiHaceFaltaAsync(CancellationToken ct)
     {
         if (!_stock.IsEmpty) return;
-        foreach (var p in await catalogo.ProductosAsync(ct))
-            _stock.TryAdd(p.ProductoId, p.Stock);
+        foreach (var v in await variantes.VariantesAsync(ct))
+            _stock.TryAdd(v.VarianteId, v.Stock);
     }
 }
 

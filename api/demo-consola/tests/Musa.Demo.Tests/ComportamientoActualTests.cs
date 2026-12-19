@@ -79,7 +79,8 @@ public class ComportamientoActualTests
     [Fact] // Escena 8: el caso de uso completo, con descuento Premium
     public async Task Crear_pedido_da_el_mismo_total_que_la_escena_8()
     {
-        var servicio = new ServicioPedidos(Catalogo, new PedidosEnMemoria(),
+        // Escena 14 cambió el ARMADO (el servicio ahora recibe ILectorVariantes), no la expectativa: los Assert son los de antes.
+        var servicio = new ServicioPedidos(Catalogo, new VariantesEnMemoria(Catalogo), new PedidosEnMemoria(),
             new CalculadoraDescuentos([new DescuentoRegular(), new DescuentoPremium(), new DescuentoCorporativo(), new DescuentoVip()]),
             new BusEnMemoria(), new GeografiaEnMemoria(), TimeProvider.System);
 

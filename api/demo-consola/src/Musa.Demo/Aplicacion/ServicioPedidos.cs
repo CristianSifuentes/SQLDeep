@@ -4,8 +4,10 @@ using Musa.Demo.Mensajeria;
 
 namespace Musa.Demo.Aplicacion;
 
+// Escena 14: cada línea pide una VARIANTE. Para los productos de siempre el id de su variante única es el mismo
+// ProductoId, así que las solicitudes de las escenas 8, 10 y 12 no cambiaron ni un número.
 public sealed record SolicitudPedido(int ClienteId, int SucursalId, int EmpleadoId,
-                                     IReadOnlyList<(int ProductoId, int Cantidad)> Lineas,
+                                     IReadOnlyList<(int VarianteId, int Cantidad)> Lineas,
                                      int? SubdivisionEnvioId = null); // dirección de envío, si el cliente la da
 
 /// <summary>
@@ -19,6 +21,7 @@ public sealed record SolicitudPedido(int ClienteId, int SucursalId, int Empleado
 /// </summary>
 public sealed class ServicioPedidos(
     ILectorCatalogo catalogo,
+    ILectorVariantes variantes,
     IRepositorioPedidos repositorio,
     CalculadoraDescuentos descuentos,
     IBusDeEventos bus,
@@ -29,8 +32,8 @@ public sealed class ServicioPedidos(
     {
         // Dos lecturas independientes de E/S → en paralelo, sin bloquear hilos.
         var clientesTarea = catalogo.ClientesAsync(ct);
-        var productosTarea = catalogo.ProductosAsync(ct);
-        await Task.WhenAll(clientesTarea, productosTarea);
+        var variantesTarea = variantes.VariantesAsync(ct);
+        await Task.WhenAll(clientesTarea, variantesTarea);
 
         var cliente = clientesTarea.Result.FirstOrDefault(c => c.ClienteId == solicitud.ClienteId); // .Result es seguro: ya terminó
         if (cliente is null) return Resultado<Pedido>.Falla($"El cliente {solicitud.ClienteId} no existe.");
@@ -42,12 +45,12 @@ public sealed class ServicioPedidos(
         var pedido = new Pedido(repositorio.SiguienteId(), cliente.ClienteId, solicitud.SucursalId,
                                 solicitud.EmpleadoId, reloj.GetLocalNow().DateTime, subdivisionEnvio);
 
-        foreach (var (productoId, cantidad) in solicitud.Lineas)
+        foreach (var (varianteId, cantidad) in solicitud.Lineas)
         {
-            var producto = productosTarea.Result.FirstOrDefault(p => p.ProductoId == productoId);
-            if (producto is null) return Resultado<Pedido>.Falla($"El producto {productoId} no existe.");
+            var variante = variantesTarea.Result.FirstOrDefault(v => v.VarianteId == varianteId);
+            if (variante is null) return Resultado<Pedido>.Falla($"La variante {varianteId} no existe.");
 
-            var r = pedido.AgregarLinea(producto, cantidad);
+            var r = pedido.AgregarLinea(variante, cantidad);
             if (!r.Exito) return Resultado<Pedido>.Falla(r.Error!);
         }
 
@@ -70,7 +73,8 @@ public sealed class ServicioPedidos(
 
         await repositorio.GuardarAsync(pedido, ct);
         await bus.PublicarAsync(new PedidoEnviado(pedido.PedidoId, pedido.ClienteId,
-            [.. pedido.Lineas.Select(l => (l.ProductoId, l.Cantidad))]), ct);
+            [.. pedido.Lineas.Select(l => (l.ProductoId, l.Cantidad))],          // lo que los receptores viejos ya leían
+            [.. pedido.Lineas.Select(l => (l.VarianteId, l.Cantidad))]), ct);    // lo nuevo, agregado al final
         return Resultado.Ok();
     }
 }

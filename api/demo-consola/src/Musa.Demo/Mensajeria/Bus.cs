@@ -5,7 +5,12 @@ namespace Musa.Demo.Mensajeria;
 // Hormonas de integración: lo que una célula publica para quien quiera escuchar.
 // SubdivisionEnvioId llegó con la escena 12: es opcional al final, así los receptores viejos no cambian.
 public sealed record PedidoCreado(int PedidoId, int ClienteId, decimal Total, int? SubdivisionEnvioId = null);
-public sealed record PedidoEnviado(int PedidoId, int ClienteId, IReadOnlyList<(int ProductoId, int Cantidad)> Lineas);
+
+// Variantes llegó con la escena 14, con la misma regla: se AGREGA un campo opcional al final; Lineas no se renombra ni se quita.
+// Un receptor viejo sigue leyendo Lineas (por producto); uno nuevo lee Variantes. En un bus real (JSON) agregar es
+// compatible, renombrar o quitar no lo es.
+public sealed record PedidoEnviado(int PedidoId, int ClienteId, IReadOnlyList<(int ProductoId, int Cantidad)> Lineas,
+                                   IReadOnlyList<(int VarianteId, int Cantidad)>? Variantes = null);
 
 public interface IBusDeEventos
 {

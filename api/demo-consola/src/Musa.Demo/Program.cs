@@ -44,6 +44,9 @@ servicios.AddSingleton<AnaliticaVentas>();
 // Escena 13 · organigrama (Empleados.JefeID propuesto, en memoria).
 servicios.AddSingleton<ILectorOrganigrama, OrganigramaEnMemoria>();
 
+// Escena 14 · variantes (futura tabla Variantes, en memoria). Una línea: lo demás las recibe por constructor.
+servicios.AddSingleton<ILectorVariantes, VariantesEnMemoria>();
+
 servicios.AddSingleton<ICargoEnvio, EnvioBase>();
 servicios.AddSingleton<ICargoEnvio, EmbalajeFragil>();
 servicios.AddSingleton<ICargoEnvio, SeguroDeObra>();
