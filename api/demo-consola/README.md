@@ -7,7 +7,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 25 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 26 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
@@ -35,6 +35,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 26 | **Umbrales con moneda** | «10 % desde 2,000» eran dólares sin decirlo: 64,000 CLP daban 6,400 CLP de descuento. `Umbral` por moneda; un porcentaje no tiene moneda; sin la moneda, la regla falla con nombre | `Dominio/Umbral.cs` |
 | 25 | **Estado por sub-pedido** | La galería despacha el lunes y Musa el viernes: el pedido sigue en proceso, no acepta cambios, la galería ya se puede liquidar y `PedidoEnviado` sale una sola vez, con la última parte | `Dominio/Pedido.cs` (`EnviarSubPedido`) |
 | 24 | **Liquidaciones** | El sistema propone, una persona firma, el pago ocurre después con clave de idempotencia (la pasarela transfiere y no responde: el reintento no paga dos veces), mensajes muertos y libro mayor de solo agregar | `Liquidaciones/ServicioLiquidaciones.cs` |
 | 23 | **Negociación** | Una célula con turnos, sin retroceder, tope de rondas, vencimiento y un piso que se valida sin revelarse; el acuerdo entra al pedido como foto | `Dominio/Negociacion.cs` |
@@ -124,7 +125,7 @@ Cierra R7. Un `decimal` guarda la cantidad pero no la moneda, y el compilador de
 - **Caso más simple.** `Pedido`, `Variante` y `PedidoCreado` reciben `Moneda` opcional y al final. Todo lo de hoy queda en la moneda base, y las escenas 1–15 no cambian ni un número; el aviso al cliente sigue diciendo "$873.97".
 - **Receptores tolerantes.** Un evento sin moneda está en la base. Lealtad no regala puntos en otra moneda ("1 punto cada 100" siempre quiso decir 100 en la base) y Analítica abre un total por moneda.
 - **El orden de los commits.** `32df48a` fijó primero lo que hacían los tres receptores con un evento sin moneda; luego vino el cambio. De esas pruebas solo cambió la *forma* de un total (de `decimal` a `Dinero`), no su valor.
-- **Lo que no resuelve.** Convertir. Para eso hace falta un tipo de cambio (un ente externo, escena 15) congelado como foto de la venta (DC17). Los umbrales fijos siguen en moneda base implícita (R15).
+- **Lo que no resuelve.** Convertir. Para eso hace falta un tipo de cambio (un ente externo, escena 15) congelado como foto de la venta (DC17). Los umbrales fijos quedaron en moneda base implícita (R15, resuelto en la escena 26).
 
 ## Escena 17: Musa, vendedor #1
 
@@ -222,3 +223,15 @@ Cierra R17. En una plataforma un pedido sale en varios paquetes: la galería des
 - **Lo que destraba.** La galería se liquida cuando sale **lo suyo**, sin esperar a Musa.
 - **La base (expandir).** Tabla `SubPedidos (PedidoID, VendedorID, Estado, FechaEnvio, Guia)` rellenada con una fila por pedido de Musa; `Pedidos.Estado` se sigue escribiendo en la misma transacción.
 - **Vigilado.** `EstadoSubPedidoTests`: primero la caracterización del envío entero (commit `test:` antes del cambio), después las reglas nuevas.
+
+## Escena 26: umbrales con moneda
+
+Cierra R15. «Corporativo: 10 % desde 2,000», «envío 15» y «1 punto cada 100» eran dólares sin decirlo.
+
+- **El bug silencioso.** Un pedido corporativo de 64,000 CLP (EJEMPLO) pasaba el umbral de 2,000 y recibía 6,400 CLP de descuento: se comparaban pesos contra un número pensado en dólares. No había ningún error.
+- **Un porcentaje no tiene moneda; un umbral sí.** `IReglaDescuento.Calcular(Dinero)` llega con un cuerpo por defecto, así que Regular, Premium y VIP no cambiaron. Solo Corporativo, que tiene umbral, lo redefine.
+- **`Umbral`.** Un monto por moneda, que define el negocio (redondo y estable), nunca el tipo de cambio del día. Sin la moneda, falla con nombre.
+- **Lo de siempre no se movió.** Los constructores públicos son los mismos (la escena 10 sigue viendo «(nada)» en Lealtad); otra moneda entra por `ConUmbral`.
+- **Envío.** Los cargos fijos dicen su moneda (`TarifasEnvio`); cotizar en otra moneda falla con el motivo, porque falta la tarifa y el precio en esa moneda (G11).
+- **La base (expandir).** `Umbrales (Clave, Moneda, Monto, VigenteDesde)`: una moneda nueva son filas que aprueba el negocio, no un deploy.
+- **Vigilado.** `UmbralesTests`: primero la caracterización de los bordes (commit `test:` antes del cambio), después las reglas nuevas.
