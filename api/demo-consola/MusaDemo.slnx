@@ -4,6 +4,7 @@
     <Project Path="src/Musa.Demo/Musa.Demo.csproj" />
     <Project Path="src/Musa.Notificaciones/Musa.Notificaciones.csproj" />
     <Project Path="src/Musa.Plataforma/Musa.Plataforma.csproj" />
+    <Project Path="src/Musa.Plataforma.ServiceBus/Musa.Plataforma.ServiceBus.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Musa.Demo.IntegracionTests/Musa.Demo.IntegracionTests.csproj" />

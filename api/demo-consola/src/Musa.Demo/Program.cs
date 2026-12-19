@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Musa.Demo;
 using Musa.Demo.Aplicacion;
@@ -8,6 +9,7 @@ using Musa.Demo.Dominio;
 using Musa.Demo.Escenas;
 using Musa.Demo.Mensajeria;
 using Musa.Demo.Salida;
+using Musa.Plataforma.ServiceBus;
 using Musa.Demo.Puertos;
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -25,9 +27,16 @@ servicios.AddSingleton<IRepositorioPedidos, PedidosEnMemoria>();
 servicios.AddSingleton<BandejaDeEntrada>();                     // escena 20: cada receptor procesa cada hormona una vez (R18)
 // Escena 28 · R19: 3 intentos con espera creciente; lo que no sale queda en mensajes muertos, por receptor.
 // Escena 30 · con MUSA_BUS=amqp://… el MISMO demo corre sobre RabbitMQ: cambiar de transporte es esta línea.
+// Escena 40 · con MUSA_SERVICEBUS, sobre Azure Service Bus (emulador o real). La cadena sale de dotnet user-secrets o de una
+// variable de entorno (que gana): nunca del código ni del repositorio.
+var configuracion = new ConfigurationBuilder().AddUserSecrets(typeof(Program).Assembly, optional: true).AddEnvironmentVariables().Build();
+var serviceBus = configuracion["MUSA_SERVICEBUS"];
 var amqp = Environment.GetEnvironmentVariable("MUSA_BUS");
 var politicaBus = new PoliticaDeReintentos(3, TimeSpan.FromMilliseconds(50), PoliticaDeReintentos.FallaDeclaradaPermanente); // escena 34
-if (string.IsNullOrWhiteSpace(amqp))
+if (!string.IsNullOrWhiteSpace(serviceBus))
+    servicios.AddSingleton<IBusDeEventos>(sp => BusServiceBus.ConectarAsync(serviceBus, configuracion["MUSA_SERVICEBUS_ADMIN"] ?? serviceBus,
+                                                                            sp.GetRequiredService<BandejaDeEntrada>(), politicaBus).GetAwaiter().GetResult());
+else if (string.IsNullOrWhiteSpace(amqp))
     servicios.AddSingleton<IBusDeEventos>(sp => new BusEnMemoria(sp.GetRequiredService<BandejaDeEntrada>(), politicaBus));
 else
     servicios.AddSingleton<IBusDeEventos>(sp => BusRabbitMq.ConectarAsync(new Uri(amqp), sp.GetRequiredService<BandejaDeEntrada>(),
@@ -120,14 +129,14 @@ using var cancelar = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancelar.Cancel(); };
 
 // Escena 32 · con un broker, el relevo de la bandeja de salida da vueltas en segundo plano (en memoria no hace falta).
-if (!string.IsNullOrWhiteSpace(amqp))
+if (!string.IsNullOrWhiteSpace(amqp) || !string.IsNullOrWhiteSpace(serviceBus))
     _ = new RelevoBandejaDeSalida(proveedor.GetRequiredService<IRepositorioPedidos>().BandejaDeSalida, bus, TimeSpan.FromSeconds(5))
         .CorrerAsync(cancelar.Token);
 
 var catalogo = proveedor.GetRequiredService<ILectorCatalogo>();
 Ui.Encabezado("Musa · tienda online de arte · demo de código mantenible y evolutivo");
 Ui.Info($"Catálogo: {catalogo.Origen}");
-Ui.Info($"Bus:      {(string.IsNullOrWhiteSpace(amqp) ? "en memoria (Channel)" : "RabbitMQ (MUSA_BUS)")}{(remotos.Length == 0 ? "" : $" · receptores en otro proceso: {string.Join(", ", remotos)}")}");
+Ui.Info($"Bus:      {(!string.IsNullOrWhiteSpace(serviceBus) ? "Azure Service Bus (MUSA_SERVICEBUS)" : string.IsNullOrWhiteSpace(amqp) ? "en memoria (Channel)" : "RabbitMQ (MUSA_BUS)")}{(remotos.Length == 0 ? "" : $" · receptores en otro proceso: {string.Join(", ", remotos)}")}");
 
 int[] numeros;
 using (var scope = proveedor.CreateScope())
