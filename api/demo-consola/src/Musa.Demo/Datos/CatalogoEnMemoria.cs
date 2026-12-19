@@ -37,6 +37,13 @@ public sealed class CatalogoEnMemoria(TimeSpan latencia) : ILectorCatalogo
         new(3, "Juan", "Martínez", 3, "Vendedor Senior"),
         new(4, "Ana", "Rodríguez", 4, "Vendedor Junior"),
         new(5, "Luis", "González", 5, "Cajero"),
+        new(17, "Alejandro", "Díaz", 17, "Cajero"),
+        new(18, "Lucía", "Cruz", 18, "Asesor de Cliente"),
+        new(21, "Carlos", "García", 1, "Vendedor Senior"),
+        new(22, "María", "López", 2, "Vendedor Junior"),
+        new(23, "Juan", "Martínez", 3, "Cajero"),
+        new(24, "Ana", "Rodríguez", 4, "Asesor de Cliente"),
+        new(25, "Luis", "González", 5, "Gerente de Sucursal"),
         new(37, "Alejandro", "Díaz", 17, "Gerente de Sucursal"),
         new(38, "Lucía", "Cruz", 18, "Jefe de Ventas"),
     ];

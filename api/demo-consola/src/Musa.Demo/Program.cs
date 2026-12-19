@@ -41,6 +41,9 @@ servicios.AddSingleton<IAgrupadorGeografico, AgruparPorSubdivision>();
 servicios.AddSingleton<IAgrupadorGeografico, AgruparPorPais>();
 servicios.AddSingleton<AnaliticaVentas>();
 
+// Escena 13 · organigrama (Empleados.JefeID propuesto, en memoria).
+servicios.AddSingleton<ILectorOrganigrama, OrganigramaEnMemoria>();
+
 servicios.AddSingleton<ICargoEnvio, EnvioBase>();
 servicios.AddSingleton<ICargoEnvio, EmbalajeFragil>();
 servicios.AddSingleton<ICargoEnvio, SeguroDeObra>();
