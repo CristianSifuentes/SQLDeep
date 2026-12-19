@@ -14,8 +14,9 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 
 - **No es la API de Musa.** La API vive en [`../`](../README.md) con arquitectura celular (Kay entre células, Clean dentro; [D9](../docs/decisiones.md)). Este demo es el **laboratorio** donde se ensaya cada evolución antes de llevarla allá.
 - **No escribe en la base.** Con `MUSA_CONN` solo hace `SELECT`. Pedidos, variantes, geografía y organigrama viven en memoria.
-- **No es un marketplace (todavía).** El modelo ya conoce vendedores y sub-pedidos (escena 17), pero Musa es el único vendedor real, todo se cobra en la moneda base, el estado es del pedido entero y no hay liquidaciones. La sección *Hacia la plataforma* dice cómo llegar sin caos.
-- **No es una red social.** No hay cuentas, obras, publicaciones ni seguidores. La sección *Hacia la red social* explica por qué se diseñaría **al lado** del comercio y no dentro.
+- **No es un marketplace (todavía).** El modelo ya conoce vendedores y sub-pedidos (escena 17), pero Musa es el único vendedor real, todo se cobra en la moneda base, el estado es del pedido entero y no hay liquidaciones. [`docs/evolucion.md`](docs/evolucion.md) dice cómo llegar sin caos.
+- **No es una red social.** No hay cuentas, obras, publicaciones ni seguidores. [`docs/evolucion.md`](docs/evolucion.md) explica por qué se diseñaría **al lado** del comercio y no dentro.
+- **No es distribuido.** Un solo proceso y un bus en memoria: cada evento llega una vez y en orden. Fuera del proceso eso deja de ser cierto (R18–R21).
 - **No es la fuente de verdad** de ningún dato: eso es la base Musa (`sqlserver/01_crear_tablas.sql`).
 
 ## Estilo y mapa de módulos
@@ -105,6 +106,11 @@ flowchart LR
 | DC18 | `Dinero` como value object. Mezclar monedas **lanza** (bug); rechazar una variante de otra moneda es la membrana del `Pedido` con `Resultado` (negocio). La moneda del pedido es una **foto** | Seguir con `decimal` y una columna de moneda "al lado"; convertir automáticamente con un tipo de cambio fijo en el código | llega el cobro en otra moneda (tipo de cambio externo + foto) |
 | DC19 | Musa es el **vendedor #1**: `VendedorId` opcional y al final en `Variante` y `DetallePedido` (foto), por defecto Musa. El sub-pedido es una vista del pedido agrupada por vendedor | Un pedido separado por vendedor (el cliente paga N veces); `if (vendedor == Musa)`; una plataforma nueva aparte | llegan estados de envío por vendedor (R17) |
 | DC20 | Ejemplar + reserva **atómica** (compare-and-set; en SQL, `UPDATE` condicional con `@@ROWCOUNT = 1`). El pedido garantiza lo suyo (no repetir, moneda, estado); la reserva garantiza que nadie más lo tenga; si el pedido lo rechaza, la reserva se libera | "Stock 1" con un contador; leer y luego escribir; bloquear la tabla entera | la reserva pasa a la base (tabla `Ejemplares`) |
+| DC21 *(propuesta)* | Cada hormona viaja en un **sobre**: `EventoId`, `Tipo`, `Version`, `OcurrioEn`, `CorrelacionId` (al estilo CloudEvents) | Usar el nombre del tipo .NET como contrato; confiar en el id que ponga el broker | — |
+| DC22 *(propuesta)* | **Receptores idempotentes** con bandeja de entrada (los `EventoId` ya procesados, por receptor) | Suponer que no hay duplicados; confiar en un "exactamente una vez" del broker | — |
+| DC23 *(propuesta)* | **Bandeja de salida transaccional** (outbox) antes del primer broker: el evento se guarda con el pedido y se publica después (cierra R4) | Guardar y luego publicar (doble escritura) | — |
+| DC24 *(propuesta)* | **Escalera del broker:** en proceso → outbox en proceso → broker gestionado (cola o tópico) cuando un receptor viva en otro proceso → streaming (Kafka) solo si se necesita reproducir la historia o alto volumen | Kafka o microservicios desde el inicio (desarrollo orientado al currículum) | el feed social se separa (DC13) |
+| DC25 *(propuesta)* | El contrato de cada hormona se documenta en **AsyncAPI** y se prueba con eventos **grabados** de versiones anteriores | Tipos C# compartidos como único contrato | — |
 | DC10 *(abierta)* | Atributos de variante: ¿JSON en una columna o tabla `VarianteAtributos`? | Columnas fijas por atributo | al implementar facetas tipo Farfetch |
 | DC11 *(propuesta)* | La red social es otro conjunto de contextos, unido al comercio por **un solo puente**: `Obra` ↔ `Producto` | Modelarla dentro del dominio de comercio (contadores de "me gusta" en `Productos`, `Cliente` con 60 columnas) | el puente necesita más de una relación |
 | DC12 *(propuesta)* | **Cuenta con roles**; cada `Cliente` actual es una cuenta con rol comprador y Musa, una cuenta organización | Tablas separadas `Artistas`, `Seguidores`, `Vendedores` para la misma persona | el glosario G1 se cierra distinto |
@@ -131,6 +137,10 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | R12 | Un proveedor cambia su esquema sin avisar | Media | **Ocurrió** el 2026-12-19: REST Countries retiró la v3.1 | **Mitigado** (escena 15): lector tolerante + contrato grabado + `Resultado.Falla` con el código del proveedor |
 | R13 | Límite de uso del proveedor (`429`) o caída prolongada | Media | Media | **Mitigar**: caché con vencimiento, circuit breaker y degradación decidida por el negocio según la criticidad |
 | R14 | Datos personales enviados a un tercero (o a una API de práctica) | Alta | Baja | **Resolver antes**: solo los datos mínimos; las APIs de práctica nunca reciben datos de clientes |
+| R18 | **Receptores no idempotentes:** con entrega "al menos una vez", Inventario descontaría dos veces, Lealtad daría puntos dos veces, Analítica contaría dos veces y Notificaciones avisaría dos veces | Alta fuera del proceso | Nula hoy (en proceso, una vez) | **Resolver** (DC22) antes del primer broker |
+| R19 | Si un receptor falla, `BusEnMemoria` lo registra en consola y sigue: el evento se pierde para ese receptor | Media | Baja hoy | Reintentos con espera creciente y cola de mensajes muertos |
+| R20 | Los eventos no tienen identidad ni hora: no se pueden deduplicar, ordenar ni trazar | Media | — | DC21 |
+| R21 | El canal es ilimitado (`CreateUnbounded`): sin contrapresión si un receptor se atrasa | Baja hoy | — | Canal acotado o broker |
 | R10 | `Notificaciones` avisa por **todos** los canales en **cada** evento | Alta con volumen social (spam) | Baja hoy | Preferencias, avisos en la app y resumen antes del primer "seguir" |
 | R11 | Un detector de IA marca como generada la obra de un artista humano (autoinmunidad) | Alta: rompe la confianza de la comunidad | — | Procedencia como declaración + evidencia + revisión humana; nunca un booleano automático |
 
@@ -149,6 +159,9 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | Nunca se suman monedas distintas | `DineroTests`: la suma mixta lanza; el pedido rechaza otra moneda; Analítica separa totales; Lealtad no da puntos sin tipo de cambio | 0 | ✓ automatizada |
 | Ni un centavo se pierde entre vendedores | `VendedorTests`: la suma de los sub-pedidos es el subtotal; comisión + liquidación = subtotal, también con redondeo | 0 de diferencia | ✓ automatizada |
 | Un vendedor solo ve lo suyo | `VendedorTests`: `SubPedidoDe` devuelve solo las líneas del vendedor | 0 líneas ajenas | ◐ en el dominio; falta en la API y en los datos |
+| Recibir dos veces el mismo evento no cambia nada | entregar cada hormona dos veces a cada receptor; el estado final es el mismo | 0 efectos duplicados | ✗ llega con DC22 |
+| Ningún evento se pierde en silencio | un receptor que falla N veces deja el evento en la cola de mensajes muertos | 0 perdidos | ✗ llega con R19 |
+| Los eventos de ayer se siguen entendiendo | eventos grabados de la versión anterior pasados por los receptores actuales | 100 % | ◐ hoy por código (lector tolerante); falta grabarlos |
 | Lo social no toca el comercio | ningún módulo social escribe en tablas de comercio; las escenas 1–14 dan los mismos números | 0 escrituras | ✗ llega con DC11 |
 | Bloquear es absoluto | quien está bloqueado no ve, comenta ni menciona | 0 | ✗ llega con el grafo social |
 | La autoría y la procedencia no se degradan | una republicación conserva al autor; "no entrenar" sobrevive a exportaciones | 0 | ✗ llega con la obra |
@@ -166,55 +179,17 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | Un país con subdivisiones | filas en `GeografiaEnMemoria` | no |
 | Un formato o edición de un producto | filas en `VariantesEnMemoria` | no |
 | Devoluciones en N días | mensaje nuevo en `Pedido` + hormona nueva | sí: un estado nuevo en `EstadoPedido` |
-| Una galería como vendedora | ver *Hacia la plataforma* | sí: es un salto de modelo |
+| Una galería como vendedora | escena 17 + R16 en [`docs/evolucion.md`](docs/evolucion.md) | sí: es un salto de modelo |
+| Un receptor en otro proceso (broker) | primero DC21–DC23 (sobre, idempotencia, outbox); luego un adaptador de `IBusDeEventos` | no, si el orden se respeta |
 | Una escena nueva | clase `IEscena` en `Escenas/` | no (se descubre sola) |
 
-## Hacia la plataforma (Farfetch, Artsper o una mezcla)
+## Evolución
 
-El salto no es técnico: de **tienda** (un vendedor, stock propio) a **plataforma** (tres partes: comprador, vendedor y Musa, que cobra comisión y servicios). Antes de construir: estación de Intención, ¿quién paga y por qué?
+El camino hacia lo que Musa todavía **no es** vive aparte, para que este archivo se lea como un folleto: [`docs/evolucion.md`](docs/evolucion.md).
 
-**Regla:** cada paso generaliza de forma que lo actual sea el caso más simple.
-
-| Escena | Paso | El caso de hoy | Riesgo que cierra |
-|---|---|---|---|
-| 16 ✓ | `Dinero` con moneda (hecha; falta la conversión) | una sola moneda | R7 |
-| 17 ✓ | Musa = **vendedor #1**; pedido → sub-pedidos por vendedor (hecha; faltan el estado por sub-pedido y las liquidaciones) | un pedido con un solo sub-pedido | R16 (pendiente) |
-| 18 ✓ | **Ejemplar** y reserva (hecha; falta pasar la reserva a la base) | variante fungible = contador | R3 |
-| 19 | **Creador** (artista, marca, editorial). Se adelanta: es el puente con la red social | autor dentro del nombre | — |
-| 20 | Curación (colecciones, exposiciones, tendencias) como **proyección de eventos** | `AnaliticaVentas` | — |
-| 21 | **Negociación** como célula nueva | cero rondas = precio de lista | — |
-| 22 | Liquidaciones con bandeja de salida y aprobación humana | no existe | R4 |
-
-Contextos destino (módulos de un monolito, como en D9; mitosis solo si un equipo lo justifica): **Catálogo · Vendedores · Comercial · Pedidos · Pagos y liquidaciones · Logística · Curación**. Cada uno escribe solo en sus tablas; los demás se enteran por hormonas. Pagos, búsqueda y traducciones se **compran** antes de construirse.
-
-## Hacia la red social (Cara, Artfol, DeviantArt, Behance, Artisteo)
-
-No es más comercio: es otra especie. El comercio protege **dinero** con transacciones escasas y consistencia fuerte. La red social protege **personas y autoría** con interacciones abundantes, lecturas masivas (el feed) y consistencia eventual. Por eso el código debe estar listo para **convivir** con ella, no para absorberla (DC11).
-
-| Reutiliza | Para |
-|---|---|
-| Bus, receptores y proyecciones (escenas 10 y 12) | aviso a seguidores, reputación, feed y tendencias |
-| `Organigrama` (escena 13) | hilos de comentarios: árbol con `RespondeAId` y guardia de ciclos. **El grafo de seguidores no es un árbol**: A sigue a B y B sigue a A, así que se recorre con un conjunto de visitados, nunca con la recursión del organigrama |
-| La célula con membrana | `Publicacion`, `Reto` y `Reporte` como células nuevas |
-| Variante y la foto | "comprar esta obra" desde una publicación |
-
-**Contextos nuevos:** Cuentas y roles · Perfil y portafolio · Grafo social · Conversación · Comunidad (retos y concursos) · Confianza y seguridad · Feed (solo proyecciones). **Puente único:** `Obra` ↔ `Producto`; el comercio publica `ObraVendida` y el feed la muestra, y ningún contexto lee las tablas del otro.
-
-**Glosario abierto** (se cierra con el cliente antes de escribir código; fecha de corte por definir):
-
-| # | Pregunta | Propuesta provisional |
-|---|---|---|
-| G1 | ¿Cuenta, Cliente, Artista y Vendedor son una entidad o varias? | Cuenta con roles (DC12) |
-| G2 | ¿Gombrich (autor), Marni (marca) y un ilustrador son el mismo concepto? | `Creador` con un rol |
-| G3 | ¿"Sin IA" lo declara el artista, lo detecta un sistema o lo verifica la comunidad? | Procedencia con revisión humana (R11) |
-| G4 | ¿El fan art es una obra derivada? ¿Se puede vender? | Relación "inspirada en" + política de derechos |
-| G6 | ¿En qué moneda están los precios de Musa? Los CSV no lo dicen | USD (`Dinero.MonedaBase`), a confirmar |
-| G7 | ¿Quién absorbe el descuento por tipo de cliente: Musa o el vendedor? | Musa; la comisión se calcula antes del descuento |
-| G5 | "Colección" ya significa galería de portafolio, selección curada y temporada | Un nombre distinto por contexto |
-
-**Tamaño justo:** una red social con los 100 clientes de Musa está vacía (arranque en frío). La v1 sería perfil de creador + portafolio + seguir + aviso de obra nueva + "comprar esta obra": la comunidad como embudo hacia el comercio. Los comentarios llegan después y con moderación y bloqueo desde el primer día; los retos, cuando haya comunidad; el feed con algoritmo, al final (primero cronológico, sin IA). Imágenes, miniaturas y CDN se compran.
-
-**Orden propuesto:** Creador (escena 19, adelantada) → Cuenta con roles → Obra ≠ Producto → Seguir + aviso de obra nueva (cierra R10) → Procedencia y "sin IA". Siempre con el mismo ritual: glosario, pruebas que fijan lo actual, expandir, contraer.
+- **Hacia la plataforma** (Farfetch, Artsper): escenas 16–22, con las 16, 17 y 18 hechas.
+- **Hacia la red social** (Cara, Artfol, DeviantArt, Behance, Artisteo): otra especie; se diseña al lado del comercio (DC11–DC13).
+- **Hacia lo distribuido** (brokers, nube, streams): qué deja de ser cierto fuera del proceso y en qué orden prepararse (DC21–DC25, R18–R21).
 
 ---
 
