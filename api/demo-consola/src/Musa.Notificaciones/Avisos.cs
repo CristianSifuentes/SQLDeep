@@ -54,6 +54,7 @@ public sealed class AvisosDePedido(IDirectorioDeClientes directorio, IEnumerable
     {
         var destinatario = directorio.Buscar(e.ClienteId) ?? throw new FallaPermanente($"el cliente {e.ClienteId} no existe");
         Ui.Hormona($"Notificaciones ← PedidoCreado #{e.PedidoId}");
+        if (System.Diagnostics.Activity.Current is { } traza) Ui.Info($"   traza {traza.TraceId} · tramo padre {traza.ParentSpanId}"); // escena 42
         var texto = $"Hola {destinatario.Nombre}, recibimos tu pedido #{e.PedidoId} por {Ui.Dinero(e.TotalConMoneda)}. — Musa, arte en línea";
         foreach (var canal in canales) canal.Enviar(destinatario, texto);
         return Task.CompletedTask;

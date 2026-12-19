@@ -29,6 +29,7 @@ public static class ContratoHormonas
     public static byte[] Escribir(IHormona hormona)
     {
         var o = new JsonObject { ["version"] = Version, ["eventoId"] = hormona.EventoId };
+        if (hormona.OcurrioEn is { } cuando) o["ocurrioEn"] = cuando.UtcDateTime.ToString("O"); // escena 42: opcional, compatible
         switch (hormona)
         {
             case PedidoCreado e:
@@ -74,14 +75,15 @@ public static class ContratoHormonas
         var p = new Campos(JsonNode.Parse(cuerpo) as JsonObject ?? throw new JsonException("El cuerpo no es un objeto JSON."));
         var eventoId = p.GuidOpcional("eventoId")
                        ?? (Guid.TryParse(messageId, out var g) ? g : throw new JsonException("Sin eventoId ni MessageId: no se puede saber si es un duplicado."));
+        var ocurrioEn = p.FechaOpcional("ocurrioEn"); // un mensaje sin hora no la inventa: queda null
         return tipo.Name switch
         {
             nameof(PedidoCreado) => new PedidoCreado(p.Entero("pedidoId"), p.Entero("clienteId"), p.Decimal("total"),
-                                                     p.EnteroOpcional("subdivisionEnvioId"), p.TextoOpcional("moneda")) { EventoId = eventoId },
+                                                     p.EnteroOpcional("subdivisionEnvioId"), p.TextoOpcional("moneda")) { EventoId = eventoId, OcurrioEn = ocurrioEn },
             nameof(PedidoEnviado) => new PedidoEnviado(p.Entero("pedidoId"), p.Entero("clienteId"), p.Pares("lineas", "productoId")!,
-                                                       p.Pares("variantes", "varianteId", opcional: true)) { EventoId = eventoId },
+                                                       p.Pares("variantes", "varianteId", opcional: true)) { EventoId = eventoId, OcurrioEn = ocurrioEn },
             nameof(SubPedidoEnviado) => new SubPedidoEnviado(p.Entero("pedidoId"), p.Entero("clienteId"), p.Entero("vendedorId"),
-                                                             p.Pares("variantes", "varianteId")!) { EventoId = eventoId },
+                                                             p.Pares("variantes", "varianteId")!) { EventoId = eventoId, OcurrioEn = ocurrioEn },
             _ => throw new JsonException($"No hay contrato para {tipo.Name}."),
         };
     }
@@ -102,6 +104,8 @@ public static class ContratoHormonas
         public int? EnteroOpcional(string n) => Nodo(raiz, n)?.GetValue<int>();
         public string? TextoOpcional(string n) => Nodo(raiz, n)?.GetValue<string>();
         public Guid? GuidOpcional(string n) => Nodo(raiz, n) is { } v ? Guid.Parse(v.GetValue<string>()) : null;
+        public DateTimeOffset? FechaOpcional(string n) =>
+            Nodo(raiz, n) is { } v ? DateTimeOffset.Parse(v.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture) : null;
 
         /// <summary>v1: [{"productoId":22,"cantidad":2}] · v0: [{"Item1":22,"Item2":2}]. Los dos se leen igual.</summary>
         public IReadOnlyList<(int, int)>? Pares(string nombre, string nombreId, bool opcional = false)
