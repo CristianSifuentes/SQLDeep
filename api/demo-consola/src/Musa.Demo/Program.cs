@@ -22,7 +22,9 @@ else
 
 servicios.AddSingleton<IRepositorioPedidos, PedidosEnMemoria>();
 servicios.AddSingleton<BandejaDeEntrada>();                     // escena 20: cada receptor procesa cada hormona una vez (R18)
-servicios.AddSingleton<IBusDeEventos>(sp => new BusEnMemoria(sp.GetRequiredService<BandejaDeEntrada>()));
+// Escena 28 · R19: 3 intentos con espera creciente; lo que no sale queda en mensajes muertos, por receptor.
+servicios.AddSingleton<IBusDeEventos>(sp => new BusEnMemoria(sp.GetRequiredService<BandejaDeEntrada>(),
+                                                             new PoliticaDeReintentos(3, TimeSpan.FromMilliseconds(50))));
 servicios.AddSingleton(TimeProvider.System);
 
 servicios.AddSingleton<IReglaDescuento, DescuentoRegular>();

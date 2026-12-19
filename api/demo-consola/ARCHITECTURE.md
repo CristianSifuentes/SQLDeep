@@ -6,7 +6,7 @@
 
 ## Propósito
 
-Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 27 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y trece evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores, receptores idempotentes, pedidos en línea, curación, negociación, liquidaciones, estado por sub-pedido, umbrales con moneda, bandeja de salida).
+Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 28 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y trece evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores, receptores idempotentes, pedidos en línea, curación, negociación, liquidaciones, estado por sub-pedido, umbrales con moneda, bandeja de salida, mensajes muertos).
 
 **Criterio de éxito:** cada requerimiento nuevo **agrega** piezas y ajusta pocas; las pruebas escritas antes del cambio siguen en verde sin cambiar sus expectativas.
 
@@ -127,6 +127,7 @@ flowchart LR
 | DC29 | La negociación es una **célula aparte** que produce un `AcuerdoDePrecio`; el pedido lo valida (`AgregarAcordado`) y guarda el precio como foto, con `NegociacionId` para auditar | Un campo `Descuento` editable en la línea; negociar dentro del pedido | se negocian piezas únicas (combinar con la reserva) |
 | DC31 | **Estado por sub-pedido**: `SubPedido.Estado` (opcional, al final, con los mismos estados); el pedido pasa a `Enviado` cuando salió la última parte y `Enviar()` despacha lo que falte. Lo parcial se avisa con una hormona **nueva**, `SubPedidoEnviado`; `PedidoEnviado` conserva su significado. La liquidación mira el estado del sub-pedido | Un estado nuevo `EnviadoParcial` en `EstadoPedido` (rompe a quien hace `switch`); publicar `PedidoEnviado` por cada parte (cambia su significado y descuenta inventario de más); pedidos separados por vendedor | llegan devoluciones o cancelaciones por parte (G10) |
 | DC32 | **Umbrales por moneda** (`Umbral`): cada umbral o monto fijo dice su moneda y se define por moneda; un porcentaje no tiene moneda (cuerpo por defecto en `IReglaDescuento.Calcular(Dinero)`). Constructores públicos sin cambios; otra moneda entra por `ConUmbral` | Convertir al tipo de cambio del día (umbral que oscila y con centavos); un `if (moneda == "USD")` en cada regla; cambiar la firma `Calcular(decimal)` de golpe | el negocio pide umbrales por país en vez de por moneda |
+| DC33 | **Reintentos y mensajes muertos por receptor**: `PoliticaDeReintentos` (opcional en el bus, por defecto un intento: lo de siempre; en Program.cs, 3 con espera creciente). Si se rinde, `MensajeMuerto` con el evento entero y el motivo, solo para ese receptor; `ReintentarAsync` es una acción humana y pasa por la bandeja de entrada | Reintentar para siempre; descartar tras N fallas; una sola cola de muertos para todos los receptores (se perdería quién falló) | el bus pasa a un broker con DLQ nativa |
 | DC30 | Liquidar: el sistema propone (solo lo despachado, solo lo del vendedor), una **persona** firma, aprobar y encolar son un solo paso y el pago ocurre en una **vuelta posterior** con **clave de idempotencia**; tras 3 fallas, **mensajes muertos**; el libro mayor **solo agrega** | Pagar en el mismo paso que se aprueba; reintentar sin clave; corregir saldos con UPDATE | cambia el proveedor de pagos o su forma de idempotencia |
 | DC21 *(en parte)* | Cada hormona viaja en un **sobre**. Hecho: `EventoId`, que nace solo con el evento (escena 20). Falta: `Tipo`, `Version`, `OcurrioEn`, `CorrelacionId` (al estilo CloudEvents) | Usar el nombre del tipo .NET como contrato; confiar en el id que ponga el broker | — |
 | DC22 | **Receptores idempotentes** con bandeja de entrada (los `EventoId` ya procesados, por receptor), aplicada por el bus antes de cada receptor; si el receptor falla, el id se olvida para reintentar (escena 20) | Suponer que no hay duplicados; confiar en un "exactamente una vez" del broker | — |
@@ -160,7 +161,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | R13 | Límite de uso del proveedor (`429`) o caída prolongada | Media | Media | **Mitigar**: caché con vencimiento, circuit breaker y degradación decidida por el negocio según la criticidad |
 | R14 | Datos personales enviados a un tercero (o a una API de práctica) | Alta | Baja | **Resolver antes**: solo los datos mínimos; las APIs de práctica nunca reciben datos de clientes |
 | R18 | ~~Receptores no idempotentes~~ | — | — | **Resuelto** en proceso (escena 20, DC22): el mismo hecho dos veces produce un solo efecto. Con un broker, la bandeja se guarda en la misma transacción que el efecto |
-| R19 | Si un receptor falla, `BusEnMemoria` lo registra en consola y sigue: el evento se pierde para ese receptor | Media | Baja hoy | **Resuelto para pagos** (escena 24) **y para publicar** (escena 27: lo que no sale tras 3 intentos va a mensajes muertos). Falta el lado de los **receptores**: la bandeja de entrada permite reintentar (escena 20), pero si un receptor falla siempre, nadie lo reintenta ni lo ve |
+| R19 | ~~Si un receptor falla, el evento se pierde para ese receptor~~ | — | — | **Resuelto** (escenas 24, 27 y 28, DC33): pagos, publicación y receptores tienen reintentos y mensajes muertos. Pendiente: no reintentar lo que se sabe permanente, y los reintentos en memoria detienen la fila (en un broker no) |
 | R20 | Los eventos no tienen identidad ni hora: no se pueden deduplicar, ordenar ni trazar | Media | — | DC21 |
 | R21 | El canal es ilimitado (`CreateUnbounded`): sin contrapresión si un receptor se atrasa | Baja hoy | — | Canal acotado o broker |
 | R10 | `Notificaciones` avisa por **todos** los canales en **cada** evento | Alta con volumen social (spam) | Baja hoy | Preferencias, avisos en la app y resumen antes del primer "seguir" |
@@ -172,7 +173,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 |---|---|---|---|
 | Lo que ya funcionaba sigue funcionando | `ComportamientoActualTests` (escenas 1, 2, 4, 8, 11, 13) | 100 % en verde, sin cambiar expectativas | ✓ automatizada |
 | Variantes sanas | `VarianteTests`: id y SKU únicos, ninguna huérfana, el id viejo vive, evento viejo entendido | 100 % | ✓ automatizada |
-| Las 27 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
+| Las 28 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
 | Núcleo limpio | `NucleoLimpioTests`: firmas **e IL** de `Dominio/` sin `Datos`, `Mensajeria`, `Escenas`, `Aplicacion`, `Salida`, `Ui`, `Console`, SQL, DI ni `System.Net.Http` | 0 referencias, deuda conocida vacía | ✓ automatizada |
 | El contrato de cada proveedor no cambió | `EnteExternoTests`: respuestas **grabadas** en `Salida/Contratos/` pasadas por el adaptador real | 100 % | ✓ automatizada |
 | La caída de un proveedor no rompe Musa | caído, lento, 503, JSON roto y forma desconocida son `Resultado`; con respaldo, la respuesta llega igual | 0 excepciones | ✓ automatizada |
@@ -188,7 +189,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | Cada vendedor despacha lo suyo sin romper a nadie | `EstadoSubPedidoTests`: caracterización del envío entero (un solo cambio de estado, un solo `PedidoEnviado`); con una parte enviada el pedido sigue en proceso y no acepta cambios; `PedidoEnviado` sale una vez y al final; la galería se liquida cuando sale lo suyo | 100 % | ✓ automatizada |
 | Ningún umbral se compara en la escala equivocada | `UmbralesTests`: caracterización de los bordes (2,000 · 500 · 15/25/40/10); en USD el camino con `Dinero` da lo mismo que el `decimal`; 2,500 CLP contra el umbral en USD falla; con el umbral en CLP funciona | 0 comparaciones entre monedas | ✓ automatizada |
 | Recibir dos veces el mismo evento no cambia nada | `IdempotenciaTests`: sin bandeja el stock baja 4 (el problema, fijado); con bandeja baja 2; 100 entregas simultáneas procesan una | 0 efectos duplicados | ✓ automatizada |
-| Ningún evento se pierde en silencio | lo que falla N veces queda en mensajes muertos | 0 perdidos | ◐ pagos y publicación sí (`LiquidacionTests`, `BandejaDeSalidaTests`: broker caído, orden de llegada, confirmación perdida, 3 fallas, 8 relevos a la vez); los receptores que fallan siempre, todavía no |
+| Ningún evento se pierde en silencio | `LiquidacionTests`, `BandejaDeSalidaTests` y `MensajesMuertosTests`: pagos, publicación y receptores; lo pasajero se reintenta solo, lo venenoso queda muerto solo para su receptor, reintentar lo procesa una vez | 0 perdidos | ✓ automatizada |
 | Los eventos de ayer se siguen entendiendo | eventos grabados de la versión anterior pasados por los receptores actuales | 100 % | ◐ hoy por código (lector tolerante); falta grabarlos |
 | Lo social no toca el comercio | ningún módulo social escribe en tablas de comercio; las escenas 1–14 dan los mismos números | 0 escrituras | ✗ llega con DC11 |
 | Bloquear es absoluto | quien está bloqueado no ve, comenta ni menciona | 0 | ✗ llega con el grafo social |
@@ -210,7 +211,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | Un formato o edición de un producto | filas en `VariantesEnMemoria` | no |
 | Devoluciones en N días | mensaje nuevo en `Pedido` + hormona nueva | sí: un estado nuevo en `EstadoPedido` |
 | Una galería como vendedora | escena 17 + R16 en [`docs/evolucion.md`](docs/evolucion.md) | sí: es un salto de modelo |
-| Un receptor en otro proceso (broker) | DC22 y DC23 ya están; falta R19 del lado de los receptores; luego un adaptador de `IBusDeEventos` y el relevo como `BackgroundService` | no, si el orden se respeta |
+| Un receptor en otro proceso (broker) | DC22, DC23 y DC33 ya están; falta un adaptador de `IBusDeEventos` y el relevo como `BackgroundService` | no, si el orden se respeta |
 | Una escena nueva | clase `IEscena` en `Escenas/` | no (se descubre sola) |
 
 ## Evolución

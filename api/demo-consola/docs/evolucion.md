@@ -78,7 +78,7 @@ Hoy todo vive en un proceso y el bus es un `Channel` en memoria. Fuera del proce
 
 1. ✓ **Sobre + idempotencia** (DC21 en parte, DC22): `EventoId` en cada hormona y una bandeja de entrada por receptor. Hecho en la escena 20, probado entregando cada evento dos veces.
 2. ✓ **Bandeja de salida** (DC23): órdenes de pago (escena 24) y hormonas del bus (escena 27). El pedido y su hormona se guardan juntos; el relevo publica en orden, reintenta y manda a mensajes muertos.
-3. ◐ **Reintentos y cola de mensajes muertos** (R19): hechos para los pagos y para publicar; falta el lado de los receptores (uno que falla siempre).
+3. ✓ **Reintentos y cola de mensajes muertos** (R19): pagos (24), publicación (27) y receptores (28). Lo pasajero se reintenta solo; lo venenoso queda por receptor hasta que una persona lo reintente.
 4. **Recién entonces un broker**, y gestionado (DC24), cuando un receptor viva en otro proceso. Probado con **Testcontainers** (el repositorio ya usa Docker para SQL Server); en la nube, **LocalStack** o **Azurite** permiten ensayar sin costo.
 5. **Contratos de eventos** en AsyncAPI, con eventos grabados de la versión anterior (DC25).
 
