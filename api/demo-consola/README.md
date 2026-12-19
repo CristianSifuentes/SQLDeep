@@ -1,12 +1,15 @@
 # Musa · demo en consola de código mantenible y evolutivo
 
+> Arquitectura, decisiones, riesgos y dónde va cada cambio: [`ARCHITECTURE.md`](ARCHITECTURE.md). Hacia dónde puede crecer (plataforma, red social, distribuido): [`docs/evolucion.md`](docs/evolucion.md).
+
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
-Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo y la 13 recorre un organigrama con recursividad.
+Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero la 17 convierte a Musa en el vendedor #1 de una futura plataforma la 18 garantiza que una obra única nunca se venda dos veces y la 19 registra quién creó cada cosa sin inventarlo.
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 13 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 19 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
+dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
 
 Por defecto usa filas **reales** copiadas de la base Musa, guardadas en memoria. También puede leer la base real (**solo SELECT**: nunca inserta, actualiza ni borra):
@@ -32,6 +35,12 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 19 | **Creador** | El autor vive dentro del nombre («Modos de Ver - John Berger»); en «Botero - Obra Completa» Botero es el tema, no el autor. Autorías como datos revisados, con el rol en la relación | `Dominio/Creador.cs` |
+| 18 | **Ejemplar y reserva** | Un contador dice cuántas quedan; un ejemplar dice cuál. 200 compradores a la vez por una obra única: la reserva ingenua la vende varias veces, la atómica una sola | `Aplicacion/ServicioEjemplares.cs` |
+| 17 | **Musa, vendedor #1** | De tienda a plataforma: todo lo existente es del vendedor #1; un pedido con una galería se ve como dos sub-pedidos, con comisión y lo que se liquida | `Dominio/Vendedor.cs` |
+| 16 | **Dinero con moneda** | `Dinero` se niega a sumar USD con CLP (bug: lanza); un pedido en CLP rechaza una variante en USD (negocio: `Resultado`); Lealtad y Analítica dejan de mezclar monedas | `Dominio/Dinero.cs` |
+| 15 | **Llega un ente externo** | REST Countries retiró la v3.1 mientras preparábamos la escena: puerto en nuestro idioma, adaptador anticorrupción, contrato grabado, proveedor caído y respaldo con datos importados | `Salida/PaisesRestCountries.cs` |
+| 14 | **Llega la variante** | El producto es la idea, la variante es lo que se vende: A4/A3, original/lámina. La pieza única hereda el id del producto; nada de lo anterior cambia | `Dominio/Variante.cs` |
 
 ## Cómo se relacionan las 9 tablas con el código
 
@@ -39,6 +48,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 |---|---|
 | Paises, Sucursales, Empleados, TiposCliente, Clientes, Categorias, Productos | `record` inmutables, leídos con `ILectorCatalogo` |
 | Pedidos + DetallePedidos | `Pedido` (la célula) + `DetallePedido`. Viven solo en memoria y siguen desde el #201 (Musa ya tiene 200) |
+| *Variantes* (propuesta) | `Variante` + `ILectorVariantes`. En memoria: la base aún no tiene la tabla (escena 14) |
 
 Como en el ejercicio 39, `DetallePedido.PrecioUnitario` guarda el precio **del momento de la venta**, no el `Productos.Precio` actual.
 
@@ -64,3 +74,79 @@ La geografía vive en memoria (`GeografiaEnMemoria`) porque la base Musa no tien
 - **Puente a SQL.** Caso base ↔ miembro ancla, llamada recursiva ↔ miembro recursivo, `nivel + 1` ↔ columna `Nivel`, guardia ↔ `MAXRECURSION`. La CTE completa queda como práctica en SQLDeep.
 
 `OrganigramaEnMemoria` vive en memoria aunque se use `MUSA_CONN`: la base no tiene `JefeID` y el demo nunca escribe en ella.
+
+## Escena 14: llega la variante
+
+La pregunta de fondo: si mañana Musa quiere vender como Farfetch (tallas, marcas, temporadas) **sin dejar de vender arte**, ¿qué tan preparado está el código para cambiar de forma controlada?
+
+- **Auditoría.** Musa ya escondía variantes en el nombre: «Bloc de Acuarela 300 g **A4**», «Lienzo con Bastidor **50x70**», «Postales Ilustradas **x20**». Además, `UQ_Detalle_Pedido_Producto` y `Pedido.AgregarLinea` juntaban por producto: el A4 y el A3 no podían ir en el mismo pedido.
+- **Pregunta para el cliente.** El «Óleo Atardecer en los Andes», firmado, tiene stock 399 y la categoría dice "obras originales". ¿Originales o reproducciones? Si son ambas, son **variantes de la misma obra**. Lo decide el cliente, no un `if`.
+- **La decisión clave.** La variante por defecto **hereda el id del producto** (variante 22 = producto 22). Por eso las escenas 1–13, el inventario y los pedidos 1–200 no cambian ni un número.
+- **La membrana.** `Pedido.AgregarLinea(Producto)` sigue existiendo y se traduce a `AgregarLinea(Variante.Unica(producto))`.
+- **El evento.** `PedidoEnviado` gana `Variantes` como campo opcional al final; `Lineas` no se renombra ni se quita. `Inventario` es un lector tolerante: entiende el evento viejo y el nuevo.
+- **La base**, en dos despliegues (expandir y contraer): crear `Variantes` → rellenar con `VarianteID = ProductoID` → `DetallePedidos.VarianteID` con nulos → desplegar el código → `NOT NULL` y `UNIQUE (PedidoID, VarianteID)`, quitar `Productos.Precio` y `Stock`.
+- **Fuera de alcance, escrito.** Una foto numerada 7/25 no es una variante sino un *ejemplar*. Los atributos como JSON o como tabla `VarianteAtributos` es una decisión abierta.
+
+### Cómo se hizo el cambio (el orden importa)
+
+1. `tests/Musa.Demo.Tests/ComportamientoActualTests.cs`: 14 pruebas de caracterización escritas **antes** de tocar el dominio, con los números reales de las escenas (45.98, 873.97, 206.50…).
+2. El cambio. Solo una de esas pruebas cambió su **armado** (el servicio recibe `ILectorVariantes`); ninguna expectativa cambió.
+3. `VarianteTests.cs`: lo nuevo (dos formatos = dos líneas, foto de la variante, inventario por variante, evento viejo) y las invariantes de datos (id y SKU únicos, ninguna variante huérfana, el id viejo sigue vivo).
+
+La invariante «ninguna variante huérfana» no es teórica: la primera versión creaba variantes del lienzo #23, que no está en la muestra en memoria. La escena lo mostró y la prueba quedó para que no vuelva a pasar.
+
+## Escena 15: llega un ente externo
+
+Al preparar la escena, el proveedor elegido cambió sin avisar: `GET https://restcountries.com/v3.1/alpha/cl` respondió `301` hacia un JSON con `"code": "countries.version_deprecated"`. La v5 exige cuenta y API key, con 1.000 peticiones al mes en el plan gratuito. Es el riesgo R12 del `ARCHITECTURE.md`, ocurriendo de verdad.
+
+- **Puerto en nuestro idioma** (`Dominio/FuentePaises.cs`): `DatosPais` usa `Continente` con los valores de la tabla Paises, no la `subregion` del proveedor.
+- **Adaptador anticorrupción** (`Salida/PaisesRestCountries.cs`): lee solo lo que necesita, traduce «South America» a «América del Sur» y convierte caída, lentitud, HTTP 503, JSON roto, forma desconocida o deprecación en `Resultado.Falla`. Nunca inventa lo que no sabe traducir.
+- **Contratos grabados** (`Salida/Contratos/`): la deprecación, grabada byte a byte, y el formato v3.1, **reconstruido** y marcado como tal porque ya no se puede grabar. Se incrustan en el ensamblado: escena y pruebas corren sin red.
+- **Resiliencia en el borde** (`Program.cs`): `AddHttpClient<PaisesRestCountries>(…).AddStandardResilienceHandler()`. Con `MUSA_PAISES_EN_VIVO=1` la escena llama al proveedor real y obtiene la misma respuesta que el contrato grabado.
+- **Tamaño justo (DC17)**: la fuente oficial es `PaisesImportados` (tabla Paises + monedas ISO 4217), con cero llamadas externas. `PaisesConRespaldo` muestra cómo un proveedor opcional cae sin que Musa lo note.
+- **Pruebas** (`EnteExternoTests`): contrato grabado, traducción, glosario que no se inventa, campo nuevo ignorado, cinco fallas como `Resultado`, cancelación respetada, respaldo y datos importados.
+
+La v5 queda para cuando haya una cuenta: la API key va en una variable de entorno o en `dotnet user-secrets`, nunca en el código, y se graba una respuesta real antes de escribir su traducción.
+
+## Escena 16: dinero con moneda
+
+Cierra R7. Un `decimal` guarda la cantidad pero no la moneda, y el compilador deja sumar dólares con pesos.
+
+- **Auditoría.** La base guarda `Productos.Precio`, `Pedidos.Total` y `DetallePedidos.PrecioUnitario` sin columna de moneda. El código tenía montos sin moneda en el pedido, las variantes, los descuentos, el envío, Lealtad, Analítica y `Ui` ("$").
+- **Pregunta abierta G6.** ¿En qué moneda están los precios de Musa? Los CSV no lo dicen. Supuesto provisional, escrito en un solo lugar: `Dinero.MonedaBase = "USD"`.
+- **Dos fallas, dos respuestas.** Sumar `10 USD + 10 CLP` es un error de programación: **lanza**. Que un pedido en CLP reciba una variante en USD es una regla de negocio: la membrana responde **`Resultado`**.
+- **Caso más simple.** `Pedido`, `Variante` y `PedidoCreado` reciben `Moneda` opcional y al final. Todo lo de hoy queda en la moneda base, y las escenas 1–15 no cambian ni un número; el aviso al cliente sigue diciendo "$873.97".
+- **Receptores tolerantes.** Un evento sin moneda está en la base. Lealtad no regala puntos en otra moneda ("1 punto cada 100" siempre quiso decir 100 en la base) y Analítica abre un total por moneda.
+- **El orden de los commits.** `32df48a` fijó primero lo que hacían los tres receptores con un evento sin moneda; luego vino el cambio. De esas pruebas solo cambió la *forma* de un total (de `decimal` a `Dinero`), no su valor.
+- **Lo que no resuelve.** Convertir. Para eso hace falta un tipo de cambio (un ente externo, escena 15) congelado como foto de la venta (DC17). Los umbrales fijos siguen en moneda base implícita (R15).
+
+## Escena 17: Musa, vendedor #1
+
+El salto de tienda a plataforma (Farfetch, Artsper) sin reescribir el pedido.
+
+- **Caso más simple.** Musa es el vendedor #1. `Variante.VendedorId` y `DetallePedido.VendedorId` llegan opcionales y al final, con Musa por defecto. Todo lo que existe le pertenece y no cambia de significado.
+- **Sub-pedido.** El cliente paga **un** pedido; `Pedido.SubPedidos` lo agrupa por vendedor. Hoy, todo pedido tiene un solo sub-pedido, el de Musa, por el total de siempre. `SubPedidoDe(vendedor)` solo devuelve lo de ese vendedor.
+- **Comisión: el nuevo modelo de negocio.** Una tienda gana por margen; una plataforma, por comisión. `Vendedor.ComisionSobre(subtotal)`, y comisión + lo que se liquida suma exactamente el subtotal, también con redondeo.
+- **Ejemplo marcado como tal.** La "Galería Cerro Alegre", su comisión del 20 % y su xilografía enmarcada son de ejemplo. Lo real llegaría por un alta de vendedores.
+- **Lo que no decide.** G7 (¿quién absorbe el descuento?), R16 (`SucursalID` y `EmpleadoID` obligatorios en `Pedidos`), R17 (estado por sub-pedido) y R4 (liquidar mueve dinero de terceros: bandeja de salida y aprobación humana).
+- **Sin pruebas de caracterización nuevas.** Las 57 anteriores ya cubrían lo que este paso toca, y siguen en verde sin cambios.
+
+## Escena 18: ejemplar y reserva
+
+La invariante más delicada del arte: una obra única nunca está en dos pedidos activos.
+
+- **Un contador no es una cosa.** Para un bloc da igual cuál de las 180 unidades se lleva el cliente; para una foto firmada 3/5 o un original, no. `Ejemplar` es la unidad física concreta, y solo las variantes `PorEjemplar` se venden así. Lo de siempre sigue siendo fungible.
+- **Dos garantías distintas.** El pedido sabe que no tiene la 3/5 dos veces (`AgregarEjemplar`). Que **nadie más** la tenga lo garantiza la reserva, que es **atómica** (compare-and-set en `ReservasEnMemoria`). En SQL Server sería un `UPDATE` condicional que solo vale con `@@ROWCOUNT = 1`, nunca un `SELECT` seguido de un `UPDATE`.
+- **La carrera, en vivo.** 200 compradores a la vez por la acuarela única: la reserva ingenua (lee, espera lo que tarda un viaje a la base, escribe) tiene varios ganadores; la atómica, uno. La edición de 5 tiene exactamente 5 ganadores distintos.
+- **Vencimiento y compensación.** Un carrito abandonado libera la reserva a los 15 minutos; confirmar la venta la vuelve permanente; si el pedido rechaza el ejemplar (por ejemplo, otra moneda), la reserva se libera. El tiempo se simula con `RelojManual`, un `TimeProvider`.
+- **Ejemplos marcados.** La acuarela original y la edición de 5 de la foto no son datos de Musa. Son ejemplos.
+
+## Escena 19: creador
+
+Quién hizo cada cosa, sin inventarlo. Es el puente entre el comercio y una futura red social.
+
+- **Auditoría con filas reales.** Los autores viven dentro del nombre: «La Historia del Arte - **Gombrich**», «Modos de Ver - **John Berger**», «El Diario de **Frida Kahlo**». Y «**Botero** - Obra Completa» es la trampa: Botero va antes del guion y es el **tema** del libro, no su autor. La regla «lo que va después del guion es el autor» registraría a «Obra Completa» como autor.
+- **Decisiones provisionales.** G2: autor, artista, marca y editorial son el mismo concepto, `Creador`, y el **rol vive en la autoría**, no en la persona (Frida Kahlo es autora y artista de su diario). G1: la identidad será una `Cuenta` con roles, y un `Creador` no es una cuenta (Gombrich nunca tendrá una). G8 queda abierta: ¿«trata sobre» es una relación del catálogo?
+- **Lo que no se sabe no se inventa.** Las autorías se cargan como datos revisados a mano. Las obras de arte de Musa quedan «sin registrar»: los datos no dicen quién las pintó.
+- **Tres conceptos separados.** Creador (catálogo), Vendedor (comercio, escena 17) y Cuenta (identidad).
+- **Sin tocar nada existente.** La autoría es una relación nueva, no una columna en `Productos`. Las 79 pruebas anteriores siguen sin cambios y se suman 6.

@@ -6,6 +6,7 @@ using Musa.Demo.Datos;
 using Musa.Demo.Dominio;
 using Musa.Demo.Escenas;
 using Musa.Demo.Mensajeria;
+using Musa.Demo.Salida;
 
 Console.OutputEncoding = Encoding.UTF8;
 
@@ -29,6 +30,9 @@ servicios.AddSingleton<IReglaDescuento, DescuentoVip>();      // abierto/cerrado
 servicios.AddTransient<CalculadoraDescuentos>();
 servicios.AddScoped<ServicioPedidos>();
 
+// R1 cerrado: los notificadores reciben su pasarela; la consola es solo un adaptador.
+servicios.AddSingleton<IPasarelaEmail, EmailEnConsola>();
+servicios.AddSingleton<IPasarelaWhatsApp, WhatsAppEnConsola>();
 servicios.AddSingleton<Notificador, NotificadorEmail>();
 servicios.AddSingleton<Notificador, NotificadorWhatsApp>();
 servicios.AddSingleton<Inventario>();
@@ -43,6 +47,25 @@ servicios.AddSingleton<AnaliticaVentas>();
 
 // Escena 13 · organigrama (Empleados.JefeID propuesto, en memoria).
 servicios.AddSingleton<ILectorOrganigrama, OrganigramaEnMemoria>();
+
+// Escena 14 · variantes (futura tabla Variantes, en memoria). Una línea: lo demás las recibe por constructor.
+servicios.AddSingleton<ILectorVariantes, VariantesEnMemoria>();
+
+// Escena 19 · creadores. El rol vive en la autoría, no en la persona.
+servicios.AddSingleton<ILectorCreadores, CreadoresEnMemoria>();
+
+// Escena 18 · ejemplares. La reserva es atómica: entre muchos compradores a la vez, gana uno.
+servicios.AddSingleton<IRegistroReservas, ReservasEnMemoria>();
+servicios.AddScoped<ServicioEjemplares>();
+
+// Escena 17 · vendedores. Musa es el #1; todo lo que existe le pertenece.
+servicios.AddSingleton<ILectorVendedores, VendedoresEnMemoria>();
+
+// Escena 15 · entes externos. DC17: la fuente oficial de países son los datos importados (cero llamadas externas).
+// DC16: el proveedor real, si se usa, pasa por IHttpClientFactory con resiliencia estándar en el borde.
+servicios.AddSingleton<IFuentePaises, PaisesImportados>();
+servicios.AddHttpClient<PaisesRestCountries>(c => c.BaseAddress = new Uri("https://restcountries.com/"))
+         .AddStandardResilienceHandler();
 
 servicios.AddSingleton<ICargoEnvio, EnvioBase>();
 servicios.AddSingleton<ICargoEnvio, EmbalajeFragil>();
