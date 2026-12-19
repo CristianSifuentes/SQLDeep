@@ -7,9 +7,16 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 29 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 30 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
-dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
+dotnet test                                     # funciones de aptitud + el contrato del bus (la parte de RabbitMQ necesita Docker; sin él se salta)
+```
+
+El mismo demo sobre un broker de verdad (escena 30):
+
+```bash
+docker run -d --rm --name musa-rabbit -p 5672:5672 rabbitmq:4-management
+MUSA_BUS=amqp://guest:guest@localhost:5672 dotnet run --project src/Musa.Demo -- --todas
 ```
 
 Por defecto usa filas **reales** copiadas de la base Musa, guardadas en memoria. También puede leer la base real (**solo SELECT**: nunca inserta, actualiza ni borra):
@@ -35,6 +42,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 30 | **Un broker de verdad** | `BusRabbitMq` detrás de `IBusDeEventos`; el mismo contrato (5 pruebas) pasa contra el bus en memoria y contra RabbitMQ 4 en un contenedor; con `MUSA_BUS` las 30 escenas corren sobre RabbitMQ | `Salida/BusRabbitMq.cs` |
 | 29 | **Acuerdo de uso único** | El mismo precio acordado entraba en dos pedidos: cada pedido solo se ve a sí mismo. `ServicioAcuerdos` lo toma de forma atómica (200 pedidos a la vez → 1), lo suelta si el pedido lo rechaza y lo libera al cancelar | `Aplicacion/ServicioAcuerdos.cs` |
 | 28 | **Mensajes muertos** | Lo pasajero se reintenta solo con espera creciente; un `PedidoCreado` de un cliente inexistente queda muerto solo para Notificaciones; una persona arregla Facturación y lo reintenta sin segunda factura | `Mensajeria/Bus.cs` (`PoliticaDeReintentos`) |
 | 27 | **Bandeja de salida** | Con el broker caído, «guardar y luego publicar» deja un pedido sin aviso. Ahora la hormona se guarda con el pedido y un relevo la publica en orden; si la confirmación se pierde, se republica y la bandeja de entrada la ignora; tras 3 fallas, mensajes muertos | `Mensajeria/BandejaDeSalida.cs` |
@@ -273,3 +281,14 @@ Cierra el pendiente de la escena 23: un precio negociado vale para **una** compr
 - **Cancelar (G12, provisional).** Si el pedido se cancela, el acuerdo vuelve a estar disponible mientras no venza; si se envió, no.
 - **La base.** `UPDATE AcuerdosDePrecio SET PedidoID = @p WHERE NegociacionID = @n AND PedidoID IS NULL` y gana quien obtiene `@@ROWCOUNT = 1`. Un índice UNIQUE filtrado en `DetallePedidos` sería más simple, pero bloquearía la liberación al cancelar.
 - **Sin tocar.** `Pedido.AgregarAcordado`, `Negociacion` y las escenas 1–28. Mismo patrón que la reserva de la escena 18.
+
+## Escena 30: un broker de verdad
+
+El cuarto peldaño de la escalera (DC24). Llega al final a propósito: idempotencia (20), bandeja de salida (27) y mensajes muertos (28) ya esperaban lo que trae un broker.
+
+- **Un adaptador.** `BusRabbitMq` implementa `IBusDeEventos` con RabbitMQ.Client 7.3.1. Nada de Dominio, Aplicacion ni los receptores sabe que existe; `Program.cs` lo elige con `MUSA_BUS`.
+- **La traducción.** `EventoId` → `MessageId`, tipo → `Type`, JSON persistente; exchange topic `musa.hormonas`; una cola quorum por receptor y tipo; confirmaciones del publicador.
+- **Reintentos y muertos.** El adaptador cuenta los intentos (copia a la cola de ESE receptor con `musa-entrega`) y en el último rechaza sin reencolar: el broker la manda a `musa.muertos`. Primero se intentó con el conteo del broker (`x-delivery-count`) y en las pruebas no llegaba: el mensaje venenoso se reentregaba sin fin. Por eso se cuenta del lado propio.
+- **El contrato.** `tests/Musa.Demo.IntegracionTests/ContratoDelBus.cs`: 5 pruebas escritas una vez, corridas contra `BusEnMemoria` (siempre) y contra RabbitMQ 4 en un contenedor (Testcontainers; se saltan sin Docker). 10/10.
+- **Todo el demo.** Con `MUSA_BUS`, las 30 escenas corren sobre RabbitMQ y las hormonas de las escenas 1–29 son las mismas que en memoria.
+- **Deuda escrita.** `Suscribir` es síncrono (espera la E/S al arrancar); las tuplas viajan como `Item1`/`Item2` (DC25: un contrato explícito); los receptores siguen en el mismo proceso.
