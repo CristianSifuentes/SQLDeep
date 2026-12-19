@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -10,6 +11,14 @@ using Musa.Plataforma;
 Console.OutputEncoding = Encoding.UTF8;
 var amqp = Environment.GetEnvironmentVariable("MUSA_BUS")
            ?? throw new InvalidOperationException("Falta MUSA_BUS (amqp://usuario:clave@host:5672): este proceso solo vive junto a un broker.");
+
+// Escena 42 · este proceso escucha sus propias trazas: sin un oyente, .NET no crea los tramos (y la traza se cortaría aquí).
+// En producción esto lo hace el exportador de OpenTelemetry hacia el colector.
+ActivitySource.AddActivityListener(new ActivityListener
+{
+    ShouldListenTo = fuente => fuente.Name == Trazas.Nombre,
+    Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+});
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Logging.ClearProviders(); // la salida es la de las células, como en el demo

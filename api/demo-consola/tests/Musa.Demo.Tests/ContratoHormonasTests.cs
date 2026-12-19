@@ -70,13 +70,27 @@ public class ContratoHormonasTests
     [Fact] // Referencia: si el escritor cambia sin querer, esto se pone rojo. Cambiarlo a propósito = regrabar Y avisar.
     public void El_escritor_produce_exactamente_el_contrato_v1()
     {
-        Assert.Equal(Grabaciones.Leer("hormona-PedidoCreado.v1.json"),
-            System.Text.Encoding.UTF8.GetString(ContratoHormonas.Escribir(new PedidoCreado(951, 8, 64000m, 12, "CLP") { EventoId = Id1 })));
-        Assert.Equal(Grabaciones.Leer("hormona-PedidoEnviado.v1.json"),
-            System.Text.Encoding.UTF8.GetString(ContratoHormonas.Escribir(new PedidoEnviado(951, 8, [(22, 2), (33, 1)], [(22, 2), (1004, 1)]) { EventoId = Id2 })));
-        Assert.Equal(Grabaciones.Leer("hormona-SubPedidoEnviado.v1.json"),
-            System.Text.Encoding.UTF8.GetString(ContratoHormonas.Escribir(new SubPedidoEnviado(951, 8, 2, [(1004, 1)]) { EventoId = Id3 })));
+        // Escena 42: v1 ganó «ocurrioEn» (opcional y compatible). La referencia se REGRABÓ a propósito (hormona-*.v1-con-hora);
+        // las v1 anteriores, sin hora, quedan grabadas porque los lectores tienen que seguir entendiéndolas.
+        var hora = DateTimeOffset.Parse("2026-12-19T15:00:00Z");
+        Assert.Equal(Grabaciones.Leer("hormona-PedidoCreado.v1-con-hora.json"),
+            System.Text.Encoding.UTF8.GetString(ContratoHormonas.Escribir(new PedidoCreado(951, 8, 64000m, 12, "CLP") { EventoId = Id1, OcurrioEn = hora })));
+        Assert.Equal(Grabaciones.Leer("hormona-PedidoEnviado.v1-con-hora.json"),
+            System.Text.Encoding.UTF8.GetString(ContratoHormonas.Escribir(new PedidoEnviado(951, 8, [(22, 2), (33, 1)], [(22, 2), (1004, 1)]) { EventoId = Id2, OcurrioEn = hora })));
+        Assert.Equal(Grabaciones.Leer("hormona-SubPedidoEnviado.v1-con-hora.json"),
+            System.Text.Encoding.UTF8.GetString(ContratoHormonas.Escribir(new SubPedidoEnviado(951, 8, 2, [(1004, 1)]) { EventoId = Id3, OcurrioEn = hora })));
     }
+
+    [Theory] // Un mensaje sin hora (v0, o v1 anterior a la escena 42) no la inventa
+    [InlineData("v0")]
+    [InlineData("v1")]
+    public void Sin_hora_en_el_cuerpo_OcurrioEn_queda_null(string version) =>
+        Assert.Null(((IHormona)ContratoHormonas.Leer(typeof(PedidoCreado), Grabado($"hormona-PedidoCreado.{version}.json"))).OcurrioEn);
+
+    [Fact]
+    public void Con_hora_en_el_cuerpo_se_lee_exacta() =>
+        Assert.Equal(DateTimeOffset.Parse("2026-12-19T15:00:00Z"),
+                     ((IHormona)ContratoHormonas.Leer(typeof(PedidoCreado), Grabado("hormona-PedidoCreado.v1-con-hora.json"))).OcurrioEn);
 
     [Fact] // Lo que v0 arrastraba sin querer ya no viaja
     public void V1_no_lleva_tuplas_ni_propiedades_calculadas()
