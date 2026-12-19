@@ -31,6 +31,8 @@ public sealed class ServicioPedidos(
 {
     public async Task<Resultado<Pedido>> CrearAsync(SolicitudPedido solicitud, CancellationToken ct = default)
     {
+        using var tramo = Trazas.Fuente.StartActivity("crear pedido"); // escena 42: la raíz de la traza del pedido
+        tramo?.SetTag("musa.cliente_id", solicitud.ClienteId);
         // Dos lecturas independientes de E/S → en paralelo, sin bloquear hilos.
         var clientesTarea = catalogo.ClientesAsync(ct);
         var variantesTarea = variantes.VariantesAsync(ct);
@@ -64,6 +66,7 @@ public sealed class ServicioPedidos(
         if (!d.Exito) return Resultado<Pedido>.Falla(d.Error!);
 
         // Escena 27 · DC23: el pedido y su hormona se guardan juntos; publicar es un paso aparte que puede fallar sin perder nada.
+        tramo?.SetTag("musa.pedido_id", pedido.PedidoId);
         await repositorio.GuardarAsync(pedido, [new PedidoCreado(pedido.PedidoId, pedido.ClienteId, pedido.Total,
                                                                  pedido.SubdivisionEnvioId, pedido.Moneda)], ct);
         await repositorio.BandejaDeSalida.DespacharAsync(bus, ct); // intento inmediato; lo que no sale, sale en la próxima vuelta
@@ -80,6 +83,8 @@ public sealed class ServicioPedidos(
 
     private async Task<Resultado> DespacharAsync(int pedidoId, Func<Pedido, Resultado> despachar, CancellationToken ct)
     {
+        using var tramo = Trazas.Fuente.StartActivity("despachar pedido");
+        tramo?.SetTag("musa.pedido_id", pedidoId);
         var pedido = repositorio.Obtener(pedidoId);
         if (pedido is null) return Resultado.Falla($"El pedido {pedidoId} no existe.");
 

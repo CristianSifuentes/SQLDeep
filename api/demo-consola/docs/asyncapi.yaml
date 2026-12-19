@@ -12,6 +12,7 @@ info:
     - Renombrar, quitar o cambiar el significado de un campo NO es una versión nueva: es una hormona nueva, con otro nombre.
     - La versión anterior (v0, publicada por la escena 30: PascalCase, tuplas como Item1/Item2) se sigue leyendo.
     - Entrega «al menos una vez»: los consumidores son idempotentes por `eventoId`.
+    - Escena 42: todas las hormonas llevan `ocurrioEn` (opcional) y el encabezado `traceparent` (W3C) para seguir un pedido entre procesos.
 
 defaultContentType: application/json
 
@@ -77,6 +78,7 @@ components:
         properties:
           version: { type: integer, const: 1 }
           eventoId: { type: string, format: uuid }
+          ocurrioEn: { type: string, format: date-time, description: Opcional (escena 42). Cuándo ocurrió el hecho; los mensajes anteriores no lo traen }
           pedidoId: { type: integer }
           clienteId: { type: integer }
           total: { type: number, description: Total con descuento, en la moneda del pedido }
@@ -131,6 +133,7 @@ components:
       properties:
         musa-version: { type: integer, description: Versión del cuerpo (1) }
         musa-entrega: { type: integer, description: Número de intento cuando el adaptador reintenta (escena 30) }
+        traceparent: { type: string, description: 'Escena 42. Contexto de traza W3C (00-traza-tramo-banderas); en Service Bus va en ApplicationProperties' }
     lineasPorVariante:
       type: array
       items:
