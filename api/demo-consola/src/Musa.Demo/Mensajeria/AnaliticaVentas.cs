@@ -11,7 +11,8 @@ namespace Musa.Demo.Mensajeria;
 public sealed class AnaliticaVentas(ILectorCatalogo catalogo, ILectorGeografia geografia,
                                     IEnumerable<IAgrupadorGeografico> agrupadores)
 {
-    private readonly ConcurrentDictionary<string, (int Pedidos, decimal Total)> _ventas = new();
+    // Escena 16: la clave incluye la moneda. Sumar USD con CLP en el mismo total sería un número sin sentido.
+    private readonly ConcurrentDictionary<(string Ubicacion, string Moneda), (int Pedidos, Dinero Total)> _ventas = new();
 
     public async Task AlCrearseUnPedido(PedidoCreado e, CancellationToken ct)
     {
@@ -27,10 +28,11 @@ public sealed class AnaliticaVentas(ILectorCatalogo catalogo, ILectorGeografia g
         var ubicacion = new UbicacionVenta(pais, subdivision);
         var clave = agrupadores.First(a => a.Aplica(ubicacion)).Clave(ubicacion);
 
-        _ventas.AddOrUpdate(clave, (1, e.Total), (_, v) => (v.Pedidos + 1, v.Total + e.Total));
+        var total = e.TotalConMoneda;
+        _ventas.AddOrUpdate((clave, total.Moneda), (1, total), (_, v) => (v.Pedidos + 1, v.Total + total));
         Ui.Hormona($"Analítica ← PedidoCreado #{e.PedidoId}: {clave}");
     }
 
-    public IReadOnlyList<(string Ubicacion, int Pedidos, decimal Total)> Resumen() =>
-        [.. _ventas.OrderBy(v => v.Key).Select(v => (v.Key, v.Value.Pedidos, v.Value.Total))];
+    public IReadOnlyList<(string Ubicacion, int Pedidos, Dinero Total)> Resumen() =>
+        [.. _ventas.OrderBy(v => v.Key.Ubicacion).ThenBy(v => v.Key.Moneda).Select(v => (v.Key.Ubicacion, v.Value.Pedidos, v.Value.Total))];
 }
