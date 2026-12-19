@@ -440,6 +440,19 @@ Otra nube, el mismo contrato. Se construyó en paralelo con la escena 40: las do
 
 - **LocalStack y AWS real.** En sus propias ramas (`features/BrokerSqsLocalStack`, `features/BrokerSqsAws`): el mismo adaptador con SNS; las credenciales son tuyas y nunca pasan por el código.
 
+### SQS en LocalStack (con tu cuenta)
+
+LocalStack emula SNS + SQS como en AWS, pero hoy exige un token de cuenta para arrancar. El token es tuyo: se exporta en tu terminal y nunca se escribe en el repositorio.
+
+```bash
+export LOCALSTACK_AUTH_TOKEN=…   # el de tu cuenta de LocalStack
+dotnet test tests/Musa.Demo.IntegracionTests --filter ContratoSqsLocalStack   # el mismo contrato, con SNS
+docker run -d --rm --name musa-localstack -p 4566:4566 -e LOCALSTACK_AUTH_TOKEN -e SERVICES=sqs,sns localstack/localstack
+MUSA_SQS=http://localhost:4566 MUSA_SNS=http://localhost:4566 dotnet run --project src/Musa.Demo -- --todas
+```
+
+Sin el token, `ContratoSqsLocalStack` se salta (y no descarga la imagen). Este paso no se corrió al escribirlo: no había token.
+
 ## Escena 42: observabilidad
 
 Cierra R20: un hecho sin hora no se puede ordenar, y un pedido que cruza bandejas, brokers y procesos no se puede seguir con un log por pieza.
