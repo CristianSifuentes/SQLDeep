@@ -29,8 +29,9 @@ public sealed class CatalogoSqlServer(string cadenaConexion) : ILectorCatalogo
         r => new TipoCliente(r.GetInt32(0), r.GetString(1)), ct);
 
     public Task<IReadOnlyList<Cliente>> ClientesAsync(CancellationToken ct = default) => Leer(
-        "SELECT ClienteID, Nombre, Apellido, PaisID, TipoClienteID FROM Clientes WHERE Activo = 1",
-        r => new Cliente(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetInt32(3), r.GetInt32(4)), ct);
+        "SELECT ClienteID, Nombre, Apellido, PaisID, TipoClienteID, Ciudad FROM Clientes WHERE Activo = 1",
+        r => new Cliente(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetInt32(3), r.GetInt32(4),
+                         r.IsDBNull(5) ? null : r.GetString(5)), ct);
 
     // Las categorías 9–11 llamadas 'string' son basura de Swagger: se filtran aquí.
     public Task<IReadOnlyList<Categoria>> CategoriasAsync(CancellationToken ct = default) => Leer(

@@ -5,7 +5,8 @@ using Musa.Demo.Mensajeria;
 namespace Musa.Demo.Aplicacion;
 
 public sealed record SolicitudPedido(int ClienteId, int SucursalId, int EmpleadoId,
-                                     IReadOnlyList<(int ProductoId, int Cantidad)> Lineas);
+                                     IReadOnlyList<(int ProductoId, int Cantidad)> Lineas,
+                                     int? SubdivisionEnvioId = null); // dirección de envío, si el cliente la da
 
 /// <summary>
 /// Caso de uso "crear y enviar un pedido". Orquesta, no calcula:
@@ -21,6 +22,7 @@ public sealed class ServicioPedidos(
     IRepositorioPedidos repositorio,
     CalculadoraDescuentos descuentos,
     IBusDeEventos bus,
+    ILectorGeografia geografia,
     TimeProvider reloj)
 {
     public async Task<Resultado<Pedido>> CrearAsync(SolicitudPedido solicitud, CancellationToken ct = default)
@@ -33,8 +35,12 @@ public sealed class ServicioPedidos(
         var cliente = clientesTarea.Result.FirstOrDefault(c => c.ClienteId == solicitud.ClienteId); // .Result es seguro: ya terminó
         if (cliente is null) return Resultado<Pedido>.Falla($"El cliente {solicitud.ClienteId} no existe.");
 
+        // Envío explícito o, si no lo hay, la subdivisión de la ciudad del cliente. Se guarda como foto.
+        var subdivisionEnvio = solicitud.SubdivisionEnvioId
+                               ?? (await geografia.ResolverAsync(cliente.PaisId, cliente.Ciudad, ct))?.SubdivisionId;
+
         var pedido = new Pedido(repositorio.SiguienteId(), cliente.ClienteId, solicitud.SucursalId,
-                                solicitud.EmpleadoId, reloj.GetLocalNow().DateTime);
+                                solicitud.EmpleadoId, reloj.GetLocalNow().DateTime, subdivisionEnvio);
 
         foreach (var (productoId, cantidad) in solicitud.Lineas)
         {
@@ -50,7 +56,7 @@ public sealed class ServicioPedidos(
         if (!d.Exito) return Resultado<Pedido>.Falla(d.Error!);
 
         await repositorio.GuardarAsync(pedido, ct);
-        await bus.PublicarAsync(new PedidoCreado(pedido.PedidoId, pedido.ClienteId, pedido.Total), ct);
+        await bus.PublicarAsync(new PedidoCreado(pedido.PedidoId, pedido.ClienteId, pedido.Total, pedido.SubdivisionEnvioId), ct);
         return Resultado<Pedido>.Ok(pedido);
     }
 

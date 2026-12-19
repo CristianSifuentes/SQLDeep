@@ -17,10 +17,10 @@ public sealed class E01_AlanKay(ILectorCatalogo catalogo, IEnumerable<Notificado
     public async Task EjecutarAsync(CancellationToken ct)
     {
         var productos = (await catalogo.ProductosAsync(ct)).ToDictionary(p => p.ProductoId);
-        var pedido = new Pedido(101, clienteId: 2, sucursalId: 3, empleadoId: 3, DateTime.Now);
+        var pedido = new Pedido(901, clienteId: 2, sucursalId: 3, empleadoId: 3, DateTime.Now);
         pedido.EstadoCambiado += (_, e) => Ui.Hormona($"La célula avisa: {e.Anterior} → {e.Nuevo}");
 
-        Ui.Paso("Mensajes a la célula Pedido #101 (cliente 2, Sucursal Córdoba)");
+        Ui.Paso("Mensajes a la célula Pedido #901 de práctica (cliente 2, Sucursal Córdoba; no se guarda)");
         Mostrar("AgregarLinea(Óleo Atardecer, 1)", pedido.AgregarLinea(productos[1], 1));
         Mostrar("AgregarLinea(Bloc de Acuarela, -2)", pedido.AgregarLinea(productos[22], -2));
         Mostrar("AgregarLinea(Bloc de Acuarela, 3)", pedido.AgregarLinea(productos[22], 3));

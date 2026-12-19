@@ -6,7 +6,7 @@ namespace Musa.Demo.Datos;
 public sealed class PedidosEnMemoria : IRepositorioPedidos
 {
     private readonly ConcurrentDictionary<int, Pedido> _pedidos = new();
-    private int _ultimoId = 100; // Musa ya tiene 100 pedidos: seguimos desde el 101
+    private int _ultimoId = 200; // Musa ya tiene 200 pedidos (MAX(PedidoID)): seguimos desde el 201
 
     public int SiguienteId() => Interlocked.Increment(ref _ultimoId);
 

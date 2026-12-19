@@ -35,6 +35,12 @@ servicios.AddSingleton<Inventario>();
 servicios.AddSingleton<Notificaciones>();
 servicios.AddSingleton<ProgramaLealtad>();
 
+// Escena 12 · ventas por subdivisión. El ORDEN importa: primero la pieza específica, al final la red de seguridad.
+servicios.AddSingleton<ILectorGeografia, GeografiaEnMemoria>();
+servicios.AddSingleton<IAgrupadorGeografico, AgruparPorSubdivision>();
+servicios.AddSingleton<IAgrupadorGeografico, AgruparPorPais>();
+servicios.AddSingleton<AnaliticaVentas>();
+
 servicios.AddSingleton<ICargoEnvio, EnvioBase>();
 servicios.AddSingleton<ICargoEnvio, EmbalajeFragil>();
 servicios.AddSingleton<ICargoEnvio, SeguroDeObra>();
@@ -57,6 +63,7 @@ await using var proveedor = servicios.BuildServiceProvider(
 var bus = proveedor.GetRequiredService<IBusDeEventos>();
 bus.Suscribir<PedidoCreado>("Notificaciones", proveedor.GetRequiredService<Notificaciones>().AlCrearseUnPedido);
 bus.Suscribir<PedidoEnviado>("Inventario", proveedor.GetRequiredService<Inventario>().AlEnviarseUnPedido);
+bus.Suscribir<PedidoCreado>("Analítica", proveedor.GetRequiredService<AnaliticaVentas>().AlCrearseUnPedido);
 
 // ── Ejecución ──────────────────────────────────────────────────────────────────────
 using var cancelar = new CancellationTokenSource();
@@ -66,9 +73,13 @@ var catalogo = proveedor.GetRequiredService<ILectorCatalogo>();
 Ui.Encabezado("Musa · tienda online de arte · demo de código mantenible y evolutivo");
 Ui.Info($"Catálogo: {catalogo.Origen}");
 
+int[] numeros;
+using (var scope = proveedor.CreateScope())
+    numeros = [.. scope.ServiceProvider.GetServices<IEscena>().Select(e => e.Numero).Order()];
+
 if (args.Contains("--todas"))
 {
-    for (var n = 1; n <= 11; n++) await Correr(n);
+    foreach (var n in numeros) await Correr(n);
     return;
 }
 if (args.Length == 2 && args[0] == "--escena" && int.TryParse(args[1], out var unica))
@@ -89,7 +100,7 @@ while (!cancelar.IsCancellationRequested)
     Console.Write("\n¿Qué escena? ");
     var opcion = Console.ReadLine()?.Trim().ToUpperInvariant();
     if (opcion is null or "Q") break;
-    if (opcion == "T") { for (var n = 1; n <= 11; n++) await Correr(n); continue; }
+    if (opcion == "T") { foreach (var n in numeros) await Correr(n); continue; }
     if (int.TryParse(opcion, out var numero)) await Correr(numero);
 }
 

@@ -3,7 +3,8 @@ using System.Threading.Channels;
 namespace Musa.Demo.Mensajeria;
 
 // Hormonas de integración: lo que una célula publica para quien quiera escuchar.
-public sealed record PedidoCreado(int PedidoId, int ClienteId, decimal Total);
+// SubdivisionEnvioId llegó con la escena 12: es opcional al final, así los receptores viejos no cambian.
+public sealed record PedidoCreado(int PedidoId, int ClienteId, decimal Total, int? SubdivisionEnvioId = null);
 public sealed record PedidoEnviado(int PedidoId, int ClienteId, IReadOnlyList<(int ProductoId, int Cantidad)> Lineas);
 
 public interface IBusDeEventos
