@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Threading.Channels;
 using Musa.Contratos;
 
@@ -27,7 +28,8 @@ public sealed record PoliticaDeReintentos(int Intentos, TimeSpan Espera, Func<Ex
 }
 
 /// <summary>Una hormona que un receptor no pudo procesar. Se guarda entera para que una persona la pueda reintentar.</summary>
-public sealed record MensajeMuerto(string Receptor, object Evento, int Intentos, string Motivo, DateTimeOffset Momento);
+public sealed record MensajeMuerto(string Receptor, object Evento, int Intentos, string Motivo, DateTimeOffset Momento,
+                                   string? Traza = null); // escena 42: el traceparent, para seguir el muerto hasta su origen
 
 /// <summary>
 /// Torrente sanguíneo: una cola (Channel) en memoria. Quien publica no espera a los receptores
@@ -42,11 +44,13 @@ public sealed class BusEnMemoria : IBusDeEventos
     private readonly IBandejaDeEntrada? _bandeja;
     private readonly PoliticaDeReintentos _politica;
 
-    private readonly Channel<object> _cola = Channel.CreateUnbounded<object>(new UnboundedChannelOptions { SingleReader = true });
+    // Escena 42: con cada hormona viaja el contexto de traza de quien la publicó (en memoria no hay encabezados).
+    private readonly Channel<(object Evento, ActivityContext Contexto)> _cola =
+        Channel.CreateUnbounded<(object, ActivityContext)>(new UnboundedChannelOptions { SingleReader = true });
     private readonly List<(string Receptor, Type Tipo, Func<object, CancellationToken, Task> Manejar)> _receptores = [];
     private readonly List<MensajeMuerto> _muertos = [];
     // Escena 37 · una fila POR RECEPTOR: la central solo reparte. Un receptor que espera su reintento atrasa su fila, no las demás.
-    private readonly Dictionary<string, Channel<(object Evento, Func<object, CancellationToken, Task> Manejar)>> _filas = [];
+    private readonly Dictionary<string, Channel<(object Evento, Func<object, CancellationToken, Task> Manejar, ActivityContext Contexto)>> _filas = [];
     private readonly Lock _candado = new();
     private int _pendientes;
 
@@ -65,7 +69,7 @@ public sealed class BusEnMemoria : IBusDeEventos
         {
             _receptores.Add((receptor, typeof(T), (evento, ct) => manejador((T)evento, ct)));
             if (_filas.ContainsKey(receptor)) return; // la misma fila para todos los tipos del receptor: su orden es uno solo
-            var fila = Channel.CreateUnbounded<(object, Func<object, CancellationToken, Task>)>(new UnboundedChannelOptions { SingleReader = true });
+            var fila = Channel.CreateUnbounded<(object, Func<object, CancellationToken, Task>, ActivityContext)>(new UnboundedChannelOptions { SingleReader = true });
             _filas[receptor] = fila;
             _ = Task.Run(() => AtenderAsync(receptor, fila.Reader));
         }
@@ -73,8 +77,9 @@ public sealed class BusEnMemoria : IBusDeEventos
 
     public ValueTask PublicarAsync<T>(T evento, CancellationToken ct = default) where T : notnull
     {
+        using var tramo = Trazas.Publicar(evento, "en-memoria");
         Interlocked.Increment(ref _pendientes);
-        return _cola.Writer.WriteAsync(evento, ct);
+        return _cola.Writer.WriteAsync((evento, Activity.Current?.Context ?? default), ct);
     }
 
     public async Task EsperarInactivoAsync(CancellationToken ct = default)
@@ -95,12 +100,12 @@ public sealed class BusEnMemoria : IBusDeEventos
             if (!_muertos.Remove(muerto)) return false;
             manejar = _receptores.FirstOrDefault(r => r.Receptor == muerto.Receptor && r.Tipo == muerto.Evento.GetType()).Manejar;
         }
-        return manejar is not null && await EntregarAsync(muerto.Receptor, muerto.Evento, manejar, ct);
+        return manejar is not null && await EntregarAsync(muerto.Receptor, muerto.Evento, manejar, Trazas.Importar(muerto.Traza), ct);
     }
 
     private async Task BombearAsync()
     {
-        await foreach (var evento in _cola.Reader.ReadAllAsync())
+        await foreach (var (evento, contexto) in _cola.Reader.ReadAllAsync())
         {
             List<(string Receptor, Type Tipo, Func<object, CancellationToken, Task> Manejar)> copia;
             lock (_candado) copia = [.. _receptores.Where(r => r.Tipo == evento.GetType())];
@@ -109,30 +114,33 @@ public sealed class BusEnMemoria : IBusDeEventos
             Interlocked.Add(ref _pendientes, copia.Count);
             foreach (var (receptor, _, manejar) in copia)
             {
-                Channel<(object, Func<object, CancellationToken, Task>)> fila;
+                Channel<(object, Func<object, CancellationToken, Task>, ActivityContext)> fila;
                 lock (_candado) fila = _filas[receptor];
-                fila.Writer.TryWrite((evento, manejar)); // ilimitada: nunca rechaza (R21: sin contrapresión)
+                fila.Writer.TryWrite((evento, manejar, contexto)); // ilimitada: nunca rechaza (R21: sin contrapresión)
             }
             Interlocked.Decrement(ref _pendientes);
         }
     }
 
     /// <summary>La fila de UN receptor: en orden, de a una. Sus reintentos (y su lentitud) se quedan aquí.</summary>
-    private async Task AtenderAsync(string receptor, ChannelReader<(object Evento, Func<object, CancellationToken, Task> Manejar)> fila)
+    private async Task AtenderAsync(string receptor, ChannelReader<(object Evento, Func<object, CancellationToken, Task> Manejar, ActivityContext Contexto)> fila)
     {
-        await foreach (var (evento, manejar) in fila.ReadAllAsync())
+        await foreach (var (evento, manejar, contexto) in fila.ReadAllAsync())
         {
-            await EntregarAsync(receptor, evento, manejar, CancellationToken.None); // un receptor que falla no tumba a nadie
+            await EntregarAsync(receptor, evento, manejar, contexto, CancellationToken.None); // un receptor que falla no tumba a nadie
             Interlocked.Decrement(ref _pendientes);
         }
     }
 
-    private async Task<bool> EntregarAsync(string receptor, object evento, Func<object, CancellationToken, Task> manejar, CancellationToken ct)
+    private async Task<bool> EntregarAsync(string receptor, object evento, Func<object, CancellationToken, Task> manejar,
+                                           ActivityContext contexto, CancellationToken ct)
     {
+        using var tramo = Trazas.Procesar(receptor, evento, contexto, "en-memoria"); // hijo del tramo que publicó
         var hormona = evento as IHormona;
         if (_bandeja is not null && hormona is not null && !await _bandeja.PrimeraVezAsync(receptor, hormona.EventoId))
         {
             Ui.Nota($"{receptor} ignoró un duplicado de {evento.GetType().Name} ({hormona.EventoId.ToString()[..8]})");
+            Trazas.Resultado(tramo, "duplicado");
             QuitarMuerto(receptor, evento);
             return true;
         }
@@ -141,11 +149,13 @@ public sealed class BusEnMemoria : IBusDeEventos
             try
             {
                 await manejar(evento, ct);
+                Trazas.Resultado(tramo, intento == 1 ? "ok" : $"ok al intento {intento}");
                 QuitarMuerto(receptor, evento); // si una entrega posterior lo logró, ya no está muerto
                 return true;
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
+                Trazas.Fallo(tramo, intento, ex);
                 if (_politica.Reintenta(ex, intento))
                 {
                     var espera = _politica.Espera * Math.Pow(2, intento - 1);
@@ -156,7 +166,8 @@ public sealed class BusEnMemoria : IBusDeEventos
                 if (_bandeja is not null && hormona is not null) await _bandeja.OlvidarAsync(receptor, hormona.EventoId); // se podrá reintentar
                 var permanente = intento < _politica.Intentos; // se rindió antes de tiempo: la política la declaró permanente
                 Ui.Mal($"{receptor} falló con {evento.GetType().Name}: {ex.Message}{(permanente ? " (permanente: sin reintentos)" : "")}");
-                lock (_candado) _muertos.Add(new MensajeMuerto(receptor, evento, intento, ex.Message, DateTimeOffset.UtcNow));
+                Trazas.Resultado(tramo, "muerto", ex.Message);
+                lock (_candado) _muertos.Add(new MensajeMuerto(receptor, evento, intento, ex.Message, DateTimeOffset.UtcNow, Trazas.Exportar()));
                 return false;
             }
         }

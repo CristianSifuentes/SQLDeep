@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Text.Json;
 using Azure.Messaging.ServiceBus;
 using Azure.Messaging.ServiceBus.Administration;
@@ -98,6 +99,8 @@ public sealed class BusServiceBus : IBusDeEventos, IAsyncDisposable
             return;
         }
 
+        var traceparent = mensaje.ApplicationProperties.TryGetValue(Trazas.Encabezado, out var tp) ? tp as string : null;
+        using var tramo = Trazas.Procesar(receptor, evento!, Trazas.Importar(traceparent), "servicebus");
         var hormona = evento as IHormona;
         if (_bandeja is not null && hormona is not null && !await _bandeja.PrimeraVezAsync(receptor, hormona.EventoId))
         {
@@ -136,6 +139,7 @@ public sealed class BusServiceBus : IBusDeEventos, IAsyncDisposable
     {
         var tipo = evento.GetType();
         var hormona = evento as IHormona ?? throw new ArgumentException($"{tipo.Name} no es una hormona: no viaja por el broker.", nameof(evento));
+        using var tramo = Trazas.Publicar(evento, "servicebus");
         var mensaje = new ServiceBusMessage(ContratoHormonas.Escribir(hormona))
         {
             MessageId = hormona.EventoId.ToString(),
@@ -143,6 +147,7 @@ public sealed class BusServiceBus : IBusDeEventos, IAsyncDisposable
             ContentType = "application/json",
             ApplicationProperties = { ["musa-tipo"] = ContratoHormonas.NombreDe(tipo), ["musa-version"] = ContratoHormonas.Version },
         };
+        if (Trazas.Exportar() is { } traza) mensaje.ApplicationProperties[Trazas.Encabezado] = traza;
         Interlocked.Add(ref _pendientes, _receptoresPorTipo.GetValueOrDefault(tipo));
         try
         {

@@ -73,6 +73,7 @@ mindmap
       Bandeja compartida
       Solo el contrato
       Puertos
+      Observabilidad
       Broker gestionado
         Azure Service Bus
         Amazon SQS
@@ -143,6 +144,7 @@ El orden importa: primero lo que hace tolerable a un broker, después el broker.
 | No detener a los demás | 37 | Una fila por receptor |
 | Que lo que viaja sea un documento | 33 | Contrato v1 explícito, versiones viejas grabadas, AsyncAPI |
 | Un broker de verdad | 30 · 40 · 41 | RabbitMQ, Azure Service Bus y Amazon SQS detrás de la misma interfaz, el mismo contrato de pruebas |
+| Seguir un pedido de punta a punta | 42 | Una traza W3C desde «crear pedido» hasta cada receptor, aunque pase por la bandeja de salida, un broker y otro proceso |
 | Elegir nube sin reescribir | 40 · 41 | Service Bus trae tópicos, conteo de entregas y muertos de serie; SQS es una cola y el abanico lo da SNS (sin SNS, por nombre de cola) |
 | Separar procesos y despliegues | 32 · 36 · 38 | La célula se muda; comparte solo el contrato; los puertos viven con quien los usa |
 
