@@ -7,7 +7,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 36 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 37 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud + el contrato del bus (la parte de RabbitMQ necesita Docker; sin él se salta)
 ```
@@ -49,6 +49,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 37 | **Una fila por receptor** | Facturación espera 1 s para reintentar y Analítica termina igual en menos de medio segundo; cada receptor conserva su orden | `src/Musa.Plataforma/Bus.cs` |
 | 36 | **Solo el contrato** | `Musa.Contratos` (hormonas, `Dinero`, formato) y `Musa.Plataforma` (transporte, bandejas); Notificaciones ya no referencia el demo y tiene su propio modelo; una prueba lo vigila | `src/Musa.Contratos/`, `src/Musa.Plataforma/` |
 | 35 | **Bandeja de entrada compartida** | Con una bandeja por instancia, el duplicado da 2 efectos; con una tabla compartida (PK `(Receptor, EventoId)`), 1. Probado con SQL Server de prueba y dos procesos de Notificaciones | `Datos/BandejaDeEntradaSql.cs` |
 | 34 | **Fallas permanentes** | Un cliente que no existe no aparece al tercer intento: Notificaciones lanza `FallaPermanente` y, con criterio, va directo a muertos; un timeout se sigue reintentando | `Mensajeria/FallaPermanente.cs` |
@@ -369,3 +370,13 @@ Cierra lo que dejó escrito la escena 32: separados en procesos, pero no en desp
 - **Dos receptores, escrito.** El demo conserva su Notificaciones en proceso; cuando el servicio sea el único que avisa, el demo borra el suyo (estrangulamiento).
 - **Vigilado.** `DependenciasEntreProcesosTests` lee las referencias de los ensamblados compilados: si alguien vuelve a referenciar el demo desde Notificaciones, se pone rojo. `NucleoLimpioTests` prohíbe ahora `Musa.Plataforma` y RabbitMQ en el dominio.
 - **Movido con `git mv`.** La lógica de cada clase es la misma; las pruebas de procesos (escenas 32 y 35) pasan con el Notificaciones nuevo y la salida de las escenas 1–35 no cambió.
+
+## Escena 37: una fila por receptor
+
+Cierra el último pendiente de R19: con una sola fila, un receptor que espera su reintento detenía a todos (head-of-line blocking).
+
+- **La fila central solo reparte.** Cada receptor tiene su propio `Channel` y lo atiende en orden, de a una. Su lentitud y sus reintentos se quedan en su fila.
+- **El orden que se garantiza.** Por receptor, también entre tipos distintos (una fila por receptor, no por tipo). Entre receptores distintos nunca estuvo garantizado: en la salida del demo, las mismas líneas pueden aparecer en otro orden entre receptores.
+- **Probado.** Caracterización primero (el orden por receptor, también con un reintento). Después: Analítica termina sus 10 hormonas en menos de 1 s mientras Facturación espera 2 s para reintentar. Corrida contra el bus anterior, esa prueba falla (Analítica esperó 2014 ms).
+- **`EsperarInactivo`.** Sigue significando «todos los receptores terminaron todo»: cuenta entregas, no hormonas.
+- **Como un broker.** RabbitMQ ya tenía una cola por receptor (escena 30); el bus en memoria ahora se le parece más.
