@@ -12,7 +12,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Musa.Demo\Musa.Demo.csproj" />
+    <!-- Escena 36 · SOLO el contrato y la plataforma. Nada del demo: ni su dominio, ni sus datos, ni sus receptores. -->
+    <ProjectReference Include="..\Musa.Contratos\Musa.Contratos.csproj" />
+    <ProjectReference Include="..\Musa.Plataforma\Musa.Plataforma.csproj" />
   </ItemGroup>
 
 </Project>

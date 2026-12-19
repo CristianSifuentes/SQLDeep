@@ -12,13 +12,23 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.0.0" />
-    <PackageReference Include="RabbitMQ.Client" Version="7.3.1" />
     <PackageReference Include="System.Reactive" Version="6.0.1" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Respuestas grabadas de entes externos (escena 15): la escena y las pruebas corren sin red. -->
     <EmbeddedResource Include="Salida/Contratos/*.json" LogicalName="Contratos.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Escena 36 · el contrato y la plataforma salieron a sus propios proyectos; el demo los usa como cualquier otro proceso. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Musa.Contratos\Musa.Contratos.csproj" />
+    <ProjectReference Include="..\Musa.Plataforma\Musa.Plataforma.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Musa.Contratos" />
+    <Using Include="Musa.Plataforma" />
   </ItemGroup>
 
 </Project>

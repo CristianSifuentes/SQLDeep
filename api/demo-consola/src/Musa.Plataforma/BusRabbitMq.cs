@@ -1,10 +1,10 @@
+using Musa.Contratos;
 using System.Collections.Concurrent;
 using System.Text.Json;
-using Musa.Demo.Mensajeria;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
-namespace Musa.Demo.Salida;
+namespace Musa.Plataforma;
 
 /// <summary>
 /// Escena 30 · el mismo IBusDeEventos, ahora sobre un broker de verdad (RabbitMQ). Es un ADAPTADOR, como PaisesRestCountries:

@@ -23,7 +23,7 @@ public sealed class MensajesViejosTests(RabbitMqReal rabbit) : IClassFixture<Rab
         await using (var conexion = await new ConnectionFactory { Uri = amqp }.CreateConnectionAsync())
         await using (var canal = await conexion.CreateChannelAsync())
         {
-            var v0 = System.Text.Encoding.UTF8.GetBytes(ContratosGrabados.Leer("hormona-PedidoEnviado.v0.json"));
+            var v0 = System.Text.Encoding.UTF8.GetBytes(Grabaciones.Leer("hormona-PedidoEnviado.v0.json"));
             var props = new BasicProperties { Type = "PedidoEnviado", MessageId = "0b9c3f1e-6a2d-4c8e-9f10-2a7b5d3e4c02", Persistent = true };
             await canal.BasicPublishAsync($"{prefijo}.hormonas", "PedidoEnviado", mandatory: false, props, v0);
         }

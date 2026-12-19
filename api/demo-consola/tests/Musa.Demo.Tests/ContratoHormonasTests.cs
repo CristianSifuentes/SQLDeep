@@ -17,7 +17,7 @@ public class ContratoHormonasTests
     [Fact]
     public void PedidoCreado_v0_se_lee_con_el_serializador_de_hoy()
     {
-        var e = JsonSerializer.Deserialize<PedidoCreado>(ContratosGrabados.Leer("hormona-PedidoCreado.v0.json"), ComoEnLaEscena30)!;
+        var e = JsonSerializer.Deserialize<PedidoCreado>(Grabaciones.Leer("hormona-PedidoCreado.v0.json"), ComoEnLaEscena30)!;
 
         Assert.Equal((Guid.Parse("0b9c3f1e-6a2d-4c8e-9f10-2a7b5d3e4c01"), 951, 8, 64000m, (int?)12, "CLP"),
                      (e.EventoId, e.PedidoId, e.ClienteId, e.Total, e.SubdivisionEnvioId, e.Moneda));
@@ -26,7 +26,7 @@ public class ContratoHormonasTests
     [Fact]
     public void PedidoEnviado_v0_viaja_con_Item1_e_Item2()
     {
-        var crudo = ContratosGrabados.Leer("hormona-PedidoEnviado.v0.json");
+        var crudo = Grabaciones.Leer("hormona-PedidoEnviado.v0.json");
         var e = JsonSerializer.Deserialize<PedidoEnviado>(crudo, ComoEnLaEscena30)!;
 
         Assert.Contains("\"Item1\"", crudo);
@@ -37,7 +37,7 @@ public class ContratoHormonasTests
     [Fact]
     public void SubPedidoEnviado_v0_se_lee_con_el_serializador_de_hoy()
     {
-        var e = JsonSerializer.Deserialize<SubPedidoEnviado>(ContratosGrabados.Leer("hormona-SubPedidoEnviado.v0.json"), ComoEnLaEscena30)!;
+        var e = JsonSerializer.Deserialize<SubPedidoEnviado>(Grabaciones.Leer("hormona-SubPedidoEnviado.v0.json"), ComoEnLaEscena30)!;
 
         Assert.Equal((951, 8, 2), (e.PedidoId, e.ClienteId, e.VendedorId));
         Assert.Equal([(1004, 1)], e.Variantes);
@@ -45,7 +45,7 @@ public class ContratoHormonasTests
 
     // ── Funciones de aptitud de DC25: v1 explícito, v0 se sigue entendiendo ──────────────
 
-    private static byte[] Grabado(string archivo) => System.Text.Encoding.UTF8.GetBytes(ContratosGrabados.Leer(archivo));
+    private static byte[] Grabado(string archivo) => System.Text.Encoding.UTF8.GetBytes(Grabaciones.Leer(archivo));
     private static readonly Guid Id1 = Guid.Parse("0b9c3f1e-6a2d-4c8e-9f10-2a7b5d3e4c01");
     private static readonly Guid Id2 = Guid.Parse("0b9c3f1e-6a2d-4c8e-9f10-2a7b5d3e4c02");
     private static readonly Guid Id3 = Guid.Parse("0b9c3f1e-6a2d-4c8e-9f10-2a7b5d3e4c03");
@@ -70,18 +70,18 @@ public class ContratoHormonasTests
     [Fact] // Referencia: si el escritor cambia sin querer, esto se pone rojo. Cambiarlo a propósito = regrabar Y avisar.
     public void El_escritor_produce_exactamente_el_contrato_v1()
     {
-        Assert.Equal(ContratosGrabados.Leer("hormona-PedidoCreado.v1.json"),
+        Assert.Equal(Grabaciones.Leer("hormona-PedidoCreado.v1.json"),
             System.Text.Encoding.UTF8.GetString(ContratoHormonas.Escribir(new PedidoCreado(951, 8, 64000m, 12, "CLP") { EventoId = Id1 })));
-        Assert.Equal(ContratosGrabados.Leer("hormona-PedidoEnviado.v1.json"),
+        Assert.Equal(Grabaciones.Leer("hormona-PedidoEnviado.v1.json"),
             System.Text.Encoding.UTF8.GetString(ContratoHormonas.Escribir(new PedidoEnviado(951, 8, [(22, 2), (33, 1)], [(22, 2), (1004, 1)]) { EventoId = Id2 })));
-        Assert.Equal(ContratosGrabados.Leer("hormona-SubPedidoEnviado.v1.json"),
+        Assert.Equal(Grabaciones.Leer("hormona-SubPedidoEnviado.v1.json"),
             System.Text.Encoding.UTF8.GetString(ContratoHormonas.Escribir(new SubPedidoEnviado(951, 8, 2, [(1004, 1)]) { EventoId = Id3 })));
     }
 
     [Fact] // Lo que v0 arrastraba sin querer ya no viaja
     public void V1_no_lleva_tuplas_ni_propiedades_calculadas()
     {
-        var v1 = string.Concat(new[] { "PedidoCreado", "PedidoEnviado", "SubPedidoEnviado" }.Select(t => ContratosGrabados.Leer($"hormona-{t}.v1.json")));
+        var v1 = string.Concat(new[] { "PedidoCreado", "PedidoEnviado", "SubPedidoEnviado" }.Select(t => Grabaciones.Leer($"hormona-{t}.v1.json")));
 
         Assert.DoesNotContain("Item1", v1);
         Assert.DoesNotContain("TotalConMoneda", v1);

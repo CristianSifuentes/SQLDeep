@@ -1,7 +1,9 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Musa.Contratos/Musa.Contratos.csproj" />
     <Project Path="src/Musa.Demo/Musa.Demo.csproj" />
     <Project Path="src/Musa.Notificaciones/Musa.Notificaciones.csproj" />
+    <Project Path="src/Musa.Plataforma/Musa.Plataforma.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Musa.Demo.IntegracionTests/Musa.Demo.IntegracionTests.csproj" />

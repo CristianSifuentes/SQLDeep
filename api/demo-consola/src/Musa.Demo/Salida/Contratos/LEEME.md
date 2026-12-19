@@ -12,10 +12,7 @@ Regla: cuando un proveedor cambie, se **graba** su respuesta nueva aquí y las p
 
 La v5 de REST Countries exige cuenta y API key (`Authorization: Bearer …`, 1.000 peticiones/mes en el plan gratuito). Su forma no está grabada y el adaptador no la adivina.
 
-## Hormonas grabadas (escena 33)
+## Hormonas grabadas (escenas 33 y 36)
 
-`hormona-*.v0.json` son los cuerpos **exactos** que publicaba `BusRabbitMq` en la escena 30 (`System.Text.Json` con
-`IncludeFields`), generados con ese mismo serializador, no escritos a mano. Los `EventoId` son fijos para poder compararlos.
-Se conservan porque un mensaje así puede seguir en una cola cuando se despliega el lector nuevo: v1 tiene que entenderlos.
-Fíjate en dos defectos del contrato implícito: `Item1`/`Item2` en vez de nombres, y `TotalConMoneda`, una propiedad
-calculada que viajaba solo porque el contrato era el tipo de C#.
+Se mudaron a `src/Musa.Contratos/Grabaciones/` (escena 36): son parte del contrato, y cualquier consumidor, en cualquier
+proceso, tiene que poder probar que las entiende. Aquí quedan solo las respuestas grabadas de entes externos.
