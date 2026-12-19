@@ -40,25 +40,44 @@ public interface IBusDeEventos
 }
 
 /// <summary>
+/// Escena 28 · R19. Cuántas veces se intenta un receptor con la MISMA entrega antes de rendirse, y cuánto se espera entre
+/// intentos (se duplica cada vez). Caso más simple: un intento, que es lo que el bus hacía siempre.
+/// </summary>
+public sealed record PoliticaDeReintentos(int Intentos, TimeSpan Espera)
+{
+    public static readonly PoliticaDeReintentos UnIntento = new(1, TimeSpan.Zero);
+}
+
+/// <summary>Una hormona que un receptor no pudo procesar. Se guarda entera para que una persona la pueda reintentar.</summary>
+public sealed record MensajeMuerto(string Receptor, object Evento, int Intentos, string Motivo, DateTimeOffset Momento);
+
+/// <summary>
 /// Torrente sanguíneo: una cola (Channel) en memoria. Quien publica no espera a los receptores
 /// ni sabe cuántos hay. En producción esto sería RabbitMQ, Azure Service Bus, Kafka…
 /// Escena 20: con una BandejaDeEntrada, cada receptor procesa cada hormona una sola vez aunque llegue repetida (R18).
 /// Sin ella (null), el bus se comporta como antes: es la forma de mostrar el problema.
+/// Escena 28: un receptor que falla se reintenta según la política y, si se rinde, la hormona queda en mensajes muertos
+/// POR RECEPTOR (los demás ya la procesaron). Nada se pierde en silencio; una persona la reintenta cuando lo arregla.
 /// </summary>
 public sealed class BusEnMemoria : IBusDeEventos
 {
     private readonly BandejaDeEntrada? _bandeja;
+    private readonly PoliticaDeReintentos _politica;
 
     private readonly Channel<object> _cola = Channel.CreateUnbounded<object>(new UnboundedChannelOptions { SingleReader = true });
     private readonly List<(string Receptor, Type Tipo, Func<object, CancellationToken, Task> Manejar)> _receptores = [];
+    private readonly List<MensajeMuerto> _muertos = [];
     private readonly Lock _candado = new();
     private int _pendientes;
 
-    public BusEnMemoria(BandejaDeEntrada? bandeja = null)
+    public BusEnMemoria(BandejaDeEntrada? bandeja = null, PoliticaDeReintentos? politica = null)
     {
         _bandeja = bandeja;
+        _politica = politica ?? PoliticaDeReintentos.UnIntento;
         _ = Task.Run(BombearAsync);
     }
+
+    public IReadOnlyList<MensajeMuerto> MensajesMuertos { get { lock (_candado) return [.. _muertos]; } }
 
     public void Suscribir<T>(string receptor, Func<T, CancellationToken, Task> manejador)
     {
@@ -78,6 +97,21 @@ public sealed class BusEnMemoria : IBusDeEventos
             await Task.Delay(20, ct);
     }
 
+    /// <summary>
+    /// La acción de una PERSONA, después de arreglar la causa: vuelve a entregar la hormona solo a ese receptor.
+    /// Pasa por la bandeja de entrada, así que reintentar algo ya procesado no produce un segundo efecto.
+    /// </summary>
+    public async Task<bool> ReintentarAsync(MensajeMuerto muerto, CancellationToken ct = default)
+    {
+        Func<object, CancellationToken, Task>? manejar;
+        lock (_candado)
+        {
+            if (!_muertos.Remove(muerto)) return false;
+            manejar = _receptores.FirstOrDefault(r => r.Receptor == muerto.Receptor && r.Tipo == muerto.Evento.GetType()).Manejar;
+        }
+        return manejar is not null && await EntregarAsync(muerto.Receptor, muerto.Evento, manejar, ct);
+    }
+
     private async Task BombearAsync()
     {
         await foreach (var evento in _cola.Reader.ReadAllAsync())
@@ -86,22 +120,51 @@ public sealed class BusEnMemoria : IBusDeEventos
             lock (_candado) copia = [.. _receptores.Where(r => r.Tipo == evento.GetType())];
 
             foreach (var (receptor, _, manejar) in copia)
-            {
-                var hormona = evento as IHormona;
-                if (_bandeja is not null && hormona is not null && !_bandeja.PrimeraVez(receptor, hormona.EventoId))
-                {
-                    Ui.Nota($"{receptor} ignoró un duplicado de {evento.GetType().Name} ({hormona.EventoId.ToString()[..8]})");
-                    continue;
-                }
-                try { await manejar(evento, CancellationToken.None); }
-                catch (Exception ex)
-                {
-                    if (_bandeja is not null && hormona is not null) _bandeja.Olvidar(receptor, hormona.EventoId); // se podrá reintentar
-                    Ui.Mal($"{receptor} falló con {evento.GetType().Name}: {ex.Message}");
-                }
+                await EntregarAsync(receptor, evento, manejar, CancellationToken.None);
                 // Un receptor que falla no tumba a los demás ni al que publicó.
-            }
             Interlocked.Decrement(ref _pendientes);
         }
+    }
+
+    private async Task<bool> EntregarAsync(string receptor, object evento, Func<object, CancellationToken, Task> manejar, CancellationToken ct)
+    {
+        var hormona = evento as IHormona;
+        if (_bandeja is not null && hormona is not null && !_bandeja.PrimeraVez(receptor, hormona.EventoId))
+        {
+            Ui.Nota($"{receptor} ignoró un duplicado de {evento.GetType().Name} ({hormona.EventoId.ToString()[..8]})");
+            QuitarMuerto(receptor, evento);
+            return true;
+        }
+        for (var intento = 1; ; intento++)
+        {
+            try
+            {
+                await manejar(evento, ct);
+                QuitarMuerto(receptor, evento); // si una entrega posterior lo logró, ya no está muerto
+                return true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                if (intento < _politica.Intentos)
+                {
+                    var espera = _politica.Espera * Math.Pow(2, intento - 1);
+                    Ui.Nota($"{receptor} falló con {evento.GetType().Name} (intento {intento} de {_politica.Intentos}): {ex.Message}. Reintenta en {espera.TotalMilliseconds:0} ms");
+                    await Task.Delay(espera, ct);
+                    continue;
+                }
+                if (_bandeja is not null && hormona is not null) _bandeja.Olvidar(receptor, hormona.EventoId); // se podrá reintentar
+                Ui.Mal($"{receptor} falló con {evento.GetType().Name}: {ex.Message}");
+                lock (_candado) _muertos.Add(new MensajeMuerto(receptor, evento, intento, ex.Message, DateTimeOffset.UtcNow));
+                return false;
+            }
+        }
+    }
+
+    private void QuitarMuerto(string receptor, object evento)
+    {
+        var id = (evento as IHormona)?.EventoId;
+        lock (_candado)
+            _muertos.RemoveAll(m => m.Receptor == receptor
+                                    && (id is { } e ? (m.Evento as IHormona)?.EventoId == e : ReferenceEquals(m.Evento, evento)));
     }
 }

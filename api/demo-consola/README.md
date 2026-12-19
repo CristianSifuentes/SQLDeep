@@ -7,7 +7,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 27 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 28 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
@@ -35,6 +35,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 28 | **Mensajes muertos** | Lo pasajero se reintenta solo con espera creciente; un `PedidoCreado` de un cliente inexistente queda muerto solo para Notificaciones; una persona arregla Facturación y lo reintenta sin segunda factura | `Mensajeria/Bus.cs` (`PoliticaDeReintentos`) |
 | 27 | **Bandeja de salida** | Con el broker caído, «guardar y luego publicar» deja un pedido sin aviso. Ahora la hormona se guarda con el pedido y un relevo la publica en orden; si la confirmación se pierde, se republica y la bandeja de entrada la ignora; tras 3 fallas, mensajes muertos | `Mensajeria/BandejaDeSalida.cs` |
 | 26 | **Umbrales con moneda** | «10 % desde 2,000» eran dólares sin decirlo: 64,000 CLP daban 6,400 CLP de descuento. `Umbral` por moneda; un porcentaje no tiene moneda; sin la moneda, la regla falla con nombre | `Dominio/Umbral.cs` |
 | 25 | **Estado por sub-pedido** | La galería despacha el lunes y Musa el viernes: el pedido sigue en proceso, no acepta cambios, la galería ya se puede liquidar y `PedidoEnviado` sale una sola vez, con la última parte | `Dominio/Pedido.cs` (`EnviarSubPedido`) |
@@ -249,3 +250,14 @@ Cierra DC23 para las hormonas (en pagos ya estaba desde la escena 24) y con eso 
 - **Lo de siempre no se movió.** El constructor de `ServicioPedidos` y los 4 métodos de `IRepositorioPedidos` que enseña la escena 4 son los mismos; una prueba de caracterización lo vigila.
 - **En SQL.** `INSERT Pedidos` + `INSERT BandejaDeSalida` en la misma transacción; el relevo, un `BackgroundService` con `PeriodicTimer` (o CDC).
 - **Falta.** R19 del lado de los receptores: uno que falla siempre no tiene todavía quién lo reintente ni lo vea.
+
+## Escena 28: mensajes muertos
+
+Cierra R19 del lado de los receptores. Hasta aquí, un receptor que fallaba se escribía en consola y la hormona se perdía para él.
+
+- **Lo pasajero.** `PoliticaDeReintentos(3, 20 ms)`: Facturación (EJEMPLO) tarda dos veces y al tercer intento lo logra, con espera creciente (20 ms, 40 ms). No queda nada pendiente.
+- **Lo venenoso.** Un `PedidoCreado` del cliente 999: Notificaciones lo busca con `First()` y no está. Tras 3 intentos queda en mensajes muertos **solo para Notificaciones**; Analítica y Facturación ya lo procesaron y la hormona siguiente pasa.
+- **Una persona decide.** Facturación se cae, el #944 queda muerto; vuelve, se reintenta y se procesa una vez. Reintentarlo de nuevo no hace una segunda factura: ya no está en la cola y la bandeja de entrada lo cuidaría igual.
+- **Lo de siempre no se movió.** La política es un parámetro opcional al final del bus y por defecto es un intento: la escena 20 se ve igual. `Program.cs` usa 3.
+- **Con un broker.** Azure Service Bus tiene una subcola de mensajes muertos por suscripción; RabbitMQ, un dead-letter exchange.
+- **Pendiente.** No reintentar lo que se sabe permanente; y aquí los reintentos detienen la fila mientras esperan (en un broker, no).
