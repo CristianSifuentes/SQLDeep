@@ -244,6 +244,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 ## Evolución
 
 El camino hacia lo que Musa todavía **no es** vive aparte, para que este archivo se lea como un folleto: [`docs/evolucion.md`](docs/evolucion.md).
+El recorrido completo, de lo más abstracto a lo más concreto, está en el [mapa mental](docs/mapa-mental.md).
 
 - **Hacia la plataforma** (Farfetch, Artsper): escenas 16–22, con las 16, 17 y 18 hechas.
 - **Hacia la red social** (Cara, Artfol, DeviantArt, Behance, Artisteo): otra especie; se diseña al lado del comercio (DC11–DC13).
