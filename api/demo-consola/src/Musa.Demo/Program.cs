@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Musa.Demo;
 using Musa.Demo.Aplicacion;
+using Musa.Demo.Curacion;
 using Musa.Demo.Datos;
 using Musa.Demo.Dominio;
 using Musa.Demo.Escenas;
@@ -52,6 +53,9 @@ servicios.AddSingleton<ILectorOrganigrama, OrganigramaEnMemoria>();
 // Escena 14 · variantes (futura tabla Variantes, en memoria). Una línea: lo demás las recibe por constructor.
 servicios.AddSingleton<ILectorVariantes, VariantesEnMemoria>();
 
+// Escena 22 · curación: proyecciones que solo leen. Se suscriben al bus como cualquier receptor.
+servicios.AddSingleton<Tendencias>();
+
 // Escena 19 · creadores. El rol vive en la autoría, no en la persona.
 servicios.AddSingleton<ILectorCreadores, CreadoresEnMemoria>();
 
@@ -91,6 +95,7 @@ var bus = proveedor.GetRequiredService<IBusDeEventos>();
 bus.Suscribir<PedidoCreado>("Notificaciones", proveedor.GetRequiredService<Notificaciones>().AlCrearseUnPedido);
 bus.Suscribir<PedidoEnviado>("Inventario", proveedor.GetRequiredService<Inventario>().AlEnviarseUnPedido);
 bus.Suscribir<PedidoCreado>("Analítica", proveedor.GetRequiredService<AnaliticaVentas>().AlCrearseUnPedido);
+bus.Suscribir<PedidoEnviado>("Curación", proveedor.GetRequiredService<Tendencias>().AlEnviarseUnPedido);
 
 // ── Ejecución ──────────────────────────────────────────────────────────────────────
 using var cancelar = new CancellationTokenSource();

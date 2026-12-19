@@ -6,7 +6,7 @@
 
 ## Propósito
 
-Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 21 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y diez evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores, receptores idempotentes, pedidos en línea).
+Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 22 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y once evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores, receptores idempotentes, pedidos en línea, curación).
 
 **Criterio de éxito:** cada requerimiento nuevo **agrega** piezas y ajusta pocas; las pruebas escritas antes del cambio siguen en verde sin cambiar sus expectativas.
 
@@ -30,6 +30,7 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 | `Datos/` | Contratos de lectura (`ILectorCatalogo`, `ILectorVariantes`, `IRepositorioPedidos`…) y sus implementaciones en memoria o SQL Server | Dominio |
 | `Mensajeria/` | El bus (`Channel`), las hormonas (`PedidoCreado`, `PedidoEnviado`) y los receptores (Inventario, Notificaciones, Lealtad, Analítica) | Dominio, Datos |
 | `Salida/` | **Adaptadores** de los puertos: consola para los avisos, `PaisesRestCountries` (anticorrupción) y `Contratos/` con las respuestas grabadas de entes externos | Dominio, `Ui`, `HttpClient` |
+| `Curacion/` | Primer **contexto** de la plataforma con carpeta propia: proyecciones (`Tendencias`) y colecciones curadas. Solo lee | Dominio, Mensajería (las hormonas que escucha); lo vigila `CuracionTests` |
 | `Escenas/` | Una clase por escena (`IEscena`); se descubren por reflexión | todo |
 | `Program.cs` | **Raíz de composición**: el único lugar que conoce clases concretas | todo |
 | `tests/Musa.Demo.Tests/` | Funciones de aptitud | el demo |
@@ -37,7 +38,7 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 ```mermaid
 flowchart LR
     U[Persona en consola] --> P[Program.cs<br/>raíz de composición]
-    P --> E[Escenas 1–21]
+    P --> E[Escenas 1–22]
     E --> S[ServicioPedidos]
     S --> D[Pedido · la célula]
     S --> L[(ILectorCatalogo<br/>ILectorVariantes<br/>memoria o SQL solo lectura)]
@@ -46,6 +47,7 @@ flowchart LR
     B --> N[Notificaciones]
     B --> Y[Lealtad]
     B --> A[Analítica]
+    B --> C[Curación]
 ```
 
 ## Conceptos clave (glosario)
@@ -70,6 +72,8 @@ flowchart LR
 | **Sub-pedido** | La parte de un pedido que corresponde a un vendedor. El cliente paga un pedido; cada vendedor ve y envía su sub-pedido | un pedido aparte por vendedor |
 | **Comisión** | Lo que Musa cobra por cada venta de otro vendedor; lo demás se **liquida** al vendedor | descuento |
 | **Bandeja de entrada** | Lo que cada receptor recuerda de los eventos que ya procesó (por `EventoId`), para no repetir su efecto | deduplicar por contenido |
+| **Proyección** | Una vista calculada escuchando hechos (más vendidos, tendencias). No es la fuente de verdad: se puede tirar y reconstruir | una columna `EsBestseller` |
+| **Colección curada** | Selección editorial con autor y fechas; guarda solo IDs. Si es **patrocinada**, se etiqueta | una categoría |
 | **Caso más simple** | Regla de evolución: generalizar para que lo de hoy sea el caso trivial del modelo nuevo | caso especial con `if` |
 | **Creador** | Quien hizo algo: artista, autor, marca o editorial (G2). Sin tipo fijo | `Cuenta` (Gombrich nunca tendrá una); `Vendedor` (quien vende) |
 | **Autoría** | La relación producto–creador–rol. El rol vive aquí, no en la persona: Frida Kahlo es autora **y** artista de su diario | una columna `CreadorId` en Productos |
@@ -111,6 +115,7 @@ flowchart LR
 | DC20 | Ejemplar + reserva **atómica** (compare-and-set; en SQL, `UPDATE` condicional con `@@ROWCOUNT = 1`). El pedido garantiza lo suyo (no repetir, moneda, estado); la reserva garantiza que nadie más lo tenga; si el pedido lo rechaza, la reserva se libera | "Stock 1" con un contador; leer y luego escribir; bloquear la tabla entera | la reserva pasa a la base (tabla `Ejemplares`) |
 | DC26 | `Creador` + `Autoria(producto, creador, rol)`; las autorías se cargan como **datos revisados**, nunca extraídas de los nombres; lo que no se sabe queda sin registrar | `CreadorId` en Productos (un solo creador y un solo rol); partir los nombres por el guion (convierte «Obra Completa» en autor) | se confirma G2 o se decide G8 |
 | DC27 | Sucursal y empleado pasan a opcionales con la regla **los dos o ninguno** (mostrador / en línea); los reportes usan LEFT JOIN y una fila "en línea" | Moverlos ya al sub-pedido de Musa (sin necesidad hoy); dejarlos NOT NULL con un "empleado web" ficticio (datos falsos) | un mismo pedido mezcla mostrador y en línea |
+| DC28 | La curación es un **módulo que solo lee**: proyecciones desde hormonas y colecciones con IDs y fechas; lo patrocinado se etiqueta | Columnas `EsBestseller`/`EsRecomendado`/`Orden` en Productos; calcular "más vendidos" con consultas en vivo sobre Pedidos | la curación necesita datos que no viajan en ninguna hormona |
 | DC21 *(en parte)* | Cada hormona viaja en un **sobre**. Hecho: `EventoId`, que nace solo con el evento (escena 20). Falta: `Tipo`, `Version`, `OcurrioEn`, `CorrelacionId` (al estilo CloudEvents) | Usar el nombre del tipo .NET como contrato; confiar en el id que ponga el broker | — |
 | DC22 | **Receptores idempotentes** con bandeja de entrada (los `EventoId` ya procesados, por receptor), aplicada por el bus antes de cada receptor; si el receptor falla, el id se olvida para reintentar (escena 20) | Suponer que no hay duplicados; confiar en un "exactamente una vez" del broker | — |
 | DC23 *(propuesta)* | **Bandeja de salida transaccional** (outbox) antes del primer broker: el evento se guarda con el pedido y se publica después (cierra R4) | Guardar y luego publicar (doble escritura) | — |
@@ -155,13 +160,14 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 |---|---|---|---|
 | Lo que ya funcionaba sigue funcionando | `ComportamientoActualTests` (escenas 1, 2, 4, 8, 11, 13) | 100 % en verde, sin cambiar expectativas | ✓ automatizada |
 | Variantes sanas | `VarianteTests`: id y SKU únicos, ninguna huérfana, el id viejo vive, evento viejo entendido | 100 % | ✓ automatizada |
-| Las 21 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
+| Las 22 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
 | Núcleo limpio | `NucleoLimpioTests`: firmas **e IL** de `Dominio/` sin `Datos`, `Mensajeria`, `Escenas`, `Aplicacion`, `Salida`, `Ui`, `Console`, SQL, DI ni `System.Net.Http` | 0 referencias, deuda conocida vacía | ✓ automatizada |
 | El contrato de cada proveedor no cambió | `EnteExternoTests`: respuestas **grabadas** en `Salida/Contratos/` pasadas por el adaptador real | 100 % | ✓ automatizada |
 | La caída de un proveedor no rompe Musa | caído, lento, 503, JSON roto y forma desconocida son `Resultado`; con respaldo, la respuesta llega igual | 0 excepciones | ✓ automatizada |
 | Nunca un doble cobro | la clave de idempotencia se genera una vez por pedido y se reutiliza en cada intento | 0 | ✗ llega con la pasarela de pagos |
 | Una obra única nunca está en dos pedidos activos | `EjemplarTests`: 2, 50 y 200 compradores concurrentes → 1 ganador; edición de 5 con 50 → 5 ganadores distintos; vencimiento, confirmación y compensación | 0 dobles ventas | ✓ automatizada |
 | Nunca se suman monedas distintas | `DineroTests`: la suma mixta lanza; el pedido rechaza otra moneda; Analítica separa totales; Lealtad no da puntos sin tipo de cambio | 0 | ✓ automatizada |
+| La curación solo lee y es desechable | `CuracionTests`: `Curacion/` no depende de servicios, repositorios, bus ni consola (IL); reconstruida desde los pedidos da lo mismo que en vivo; un envío duplicado no infla el ranking | 0 dependencias de escritura | ✓ automatizada |
 | Ningún pedido desaparece de un reporte | `PedidoEnLineaTests`: la suma del reporte por sucursal es la suma de los pedidos, con pedidos en línea | 0 de diferencia | ✓ automatizada |
 | Ni un centavo se pierde entre vendedores | `VendedorTests`: la suma de los sub-pedidos es el subtotal; comisión + liquidación = subtotal, también con redondeo | 0 de diferencia | ✓ automatizada |
 | Un vendedor solo ve lo suyo | `VendedorTests`: `SubPedidoDe` devuelve solo las líneas del vendedor | 0 líneas ajenas | ◐ en el dominio; falta en la API y en los datos |
@@ -181,7 +187,8 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | Un canal de aviso nuevo (SMS) | subclase de `Notificador` + su puerto en `Dominio/` + su adaptador en `Salida/` + 1 línea | no |
 | Enviar avisos de verdad (SMTP) | adaptador nuevo en `Salida/` + 1 línea | no: el dominio no se entera |
 | Integrar una API externa | clasificarla por criticidad → puerto en `Dominio/` → adaptador anticorrupción en `Salida/` → `AddHttpClient(...).AddStandardResilienceHandler()` en `Program.cs` → prueba de contrato | no |
-| Reaccionar a una venta (puntos, reporte, recomendación) | receptor nuevo + `bus.Suscribir` | no |
+| Reaccionar a una venta (puntos, reporte, recomendación) | receptor nuevo + `bus.Suscribir`; si es una vista para recomendar, en `Curacion/` | no |
+| Una colección o exposición nueva | filas de `Coleccion` (IDs y fechas) | no |
 | Un país con subdivisiones | filas en `GeografiaEnMemoria` | no |
 | Un formato o edición de un producto | filas en `VariantesEnMemoria` | no |
 | Devoluciones en N días | mensaje nuevo en `Pedido` + hormona nueva | sí: un estado nuevo en `EstadoPedido` |

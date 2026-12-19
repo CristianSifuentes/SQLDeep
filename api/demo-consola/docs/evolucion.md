@@ -18,7 +18,7 @@ La numeración se movió: las escenas 20 y 21 se usaron para cerrar R18 (idempot
 | 21 ✓ | Pedidos **en línea** sin sucursal ni empleado, y reportes que no los pierden | todos los pedidos son de mostrador | R16 |
 | 18 ✓ | **Ejemplar** y reserva (hecha; falta pasar la reserva a la base) | variante fungible = contador | R3 |
 | 19 ✓ | **Creador** (artista, marca, editorial): hecha con G1 y G2 provisionales; falta que una Cuenta «reclame» su Creador | autor dentro del nombre | — |
-| 22 | Curación (colecciones, exposiciones, tendencias) como **proyección de eventos** | `AnaliticaVentas` | — |
+| 22 ✓ | Curación (colecciones, exposiciones, tendencias) como **proyección de eventos**, en su propio módulo `Curacion/` | `AnaliticaVentas` | — |
 | 23 | **Negociación** como célula nueva | cero rondas = precio de lista | — |
 | 24 | Liquidaciones con bandeja de salida y aprobación humana | no existe | R4 |
 
