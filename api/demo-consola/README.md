@@ -1,6 +1,7 @@
 # Musa · demo en consola de código mantenible y evolutivo
 
 > Arquitectura, decisiones, riesgos y dónde va cada cambio: [`ARCHITECTURE.md`](ARCHITECTURE.md). Hacia dónde puede crecer (plataforma, red social, distribuido): [`docs/evolucion.md`](docs/evolucion.md).
+> **Lo que falta:** [`docs/pendientes.md`](docs/pendientes.md), de lo que decide el negocio a lo que solo puede correr el dueño de las cuentas.
 > **Para aprender rápido sin perder contexto:** el [mapa mental](docs/mapa-mental.md) baja las 41 escenas (la 40 y la 41 en ramas propias) en seis niveles, de la forma de pensar (células, hormonas, el caso más simple) hasta los proyectos, las tablas y las pruebas. Versión visual e interactiva: [Mapa mental de Musa](https://claude.ai/artifact/PyBm1djdGxRgKkn7Q6T7N8) (privada; se comparte desde su menú).
 
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
