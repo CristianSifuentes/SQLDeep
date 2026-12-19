@@ -1,6 +1,8 @@
 # Mapa mental: de lo más abstracto a lo más concreto
 
-Una sola pregunta atraviesa las 40 escenas del demo: **¿puede este código crecer sin reescribirse y sin desatar el caos?**
+Una sola pregunta atraviesa las 41 escenas del demo: **¿puede este código crecer sin reescribirse y sin desatar el caos?**
+
+> Las escenas 40 (Azure Service Bus) y 41 (Amazon SQS) son caminos independientes desde la escena 39, en ramas separadas: el mapa las muestra juntas porque responden la misma pregunta con dos nubes distintas.
 El mapa la baja en seis niveles. Cada nivel se apoya en el anterior: primero una forma de pensar, después los principios,
 después el ritual para cambiar, y recién entonces los cambios concretos de negocio, de comunicación y de código.
 
@@ -70,6 +72,8 @@ mindmap
       Solo el contrato
       Puertos
       Broker gestionado
+        Azure Service Bus
+        Amazon SQS
     N6 Lo concreto
       Proyectos
       Las 9 tablas
@@ -136,15 +140,16 @@ El orden importa: primero lo que hace tolerable a un broker, después el broker.
 | No perder lo que falla | 28 · 34 | Reintentos y mensajes muertos; lo permanente va directo |
 | No detener a los demás | 37 | Una fila por receptor |
 | Que lo que viaja sea un documento | 33 | Contrato v1 explícito, versiones viejas grabadas, AsyncAPI |
-| Un broker de verdad | 30 · 40 | RabbitMQ y Azure Service Bus detrás de la misma interfaz, el mismo contrato de pruebas |
+| Un broker de verdad | 30 · 40 · 41 | RabbitMQ, Azure Service Bus y Amazon SQS detrás de la misma interfaz, el mismo contrato de pruebas |
+| Elegir nube sin reescribir | 40 · 41 | Service Bus trae tópicos, conteo de entregas y muertos de serie; SQS es una cola y el abanico lo da SNS (sin SNS, por nombre de cola) |
 | Separar procesos y despliegues | 32 · 36 · 38 | La célula se muda; comparte solo el contrato; los puertos viven con quien los usa |
 
 ## N6 · Lo concreto
 
-- **Proyectos.** `Musa.Contratos` (lo que se comparte) → `Musa.Plataforma` (transporte sin dominio) → `Musa.Plataforma.ServiceBus` · `Musa.Demo` (el monolito modular y sus 40 escenas) · `Musa.Notificaciones` (un proceso aparte).
+- **Proyectos.** `Musa.Contratos` (lo que se comparte) → `Musa.Plataforma` (transporte sin dominio) → `Musa.Plataforma.ServiceBus` y `Musa.Plataforma.Sqs` (un adaptador por nube, cada uno en su proyecto) · `Musa.Demo` (el monolito modular y sus escenas) · `Musa.Notificaciones` (un proceso aparte).
 - **Las 9 tablas de Musa.** Paises, Sucursales, Empleados, TiposCliente, Clientes, Categorias, Productos, Pedidos, DetallePedidos: se leen, nunca se escriben. Las tablas nuevas (Variantes, Ejemplares, SubPedidos, Umbrales, BandejaDeEntrada…) están propuestas como pasos de expandir y contraer.
 - **Pruebas.** `tests/Musa.Demo.Tests` (unitarias y de arquitectura, sin Docker) y `tests/Musa.Demo.IntegracionTests` (RabbitMQ, SQL Server y el emulador de Service Bus en contenedores; procesos aparte de verdad).
-- **Comandos.** `dotnet run --project src/Musa.Demo -- --todas` · `dotnet test MusaDemo.slnx` · `MUSA_BUS`, `MUSA_SERVICEBUS`, `MUSA_BANDEJA`, `MUSA_RECEPTORES_REMOTOS` para cambiar el transporte sin tocar el código.
+- **Comandos.** `dotnet run --project src/Musa.Demo -- --todas` · `dotnet test MusaDemo.slnx` · `MUSA_BUS`, `MUSA_SERVICEBUS`, `MUSA_SQS` (y `MUSA_SNS`), `MUSA_BANDEJA`, `MUSA_RECEPTORES_REMOTOS` para cambiar el transporte sin tocar el código.
 
 ## Un camino de estudio de 6 pasos
 
@@ -153,4 +158,4 @@ El orden importa: primero lo que hace tolerable a un broker, después el broker.
 3. Abre un commit `test:` y el `feat:` que lo sigue (por ejemplo, el de la escena 25): mira qué no se tocó.
 4. Elige una rama de N4 y sigue sus escenas en orden; anota qué pregunta al cliente (G) dejó abierta cada una.
 5. Recorre N5 en el orden de la tabla: cada paso responde un «¿y si…?» del anterior.
-6. Termina en N6: cambia `MUSA_BUS` o `MUSA_SERVICEBUS` y confirma que el mismo demo corre sobre otro transporte.
+6. Termina en N6: cambia `MUSA_BUS`, `MUSA_SERVICEBUS` o `MUSA_SQS` y confirma que el mismo demo corre sobre otro transporte.
