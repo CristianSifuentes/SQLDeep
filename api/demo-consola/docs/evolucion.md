@@ -82,7 +82,7 @@ Hoy todo vive en un proceso y el bus es un `Channel` en memoria. Fuera del proce
 2. ✓ **Bandeja de salida** (DC23): órdenes de pago (escena 24) y hormonas del bus (escena 27). El pedido y su hormona se guardan juntos; el relevo publica en orden, reintenta y manda a mensajes muertos.
 3. ✓ **Reintentos y cola de mensajes muertos** (R19): pagos (24), publicación (27) y receptores (28). Lo pasajero se reintenta solo; lo venenoso queda por receptor hasta que una persona lo reintente.
 4. ✓ **Recién entonces un broker** (escena 30): `BusRabbitMq` detrás de `IBusDeEventos`, con el mismo contrato que el bus en memoria; `MUSA_BUS` corre todo el demo sobre RabbitMQ. Notificaciones ya vive en su propio proceso (escena 32) y el relevo de la bandeja de salida corre solo. Falta la bandeja de entrada compartida para varias instancias y, en la nube, un broker gestionado (DC24). Probado con **Testcontainers** (el repositorio ya usa Docker para SQL Server); en la nube, **LocalStack** o **Azurite** permiten ensayar sin costo.
-5. **Contratos de eventos** en AsyncAPI, con eventos grabados de la versión anterior (DC25).
+5. ✓ **Contratos de eventos** (DC25, escena 33): `ContratoHormonas` escribe v1 explícito y lee v0 y v1; `docs/asyncapi.yaml`; grabaciones v0 (reales) y v1 (referencia) con pruebas, también contra RabbitMQ real.
 
 **Streams públicos** (Wikimedia EventStreams, firehoses, cripto): son entes externos que **empujan** en vez de responder. Se tratan como en la escena 15: un adaptador los convierte en un `IObservable`, una capa anticorrupción los traduce y **nunca** entran al dominio ni al bus de Musa como vienen. Sirven para practicar volumen, ventanas y contrapresión, nunca con datos de clientes.
 
