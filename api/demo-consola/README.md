@@ -3,11 +3,11 @@
 > Arquitectura, decisiones, riesgos y dónde va cada cambio: [`ARCHITECTURE.md`](ARCHITECTURE.md). Hacia dónde puede crecer (plataforma, red social, distribuido): [`docs/evolucion.md`](docs/evolucion.md).
 
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
-Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero la 17 convierte a Musa en el vendedor #1 de una futura plataforma la 18 garantiza que una obra única nunca se venda dos veces la 19 registra quién creó cada cosa sin inventarlo y la 20 hace que un evento repetido no produzca dos efectos.
+Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero la 17 convierte a Musa en el vendedor #1 de una futura plataforma la 18 garantiza que una obra única nunca se venda dos veces la 19 registra quién creó cada cosa sin inventarlo la 20 hace que un evento repetido no produzca dos efectos y la 21 abre los pedidos en línea sin que desaparezcan de los reportes.
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 20 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 21 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
@@ -35,6 +35,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 21 | **Pedidos en línea** | Sucursal y empleado van juntos o no va ninguno; un INNER JOIN haría desaparecer los pedidos en línea de los reportes sin ningún error (R16) | `Aplicacion/ReporteVentasPorSucursal.cs` |
 | 20 | **Receptores idempotentes** | Con «al menos una vez», el mismo hecho llega dos veces. Sin bandeja de entrada el stock baja 4 en vez de 2; con ella, un solo efecto (R18) | `Mensajeria/BandejaDeEntrada.cs` |
 | 19 | **Creador** | El autor vive dentro del nombre («Modos de Ver - John Berger»); en «Botero - Obra Completa» Botero es el tema, no el autor. Autorías como datos revisados, con el rol en la relación | `Dominio/Creador.cs` |
 | 18 | **Ejemplar y reserva** | Un contador dice cuántas quedan; un ejemplar dice cuál. 200 compradores a la vez por una obra única: la reserva ingenua la vende varias veces, la atómica una sola | `Aplicacion/ServicioEjemplares.cs` |
@@ -161,3 +162,14 @@ Cierra R18, el riesgo alto antes de cualquier broker.
 - **Bandeja de entrada (DC22).** Por receptor, recuerda qué ids ya procesó; es atómica (100 entregas simultáneas procesan una). Si el receptor falla, el id se olvida para poder reintentar.
 - **Dónde vive.** El bus la consulta antes de cada receptor, así que los cuatro receptores y las escenas 1–19 no cambiaron. Con un broker, cada consumidor guardaría su bandeja en la misma transacción que su efecto: en SQL, una tabla `(Receptor, EventoId)` con clave primaria.
 - **La prueba fija también el problema.** `IdempotenciaTests` corre el mismo escenario sin bandeja (stock −4) y con bandeja (stock −2).
+
+## Escena 21: pedidos en línea
+
+Cierra R16, que bloqueaba vender con una galería real.
+
+- **El supuesto.** `Pedidos.SucursalID` y `EmpleadoID` son NOT NULL: toda venta ocurría en un local y la registraba un empleado. Un pedido en línea a una galería no tiene ninguno de los dos.
+- **La regla.** Los dos o ninguno: mostrador (los de siempre) o en línea (`Pedido.EnLinea`). En el caso de uso, una solicitud a medias es un `Resultado.Falla`; en el constructor, un error de programación que lanza, como el `CHECK` que lo prohibiría en la base.
+- **Sin tocar a nadie.** `SucursalId` y `EmpleadoId` pasan a `int?`, y un `int` entra donde se espera `int?`: las escenas 1–20 y sus pruebas no cambiaron.
+- **El riesgo de verdad estaba en los reportes.** Un `INNER JOIN` con `Sucursales` hace desaparecer los pedidos en línea sin dar ningún error. `ReporteVentasPorSucursal` usa la versión `LEFT JOIN` con una fila "En línea", y una prueba exige que la suma del reporte sea la suma de los pedidos.
+- **En la base**, un solo despliegue: `ALTER COLUMN … NULL`, el `CHECK` de los dos o ninguno y, antes de desplegar, revisar cada `INNER JOIN` con `Sucursales` o `Empleados` en reportes y vistas.
+- **Pendiente.** El envío de un pedido en línea sale desde el país del vendedor, no de una sucursal.

@@ -6,7 +6,7 @@
 
 ## Propósito
 
-Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 20 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y nueve evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores, receptores idempotentes).
+Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 21 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y diez evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores, receptores idempotentes, pedidos en línea).
 
 **Criterio de éxito:** cada requerimiento nuevo **agrega** piezas y ajusta pocas; las pruebas escritas antes del cambio siguen en verde sin cambiar sus expectativas.
 
@@ -37,7 +37,7 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 ```mermaid
 flowchart LR
     U[Persona en consola] --> P[Program.cs<br/>raíz de composición]
-    P --> E[Escenas 1–20]
+    P --> E[Escenas 1–21]
     E --> S[ServicioPedidos]
     S --> D[Pedido · la célula]
     S --> L[(ILectorCatalogo<br/>ILectorVariantes<br/>memoria o SQL solo lectura)]
@@ -110,6 +110,7 @@ flowchart LR
 | DC19 | Musa es el **vendedor #1**: `VendedorId` opcional y al final en `Variante` y `DetallePedido` (foto), por defecto Musa. El sub-pedido es una vista del pedido agrupada por vendedor | Un pedido separado por vendedor (el cliente paga N veces); `if (vendedor == Musa)`; una plataforma nueva aparte | llegan estados de envío por vendedor (R17) |
 | DC20 | Ejemplar + reserva **atómica** (compare-and-set; en SQL, `UPDATE` condicional con `@@ROWCOUNT = 1`). El pedido garantiza lo suyo (no repetir, moneda, estado); la reserva garantiza que nadie más lo tenga; si el pedido lo rechaza, la reserva se libera | "Stock 1" con un contador; leer y luego escribir; bloquear la tabla entera | la reserva pasa a la base (tabla `Ejemplares`) |
 | DC26 | `Creador` + `Autoria(producto, creador, rol)`; las autorías se cargan como **datos revisados**, nunca extraídas de los nombres; lo que no se sabe queda sin registrar | `CreadorId` en Productos (un solo creador y un solo rol); partir los nombres por el guion (convierte «Obra Completa» en autor) | se confirma G2 o se decide G8 |
+| DC27 | Sucursal y empleado pasan a opcionales con la regla **los dos o ninguno** (mostrador / en línea); los reportes usan LEFT JOIN y una fila "en línea" | Moverlos ya al sub-pedido de Musa (sin necesidad hoy); dejarlos NOT NULL con un "empleado web" ficticio (datos falsos) | un mismo pedido mezcla mostrador y en línea |
 | DC21 *(en parte)* | Cada hormona viaja en un **sobre**. Hecho: `EventoId`, que nace solo con el evento (escena 20). Falta: `Tipo`, `Version`, `OcurrioEn`, `CorrelacionId` (al estilo CloudEvents) | Usar el nombre del tipo .NET como contrato; confiar en el id que ponga el broker | — |
 | DC22 | **Receptores idempotentes** con bandeja de entrada (los `EventoId` ya procesados, por receptor), aplicada por el bus antes de cada receptor; si el receptor falla, el id se olvida para reintentar (escena 20) | Suponer que no hay duplicados; confiar en un "exactamente una vez" del broker | — |
 | DC23 *(propuesta)* | **Bandeja de salida transaccional** (outbox) antes del primer broker: el evento se guarda con el pedido y se publica después (cierra R4) | Guardar y luego publicar (doble escritura) | — |
@@ -136,7 +137,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | R15 | Los umbrales y montos fijos están en moneda base implícita: Corporativo «desde 2,000», envío 15 / 25 / 40, Lealtad «1 punto cada 100» | Alta al cobrar en otra moneda | Baja hoy | **Mitigar** cuando llegue el cobro en otra moneda: umbrales como `Dinero` o por moneda; hoy solo se crean pedidos en la base |
 | R8 | `BusEnMemoria` no se detiene y `EsperarInactivoAsync` consulta cada 20 ms | Baja | — | Aceptado en el demo |
 | R9 | Datos contradictorios: el óleo "original" tiene stock 399 | — | — | **Pregunta abierta** para el cliente, no un `if` |
-| R16 | `Pedidos.SucursalID` y `EmpleadoID` son NOT NULL: suponen que vende Musa y que un empleado registra | Alta con ventas de terceros | Baja hoy | **Resolver** al abrir la primera galería: pasan al sub-pedido de Musa y dejan de ser obligatorios (contraer) |
+| R16 | ~~`Pedidos.SucursalID` y `EmpleadoID` NOT NULL~~ | — | — | **Resuelto** (escena 21, DC27): pedidos en línea sin sucursal ni empleado; el riesgo real eran los INNER JOIN de los reportes. Pendiente: el envío en línea sale del país del vendedor |
 | R17 | El estado es del pedido entero; en una plataforma cada vendedor envía por separado | Media | Baja hoy | **Después**: estado por sub-pedido y la hormona `SubPedidoEnviado` |
 | R12 | Un proveedor cambia su esquema sin avisar | Media | **Ocurrió** el 2026-12-19: REST Countries retiró la v3.1 | **Mitigado** (escena 15): lector tolerante + contrato grabado + `Resultado.Falla` con el código del proveedor |
 | R13 | Límite de uso del proveedor (`429`) o caída prolongada | Media | Media | **Mitigar**: caché con vencimiento, circuit breaker y degradación decidida por el negocio según la criticidad |
@@ -154,13 +155,14 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 |---|---|---|---|
 | Lo que ya funcionaba sigue funcionando | `ComportamientoActualTests` (escenas 1, 2, 4, 8, 11, 13) | 100 % en verde, sin cambiar expectativas | ✓ automatizada |
 | Variantes sanas | `VarianteTests`: id y SKU únicos, ninguna huérfana, el id viejo vive, evento viejo entendido | 100 % | ✓ automatizada |
-| Las 20 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
+| Las 21 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
 | Núcleo limpio | `NucleoLimpioTests`: firmas **e IL** de `Dominio/` sin `Datos`, `Mensajeria`, `Escenas`, `Aplicacion`, `Salida`, `Ui`, `Console`, SQL, DI ni `System.Net.Http` | 0 referencias, deuda conocida vacía | ✓ automatizada |
 | El contrato de cada proveedor no cambió | `EnteExternoTests`: respuestas **grabadas** en `Salida/Contratos/` pasadas por el adaptador real | 100 % | ✓ automatizada |
 | La caída de un proveedor no rompe Musa | caído, lento, 503, JSON roto y forma desconocida son `Resultado`; con respaldo, la respuesta llega igual | 0 excepciones | ✓ automatizada |
 | Nunca un doble cobro | la clave de idempotencia se genera una vez por pedido y se reutiliza en cada intento | 0 | ✗ llega con la pasarela de pagos |
 | Una obra única nunca está en dos pedidos activos | `EjemplarTests`: 2, 50 y 200 compradores concurrentes → 1 ganador; edición de 5 con 50 → 5 ganadores distintos; vencimiento, confirmación y compensación | 0 dobles ventas | ✓ automatizada |
 | Nunca se suman monedas distintas | `DineroTests`: la suma mixta lanza; el pedido rechaza otra moneda; Analítica separa totales; Lealtad no da puntos sin tipo de cambio | 0 | ✓ automatizada |
+| Ningún pedido desaparece de un reporte | `PedidoEnLineaTests`: la suma del reporte por sucursal es la suma de los pedidos, con pedidos en línea | 0 de diferencia | ✓ automatizada |
 | Ni un centavo se pierde entre vendedores | `VendedorTests`: la suma de los sub-pedidos es el subtotal; comisión + liquidación = subtotal, también con redondeo | 0 de diferencia | ✓ automatizada |
 | Un vendedor solo ve lo suyo | `VendedorTests`: `SubPedidoDe` devuelve solo las líneas del vendedor | 0 líneas ajenas | ◐ en el dominio; falta en la API y en los datos |
 | Recibir dos veces el mismo evento no cambia nada | `IdempotenciaTests`: sin bandeja el stock baja 4 (el problema, fijado); con bandeja baja 2; 100 entregas simultáneas procesan una | 0 efectos duplicados | ✓ automatizada |
