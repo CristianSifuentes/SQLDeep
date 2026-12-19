@@ -27,7 +27,7 @@ public sealed class BusRabbitMq : IBusDeEventos, IAsyncDisposable
     private readonly IConnection _conexion;
     private readonly IChannel _publicador;
     private readonly SemaphoreSlim _turnoPublicar = new(1, 1); // un canal no se comparte entre publicaciones simultáneas
-    private readonly BandejaDeEntrada? _bandeja;
+    private readonly IBandejaDeEntrada? _bandeja;
     private readonly PoliticaDeReintentos _politica;
     private readonly string _prefijo;
     private readonly ConcurrentDictionary<Type, int> _receptoresPorTipo = new();
@@ -37,12 +37,12 @@ public sealed class BusRabbitMq : IBusDeEventos, IAsyncDisposable
     private string Hormonas => $"{_prefijo}.hormonas";
     public string ColaDeMuertos => $"{_prefijo}.muertos";
 
-    private BusRabbitMq(IConnection conexion, IChannel publicador, BandejaDeEntrada? bandeja, PoliticaDeReintentos politica, string prefijo)
+    private BusRabbitMq(IConnection conexion, IChannel publicador, IBandejaDeEntrada? bandeja, PoliticaDeReintentos politica, string prefijo)
     {
         (_conexion, _publicador, _bandeja, _politica, _prefijo) = (conexion, publicador, bandeja, politica, prefijo);
     }
 
-    public static async Task<BusRabbitMq> ConectarAsync(Uri amqp, BandejaDeEntrada? bandeja = null, PoliticaDeReintentos? politica = null,
+    public static async Task<BusRabbitMq> ConectarAsync(Uri amqp, IBandejaDeEntrada? bandeja = null, PoliticaDeReintentos? politica = null,
                                                         string prefijo = "musa", CancellationToken ct = default)
     {
         var conexion = await new ConnectionFactory { Uri = amqp, ClientProvidedName = "musa-demo" }.CreateConnectionAsync(ct);
@@ -95,7 +95,7 @@ public sealed class BusRabbitMq : IBusDeEventos, IAsyncDisposable
                 return;
             }
             var hormona = evento as IHormona;
-            if (_bandeja is not null && hormona is not null && !_bandeja.PrimeraVez(receptor, hormona.EventoId))
+            if (_bandeja is not null && hormona is not null && !await _bandeja.PrimeraVezAsync(receptor, hormona.EventoId))
             {
                 Ui.Nota($"{receptor} ignoró un duplicado de {tipo} ({hormona.EventoId.ToString()[..8]})");
                 await canal.BasicAckAsync(entrega.DeliveryTag, multiple: false);
@@ -110,7 +110,7 @@ public sealed class BusRabbitMq : IBusDeEventos, IAsyncDisposable
             }
             catch (Exception ex)
             {
-                if (_bandeja is not null && hormona is not null) _bandeja.Olvidar(receptor, hormona.EventoId);
+                if (_bandeja is not null && hormona is not null) await _bandeja.OlvidarAsync(receptor, hormona.EventoId);
                 var intento = Intento(entrega.BasicProperties);
                 if (!_politica.Reintenta(ex, intento))
                 {

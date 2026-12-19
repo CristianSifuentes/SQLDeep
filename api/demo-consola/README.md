@@ -7,7 +7,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 34 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 35 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud + el contrato del bus (la parte de RabbitMQ necesita Docker; sin él se salta)
 ```
@@ -49,6 +49,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 35 | **Bandeja de entrada compartida** | Con una bandeja por instancia, el duplicado da 2 efectos; con una tabla compartida (PK `(Receptor, EventoId)`), 1. Probado con SQL Server de prueba y dos procesos de Notificaciones | `Datos/BandejaDeEntradaSql.cs` |
 | 34 | **Fallas permanentes** | Un cliente que no existe no aparece al tercer intento: Notificaciones lanza `FallaPermanente` y, con criterio, va directo a muertos; un timeout se sigue reintentando | `Mensajeria/FallaPermanente.cs` |
 | 33 | **El contrato de las hormonas** | v0 (grabado de la escena 30) viajaba con `Item1`/`Item2` y una propiedad calculada; v1 se escribe a mano, se documenta en AsyncAPI y el lector entiende las dos versiones, también en una cola de RabbitMQ real | `Salida/ContratoHormonas.cs`, `docs/asyncapi.yaml` |
 | 32 | **Un receptor en otro proceso** | Notificaciones vive en `src/Musa.Notificaciones` (Generic Host); misma cola, mismo código; probado lanzando el proceso de verdad contra RabbitMQ; el relevo de la bandeja de salida corre solo | `src/Musa.Notificaciones/ReceptorRemoto.cs` |
@@ -345,3 +346,14 @@ Cierra el pendiente de la escena 28: reintentar sirve para lo pasajero, no para 
 - **La política decide.** `PoliticaDeReintentos` recibe, opcional y al final, `EsPermanente`. Con `FallaDeclaradaPermanente` (lo que usan `Program.cs` y `Musa.Notificaciones`), una falla permanente va directo a mensajes muertos en el primer intento; un timeout se sigue reintentando. Sin criterio, todo se reintenta como en la escena 28.
 - **En los dos transportes.** `BusEnMemoria` y `BusRabbitMq` preguntan lo mismo (`Reintenta(ex, intento)`), y el contrato del bus suma una prueba que pasa contra los dos.
 - **Lo visible en escenas anteriores.** La escena 28 ahora muestra «el cliente 999 no existe» en vez del mensaje del runtime, con los mismos 3 intentos (su política no tiene criterio).
+
+## Escena 35: la bandeja de entrada compartida
+
+Cierra lo que dejó escrito la escena 32: para correr varias instancias de un receptor, la memoria de «qué ya procesé» no puede vivir en cada una.
+
+- **El problema, fijado.** Dos instancias con su propia bandeja procesan el mismo duplicado dos veces; con la misma bandeja, una.
+- **La tabla.** `BandejaDeEntradaSql` implementa `IBandejaDeEntrada` con `PRIMARY KEY (Receptor, EventoId)`. `PrimeraVez` es un `INSERT`: si choca con la clave (2627), es un duplicado. Los dos buses reciben la interfaz; la de memoria sigue siendo el caso más simple.
+- **Probado de verdad.** Un SQL Server **de prueba** en su propio contenedor (Testcontainers), con una base nueva por prueba, nunca la de Musa. 50 instancias a la vez → 1 gana. Dos procesos `Musa.Notificaciones` compiten por la cola y comparten la tabla → copias del mismo evento repartidas entre los dos, un solo aviso.
+- **En vivo.** `MUSA_BANDEJA` (cadena de conexión) en `Musa.Notificaciones`, en dos terminales.
+- **Lo que no resuelve.** Un email no vive en la base: si el proceso muere entre el `INSERT` y el envío, queda como procesado sin aviso. Un efecto que sí vive en la base va en la misma transacción.
+- **La primera escritura del demo.** Va a su propia tabla, con su propia conexión, idealmente en una base de mensajería: nunca toca las 9 tablas de Musa.

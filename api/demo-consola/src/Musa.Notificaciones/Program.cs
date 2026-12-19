@@ -22,7 +22,12 @@ builder.Services.AddSingleton<IPasarelaWhatsApp, WhatsAppEnConsola>();
 builder.Services.AddSingleton<Notificador, NotificadorEmail>();
 builder.Services.AddSingleton<Notificador, NotificadorWhatsApp>();
 builder.Services.AddSingleton<Notificaciones>();
-builder.Services.AddSingleton<BandejaDeEntrada>(); // la de ESTE proceso: ver la nota en ReceptorRemoto
+// Escena 35 · MUSA_BANDEJA (cadena de conexión de SQL Server) = bandeja compartida entre instancias; sin ella, en memoria.
+var bandejaSql = Environment.GetEnvironmentVariable("MUSA_BANDEJA");
+if (string.IsNullOrWhiteSpace(bandejaSql))
+    builder.Services.AddSingleton<IBandejaDeEntrada, BandejaDeEntrada>();
+else
+    builder.Services.AddSingleton<IBandejaDeEntrada>(await BandejaDeEntradaSql.CrearAsync(bandejaSql));
 builder.Services.AddSingleton(new Uri(amqp));
 builder.Services.AddHostedService<ReceptorRemoto>();
 
