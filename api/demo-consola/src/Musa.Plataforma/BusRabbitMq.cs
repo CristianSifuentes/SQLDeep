@@ -1,5 +1,6 @@
 using Musa.Contratos;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Text.Json;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
@@ -94,6 +95,7 @@ public sealed class BusRabbitMq : IBusDeEventos, IAsyncDisposable
                 Interlocked.Decrement(ref _pendientes);
                 return;
             }
+            using var tramo = Trazas.Procesar(receptor, evento!, Trazas.Importar(Texto(entrega.BasicProperties, Trazas.Encabezado)), "rabbitmq");
             var hormona = evento as IHormona;
             if (_bandeja is not null && hormona is not null && !await _bandeja.PrimeraVezAsync(receptor, hormona.EventoId))
             {
@@ -141,13 +143,14 @@ public sealed class BusRabbitMq : IBusDeEventos, IAsyncDisposable
     {
         var tipo = evento.GetType();
         var hormona = evento as IHormona ?? throw new ArgumentException($"{tipo.Name} no es una hormona: no viaja por el broker.", nameof(evento));
+        using var tramo = Trazas.Publicar(evento, "rabbitmq");
         var propiedades = new BasicProperties
         {
             MessageId = hormona.EventoId.ToString(),
             Type = ContratoHormonas.NombreDe(tipo),
             ContentType = "application/json",
             Persistent = true,
-            Headers = new Dictionary<string, object?> { ["musa-version"] = ContratoHormonas.Version },
+            Headers = new Dictionary<string, object?> { ["musa-version"] = ContratoHormonas.Version, [Trazas.Encabezado] = Trazas.Exportar() },
         };
         var cuerpo = ContratoHormonas.Escribir(hormona); // routing key: el nombre del tipo, como antes (las colas no cambian)
         Interlocked.Add(ref _pendientes, _receptoresPorTipo.GetValueOrDefault(tipo));
@@ -177,6 +180,10 @@ public sealed class BusRabbitMq : IBusDeEventos, IAsyncDisposable
     }
 
     public async Task<uint> MuertosEnColaAsync(CancellationToken ct = default) => await _publicador.MessageCountAsync(ColaDeMuertos, ct);
+
+    /// <summary>RabbitMQ entrega los encabezados de texto como bytes.</summary>
+    private static string? Texto(IReadOnlyBasicProperties p, string nombre) =>
+        p.Headers?.TryGetValue(nombre, out var v) == true ? v switch { byte[] b => System.Text.Encoding.UTF8.GetString(b), string s => s, _ => null } : null;
 
     private static int Intento(IReadOnlyBasicProperties p) =>
         p.Headers?.TryGetValue("musa-entrega", out var n) == true ? Convert.ToInt32(n) : 1;

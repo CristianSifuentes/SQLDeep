@@ -86,7 +86,8 @@ public sealed class BandejaCompartidaTests(SqlServerReal sql, RabbitMqReal rabbi
 
     private static async Task Esperar(Func<bool> condicion, ConcurrentQueue<string>[] salidas)
     {
-        for (var i = 0; i < 300; i++)
+        // 60 s: con varios contenedores pesados vivos (SQL Server, el emulador de Service Bus), arrancar dos procesos tarda más.
+        for (var i = 0; i < 600; i++)
         {
             if (condicion()) return;
             await Task.Delay(100);

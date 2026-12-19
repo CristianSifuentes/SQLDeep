@@ -1,13 +1,14 @@
 # Musa · demo en consola de código mantenible y evolutivo
 
 > Arquitectura, decisiones, riesgos y dónde va cada cambio: [`ARCHITECTURE.md`](ARCHITECTURE.md). Hacia dónde puede crecer (plataforma, red social, distribuido): [`docs/evolucion.md`](docs/evolucion.md).
+> **Para aprender rápido sin perder contexto:** el [mapa mental](docs/mapa-mental.md) baja las 41 escenas (la 40 y la 41 en ramas propias) en seis niveles, de la forma de pensar (células, hormonas, el caso más simple) hasta los proyectos, las tablas y las pruebas. Versión visual e interactiva: [Mapa mental de Musa](https://claude.ai/artifact/PyBm1djdGxRgKkn7Q6T7N8) (privada; se comparte desde su menú).
 
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
 Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero la 17 convierte a Musa en el vendedor #1 de una futura plataforma la 18 garantiza que una obra única nunca se venda dos veces la 19 registra quién creó cada cosa sin inventarlo la 20 hace que un evento repetido no produzca dos efectos la 21 abre los pedidos en línea sin que desaparezcan de los reportes la 22 calcula lo que se recomienda sin escribirlo en el producto la 23 negocia precios con una célula nueva y la 24 le paga a los vendedores sin pagar dos veces ni sin firma.
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 40 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 42 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud + el contrato del bus (la parte de RabbitMQ necesita Docker; sin él se salta)
 ```
@@ -49,7 +50,9 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 42 | **Observabilidad** | Un pedido con el broker caído, seguido de punta a punta: una traza desde «crear pedido» hasta cada receptor, aunque el relevo publique después; el `traceparent` cruza RabbitMQ, Service Bus y otro proceso | `src/Musa.Plataforma/Trazas.cs` |
 | 41 | **Amazon SQS** | El mismo bus sobre SQS: con SNS (AWS, LocalStack) o sin él (ElasticMQ, abanico por nombre de cola); el contrato pasa 6 de 6 contra ElasticMQ y todo el demo corre encima | `src/Musa.Plataforma.Sqs/` |
+| 40 | **Azure Service Bus** | El mismo bus sobre un broker gestionado: entregas contadas y subcola de muertos nativas; el contrato pasa 6 de 6 contra el emulador oficial; todo el demo corre encima | `src/Musa.Plataforma.ServiceBus/` |
 | 39 | **El envío por capacidades** | `EmbalajeFragil` pregunta «¿es frágil?», no «¿es la categoría 1, 2 o 5?»; una categoría nueva se vuelve frágil con un dato | `Dominio/Capacidades.cs` |
 | 38 | **Los puertos, del lado de quien los usa** | Las 9 interfaces salen de `Datos/` a `Puertos/`; el núcleo deja de mirar la carpeta de la base; solo cambiaron `using` | `Puertos/Puertos.cs` |
 | 37 | **Una fila por receptor** | Facturación espera 1 s para reintentar y Analítica termina igual en menos de medio segundo; cada receptor conserva su orden | `src/Musa.Plataforma/Bus.cs` |
@@ -403,9 +406,27 @@ Cierra R6: dos reglas de envío decidían con ids de categoría escritos en el c
 - **Lo de siempre no se movió.** `CapacidadesTests` caracterizó qué cargos aplican a cada una de las 8 categorías antes del cambio; ninguna cambió.
 - **La prueba de que ya no mira ids.** Con el dato vacío, la Pintura no paga embalaje; con una categoría inventada (EJEMPLO: 99 Vitrales) marcada frágil, paga embalaje sin tocar ninguna regla.
 
+## Escena 40: un broker gestionado (Azure Service Bus)
+
+El paso de la escalera DC24 después de RabbitMQ: no operar el broker. Rama independiente: sale de la escena 39.
+
+- **El adaptador.** `BusServiceBus` (`src/Musa.Plataforma.ServiceBus`, SDK oficial `Azure.Messaging.ServiceBus` 7.21.0): un tópico `musa.hormonas` y una suscripción por receptor y tipo, filtrada por `Subject`. El cuerpo es el contrato v1 de siempre.
+- **Lo que el servicio trae de serie.** Cuenta las entregas (`DeliveryCount`) y tiene una subcola de muertos por suscripción: el adaptador no lleva su propio contador como en RabbitMQ. Lo permanente va directo a muertos.
+- **Probado con el emulador oficial.** `mcr.microsoft.com/azure-messaging/servicebus-emulator` y su SQL Server, en una red propia (Testcontainers). El mismo `ContratoDelBus` pasa 6 de 6, y todo el demo con `MUSA_SERVICEBUS` produce las mismas hormonas que en memoria.
+- **Contra Azure real (lo corres tú).** Un namespace nivel Standard (Basic no tiene tópicos) y:
+
+  ```bash
+  dotnet user-secrets set MUSA_SERVICEBUS "<cadena del namespace>" --project src/Musa.Demo
+  dotnet run --project src/Musa.Demo -- --todas
+  ```
+
+  La cadena queda en `~/.microsoft/usersecrets/musa-demo`, fuera del repositorio; una variable de entorno con el mismo nombre la reemplaza.
+- **El emulador en vivo.** Dos contenedores en una red: SQL Server (`ACCEPT_EULA=Y`, `MSSQL_SA_PASSWORD`) y el emulador (`SQL_SERVER=<alias del SQL>`, el mismo `MSSQL_SA_PASSWORD`, `Config.json` con el namespace `sbemulatorns`, puertos 5672 y 5300). Cadenas: `Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;` y, para administrar, la misma con `localhost:5300` en `MUSA_SERVICEBUS_ADMIN` (es la clave pública de desarrollo que documenta Microsoft, no un secreto).
+- **Límites del emulador.** No persiste entre reinicios, 10 conexiones, 50 entidades; en un Mac arm64 corre emulado (imagen amd64).
+
 ## Escena 41: Amazon SQS
 
-Otra nube, el mismo contrato. Rama independiente de la de Service Bus: sale de la escena 39 (por eso el número 40 no está aquí).
+Otra nube, el mismo contrato. Se construyó en paralelo con la escena 40: las dos salen de la 39.
 
 - **SQS es una cola, no un bus.** El abanico lo da SNS: un tópico `musa-hormonas` y una cola por receptor y tipo, suscrita con un filtro por tipo y entrega cruda. ElasticMQ no emula SNS: en ese modo el publicador lista las colas `musa-*-Tipo` y deja una copia en cada una. Es una diferencia real con AWS, escrita.
 - **Reintentos y muertos.** SQS cuenta las recepciones (`ApproximateReceiveCount`); esperar es cambiar la visibilidad (en segundos). Al rendirse, o con una falla permanente, se copia a `…-muertos` y luego se borra: si el proceso cae en medio queda duplicado, nunca perdido.
@@ -431,3 +452,15 @@ MUSA_SQS=http://localhost:4566 MUSA_SNS=http://localhost:4566 dotnet run --proje
 ```
 
 Sin el token, `ContratoSqsLocalStack` se salta (y no descarga la imagen). Este paso no se corrió al escribirlo: no había token.
+
+## Escena 42: observabilidad
+
+Cierra R20: un hecho sin hora no se puede ordenar, y un pedido que cruza bandejas, brokers y procesos no se puede seguir con un log por pieza.
+
+- **La hora del hecho.** Cada hormona trae `OcurrioEn` (nace sola, como `EventoId`); en el cable, `ocurrioEn`, opcional y compatible. La prueba de referencia del contrato se puso roja, como debía: se regrabó a propósito (`hormona-*.v1-con-hora.json`) y las v1 anteriores siguen grabadas y entendidas.
+- **Trazas sin paquetes nuevos.** `System.Diagnostics.Activity`, la base de OpenTelemetry: un tramo por paso (crear pedido, despachar, publicar, cada receptor) con nombres `messaging.*`. El contexto W3C (`traceparent`) viaja en los encabezados: AMQP en RabbitMQ, `ApplicationProperties` en Service Bus.
+- **Lo difícil: la bandeja de salida.** El contexto se guarda con cada hormona; el relevo publica después, en otra tarea y sin traza ambiente, y todo sigue colgando del mismo «crear pedido». La traza muestra también el despacho que falló con el broker caído.
+- **Reintentos y muertos.** Cada intento fallido es un evento del tramo del receptor; un mensaje muerto guarda su `traceparent` para encontrarle el origen.
+- **Probado entre procesos.** `TrazasEntreProcesosTests`: el receptor es hijo del que publicó en RabbitMQ y en el emulador de Service Bus, y `Musa.Notificaciones`, en otro proceso, imprime la misma traza que abrió la prueba.
+- **Sin oyente, sin costo.** Sin un `ActivityListener` o un exportador, .NET no crea los tramos: la salida de las escenas 1–41 no cambió.
+- **Pendiente.** SQS (en su rama) aún no propaga el `traceparent`, y falta un exportador de OpenTelemetry hacia un colector (Jaeger o el panel de Aspire) para mirar las trazas fuera de la consola.
