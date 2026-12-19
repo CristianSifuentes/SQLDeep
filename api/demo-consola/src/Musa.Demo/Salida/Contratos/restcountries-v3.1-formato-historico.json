@@ -1,0 +1,9 @@
+[
+  {
+    "name": { "common": "Chile", "official": "Republic of Chile" },
+    "cca2": "CL",
+    "currencies": { "CLP": { "name": "Chilean peso", "symbol": "$" } },
+    "region": "Americas",
+    "subregion": "South America"
+  }
+]
