@@ -20,7 +20,8 @@ else
     servicios.AddSingleton<ILectorCatalogo>(_ => new CatalogoSqlServer(conexion));
 
 servicios.AddSingleton<IRepositorioPedidos, PedidosEnMemoria>();
-servicios.AddSingleton<IBusDeEventos, BusEnMemoria>();
+servicios.AddSingleton<BandejaDeEntrada>();                     // escena 20: cada receptor procesa cada hormona una vez (R18)
+servicios.AddSingleton<IBusDeEventos>(sp => new BusEnMemoria(sp.GetRequiredService<BandejaDeEntrada>()));
 servicios.AddSingleton(TimeProvider.System);
 
 servicios.AddSingleton<IReglaDescuento, DescuentoRegular>();

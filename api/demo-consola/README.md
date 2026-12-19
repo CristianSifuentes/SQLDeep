@@ -3,11 +3,11 @@
 > Arquitectura, decisiones, riesgos y dónde va cada cambio: [`ARCHITECTURE.md`](ARCHITECTURE.md). Hacia dónde puede crecer (plataforma, red social, distribuido): [`docs/evolucion.md`](docs/evolucion.md).
 
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
-Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero la 17 convierte a Musa en el vendedor #1 de una futura plataforma la 18 garantiza que una obra única nunca se venda dos veces y la 19 registra quién creó cada cosa sin inventarlo.
+Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero la 17 convierte a Musa en el vendedor #1 de una futura plataforma la 18 garantiza que una obra única nunca se venda dos veces la 19 registra quién creó cada cosa sin inventarlo y la 20 hace que un evento repetido no produzca dos efectos.
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 19 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 20 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
@@ -35,6 +35,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 20 | **Receptores idempotentes** | Con «al menos una vez», el mismo hecho llega dos veces. Sin bandeja de entrada el stock baja 4 en vez de 2; con ella, un solo efecto (R18) | `Mensajeria/BandejaDeEntrada.cs` |
 | 19 | **Creador** | El autor vive dentro del nombre («Modos de Ver - John Berger»); en «Botero - Obra Completa» Botero es el tema, no el autor. Autorías como datos revisados, con el rol en la relación | `Dominio/Creador.cs` |
 | 18 | **Ejemplar y reserva** | Un contador dice cuántas quedan; un ejemplar dice cuál. 200 compradores a la vez por una obra única: la reserva ingenua la vende varias veces, la atómica una sola | `Aplicacion/ServicioEjemplares.cs` |
 | 17 | **Musa, vendedor #1** | De tienda a plataforma: todo lo existente es del vendedor #1; un pedido con una galería se ve como dos sub-pedidos, con comisión y lo que se liquida | `Dominio/Vendedor.cs` |
@@ -150,3 +151,13 @@ Quién hizo cada cosa, sin inventarlo. Es el puente entre el comercio y una futu
 - **Lo que no se sabe no se inventa.** Las autorías se cargan como datos revisados a mano. Las obras de arte de Musa quedan «sin registrar»: los datos no dicen quién las pintó.
 - **Tres conceptos separados.** Creador (catálogo), Vendedor (comercio, escena 17) y Cuenta (identidad).
 - **Sin tocar nada existente.** La autoría es una relación nueva, no una columna en `Productos`. Las 79 pruebas anteriores siguen sin cambios y se suman 6.
+
+## Escena 20: receptores idempotentes
+
+Cierra R18, el riesgo alto antes de cualquier broker.
+
+- **El problema, en vivo.** El mismo `PedidoCreado` y el mismo `PedidoEnviado`, entregados dos veces, como hace un broker "al menos una vez": sin bandeja de entrada, el stock de la acuarela baja de 18 a 14 (no a 16) y Analítica cuenta 2 pedidos.
+- **Identidad (DC21, en parte).** Cada hormona trae un `EventoId` que nace solo con el evento, sin tocar ningún constructor. Un reenvío conserva el id; dos pedidos con el mismo contenido son dos hechos distintos.
+- **Bandeja de entrada (DC22).** Por receptor, recuerda qué ids ya procesó; es atómica (100 entregas simultáneas procesan una). Si el receptor falla, el id se olvida para poder reintentar.
+- **Dónde vive.** El bus la consulta antes de cada receptor, así que los cuatro receptores y las escenas 1–19 no cambiaron. Con un broker, cada consumidor guardaría su bandeja en la misma transacción que su efecto: en SQL, una tabla `(Receptor, EventoId)` con clave primaria.
+- **La prueba fija también el problema.** `IdempotenciaTests` corre el mismo escenario sin bandeja (stock −4) y con bandeja (stock −2).

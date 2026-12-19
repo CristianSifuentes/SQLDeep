@@ -9,15 +9,17 @@ El salto no es técnico: de **tienda** (un vendedor, stock propio) a **plataform
 
 **Regla:** cada paso generaliza de forma que lo actual sea el caso más simple.
 
+La numeración se movió: las escenas 20 y 21 se usaron para cerrar R18 (idempotencia) y R16 (pedidos sin sucursal), que bloqueaban un broker y una galería real.
+
 | Escena | Paso | El caso de hoy | Riesgo que cierra |
 |---|---|---|---|
 | 16 ✓ | `Dinero` con moneda (hecha; falta la conversión) | una sola moneda | R7 |
 | 17 ✓ | Musa = **vendedor #1**; pedido → sub-pedidos por vendedor (hecha; faltan el estado por sub-pedido y las liquidaciones) | un pedido con un solo sub-pedido | R16 (pendiente) |
 | 18 ✓ | **Ejemplar** y reserva (hecha; falta pasar la reserva a la base) | variante fungible = contador | R3 |
 | 19 ✓ | **Creador** (artista, marca, editorial): hecha con G1 y G2 provisionales; falta que una Cuenta «reclame» su Creador | autor dentro del nombre | — |
-| 20 | Curación (colecciones, exposiciones, tendencias) como **proyección de eventos** | `AnaliticaVentas` | — |
-| 21 | **Negociación** como célula nueva | cero rondas = precio de lista | — |
-| 22 | Liquidaciones con bandeja de salida y aprobación humana | no existe | R4 |
+| 22 | Curación (colecciones, exposiciones, tendencias) como **proyección de eventos** | `AnaliticaVentas` | — |
+| 23 | **Negociación** como célula nueva | cero rondas = precio de lista | — |
+| 24 | Liquidaciones con bandeja de salida y aprobación humana | no existe | R4 |
 
 Contextos destino (módulos de un monolito, como en D9; mitosis solo si un equipo lo justifica): **Catálogo · Vendedores · Comercial · Pedidos · Pagos y liquidaciones · Logística · Curación**. Cada uno escribe solo en sus tablas; los demás se enteran por hormonas. Pagos, búsqueda y traducciones se **compran** antes de construirse.
 
@@ -68,7 +70,7 @@ Hoy todo vive en un proceso y el bus es un `Channel` en memoria. Fuera del proce
 
 **Lo que falta, en orden (tamaño justo):**
 
-1. **Sobre + idempotencia** (DC21, DC22): `EventoId` en cada hormona y una bandeja de entrada por receptor. Es código pequeño y se prueba en proceso, entregando cada evento dos veces.
+1. ✓ **Sobre + idempotencia** (DC21 en parte, DC22): `EventoId` en cada hormona y una bandeja de entrada por receptor. Hecho en la escena 20, probado entregando cada evento dos veces.
 2. **Bandeja de salida** (DC23): el evento se guarda con el pedido y un publicador lo envía después.
 3. **Reintentos y cola de mensajes muertos** (R19).
 4. **Recién entonces un broker**, y gestionado (DC24), cuando un receptor viva en otro proceso. Probado con **Testcontainers** (el repositorio ya usa Docker para SQL Server); en la nube, **LocalStack** o **Azurite** permiten ensayar sin costo.
