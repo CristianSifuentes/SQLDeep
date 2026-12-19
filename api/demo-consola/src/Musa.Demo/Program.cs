@@ -105,7 +105,11 @@ await using var proveedor = servicios.BuildServiceProvider(
 
 // Conectar receptores a las hormonas. Ventas no se entera de quién escucha.
 var bus = proveedor.GetRequiredService<IBusDeEventos>();
-bus.Suscribir<PedidoCreado>("Notificaciones", proveedor.GetRequiredService<Notificaciones>().AlCrearseUnPedido);
+// Escena 32 · un receptor puede vivir en OTRO proceso (Musa.Notificaciones). Entonces este no se suscribe: la cola es la misma.
+var remotos = (Environment.GetEnvironmentVariable("MUSA_RECEPTORES_REMOTOS") ?? "")
+              .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+if (!remotos.Contains("Notificaciones"))
+    bus.Suscribir<PedidoCreado>("Notificaciones", proveedor.GetRequiredService<Notificaciones>().AlCrearseUnPedido);
 bus.Suscribir<PedidoEnviado>("Inventario", proveedor.GetRequiredService<Inventario>().AlEnviarseUnPedido);
 bus.Suscribir<PedidoCreado>("Analítica", proveedor.GetRequiredService<AnaliticaVentas>().AlCrearseUnPedido);
 bus.Suscribir<PedidoEnviado>("Curación", proveedor.GetRequiredService<Tendencias>().AlEnviarseUnPedido);
@@ -114,10 +118,15 @@ bus.Suscribir<PedidoEnviado>("Curación", proveedor.GetRequiredService<Tendencia
 using var cancelar = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancelar.Cancel(); };
 
+// Escena 32 · con un broker, el relevo de la bandeja de salida da vueltas en segundo plano (en memoria no hace falta).
+if (!string.IsNullOrWhiteSpace(amqp))
+    _ = new RelevoBandejaDeSalida(proveedor.GetRequiredService<IRepositorioPedidos>().BandejaDeSalida, bus, TimeSpan.FromSeconds(5))
+        .CorrerAsync(cancelar.Token);
+
 var catalogo = proveedor.GetRequiredService<ILectorCatalogo>();
 Ui.Encabezado("Musa · tienda online de arte · demo de código mantenible y evolutivo");
 Ui.Info($"Catálogo: {catalogo.Origen}");
-Ui.Info($"Bus:      {(string.IsNullOrWhiteSpace(amqp) ? "en memoria (Channel)" : "RabbitMQ (MUSA_BUS)")}");
+Ui.Info($"Bus:      {(string.IsNullOrWhiteSpace(amqp) ? "en memoria (Channel)" : "RabbitMQ (MUSA_BUS)")}{(remotos.Length == 0 ? "" : $" · receptores en otro proceso: {string.Join(", ", remotos)}")}");
 
 int[] numeros;
 using (var scope = proveedor.CreateScope())
