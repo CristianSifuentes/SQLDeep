@@ -6,6 +6,8 @@ Una sola pregunta atraviesa las 41 escenas del demo: **¿puede este código crec
 El mapa la baja en seis niveles. Cada nivel se apoya en el anterior: primero una forma de pensar, después los principios,
 después el ritual para cambiar, y recién entonces los cambios concretos de negocio, de comunicación y de código.
 
+**Versión visual e interactiva:** [Mapa mental de Musa](https://claude.ai/artifact/PyBm1djdGxRgKkn7Q6T7N8). Los mismos seis niveles como aumentos de un microscopio (×1 → ×100 000); cada nodo muestra su idea, sus escenas, dónde vive en el código y qué prueba lo vigila, y un buscador marca el camino de cualquier escena. Es privada: hay que compartirla desde su menú para que otros la abran.
+
 Para aprender rápido sin perder contexto, léelo de arriba hacia abajo. Para preparar una entrevista, al revés: toma una escena
 y súbela hasta su idea (la columna «Idea» de cada tabla es la respuesta corta).
 
