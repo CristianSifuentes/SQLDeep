@@ -143,7 +143,7 @@ public sealed class Pedido(int pedidoId, int clienteId, int? sucursalId, int? em
         if (ahora >= acuerdo.Vence)
             return Resultado.Falla("El precio acordado ya venció.");
         if (variante.PorEjemplar)
-            return Resultado.Falla("Un ejemplar negociado se aparta con su reserva (escena 18): todavía no está soportado.");
+            return Resultado.Falla("Un ejemplar negociado entra junto con su reserva: AgregarEjemplarAcordado (escena 31).");
         if (MonedaDistinta(variante) is { } distinta) return distinta;
         if (acuerdo.Precio.Moneda != Moneda || acuerdo.Precio.Monto <= 0 || acuerdo.Precio.Monto > variante.Precio)
             return Resultado.Falla("El precio acordado no es válido para esta variante.");
@@ -159,6 +159,38 @@ public sealed class Pedido(int pedidoId, int clienteId, int? sucursalId, int? em
         Estado != EstadoPedido.EnProceso ? Resultado.Falla($"El pedido ya está {Estado}: no acepta más líneas.")
         : EnviadoEnParte ? Resultado.Falla("Ya salió parte del pedido: no acepta más líneas.")
         : null;
+
+    /// <summary>
+    /// Escena 31 · una pieza ÚNICA a precio acordado: lo de AgregarEjemplar (un ejemplar concreto, cantidad 1, nunca dos
+    /// veces) más lo de AgregarAcordado (este cliente, esta variante, vigente, en la moneda, sin pasar la lista, una vez).
+    /// Que nadie más tenga la obra lo garantiza la reserva (ServicioPiezaNegociada), no el pedido.
+    /// </summary>
+    public Resultado AgregarEjemplarAcordado(Variante variante, Ejemplar ejemplar, AcuerdoDePrecio acuerdo, DateTimeOffset ahora)
+    {
+        if (Cerrado() is { } cerrado) return cerrado;
+        if (!variante.PorEjemplar)
+            return Resultado.Falla($"«{variante.Descripcion}» no se vende por ejemplar: usa AgregarAcordado.");
+        if (ejemplar.VarianteId != variante.VarianteId)
+            return Resultado.Falla($"El ejemplar {ejemplar.Numeracion} no es de «{variante.Descripcion}».");
+        if (acuerdo.ClienteId != ClienteId)
+            return Resultado.Falla("Ese precio se acordó con otro cliente.");
+        if (acuerdo.VarianteId != variante.VarianteId)
+            return Resultado.Falla($"El acuerdo no es para «{variante.Descripcion}».");
+        if (ahora >= acuerdo.Vence)
+            return Resultado.Falla("El precio acordado ya venció.");
+        if (MonedaDistinta(variante) is { } distinta) return distinta;
+        if (acuerdo.Precio.Moneda != Moneda || acuerdo.Precio.Monto <= 0 || acuerdo.Precio.Monto > variante.Precio)
+            return Resultado.Falla("El precio acordado no es válido para esta variante.");
+        if (_lineas.Any(l => l.EjemplarId == ejemplar.EjemplarId))
+            return Resultado.Falla($"El ejemplar {ejemplar.Numeracion} ya está en este pedido.");
+        if (_lineas.Any(l => l.NegociacionId == acuerdo.NegociacionId))
+            return Resultado.Falla("Ese acuerdo ya se usó en este pedido.");
+
+        _lineas.Add(new DetallePedido(variante.ProductoId, variante.VarianteId,
+                                      $"{variante.Descripcion} · {ejemplar.Numeracion} · precio acordado", 1, acuerdo.Precio.Monto,
+                                      variante.VendedorId, ejemplar.EjemplarId, acuerdo.NegociacionId));
+        return Resultado.Ok();
+    }
 
     private Resultado? MonedaDistinta(Variante variante) => variante.Moneda == Moneda
         ? null

@@ -74,6 +74,7 @@ servicios.AddScoped<ServicioEjemplares>();
 // Escena 29 · un precio acordado se usa una vez entre TODOS los pedidos (atómico, como la reserva de la 18).
 servicios.AddSingleton<IRegistroAcuerdos, AcuerdosEnMemoria>();
 servicios.AddScoped<ServicioAcuerdos>();
+servicios.AddScoped<ServicioPiezaNegociada>();               // escena 31: aceptar una pieza única la aparta
 
 // Escena 17 · vendedores. Musa es el #1; todo lo que existe le pertenece.
 servicios.AddSingleton<ILectorVendedores, VendedoresEnMemoria>();
