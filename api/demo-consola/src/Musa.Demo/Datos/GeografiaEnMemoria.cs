@@ -1,18 +1,7 @@
+using Musa.Demo.Puertos;
 using Musa.Demo.Dominio;
 
 namespace Musa.Demo.Datos;
-
-/// <summary>
-/// Segregación de interfaces: la geografía es un contrato aparte; no engordamos ILectorCatalogo
-/// ni obligamos a quien solo lee productos a conocer subdivisiones.
-/// </summary>
-public interface ILectorGeografia
-{
-    Task<IReadOnlyList<Subdivision>> SubdivisionesAsync(CancellationToken ct = default);
-
-    /// <summary>Traduce la Ciudad (texto libre) a una subdivisión. Null si el país no se reporta por subdivisión.</summary>
-    Task<Subdivision?> ResolverAsync(int paisId, string? ciudad, CancellationToken ct = default);
-}
 
 /// <summary>
 /// v1 en memoria: la base Musa todavía no tiene tabla Subdivisiones y el demo no escribe en ella.

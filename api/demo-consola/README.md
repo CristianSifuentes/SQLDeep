@@ -7,7 +7,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 37 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 38 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud + el contrato del bus (la parte de RabbitMQ necesita Docker; sin él se salta)
 ```
@@ -49,6 +49,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 38 | **Los puertos, del lado de quien los usa** | Las 9 interfaces salen de `Datos/` a `Puertos/`; el núcleo deja de mirar la carpeta de la base; solo cambiaron `using` | `Puertos/Puertos.cs` |
 | 37 | **Una fila por receptor** | Facturación espera 1 s para reintentar y Analítica termina igual en menos de medio segundo; cada receptor conserva su orden | `src/Musa.Plataforma/Bus.cs` |
 | 36 | **Solo el contrato** | `Musa.Contratos` (hormonas, `Dinero`, formato) y `Musa.Plataforma` (transporte, bandejas); Notificaciones ya no referencia el demo y tiene su propio modelo; una prueba lo vigila | `src/Musa.Contratos/`, `src/Musa.Plataforma/` |
 | 35 | **Bandeja de entrada compartida** | Con una bandeja por instancia, el duplicado da 2 efectos; con una tabla compartida (PK `(Receptor, EventoId)`), 1. Probado con SQL Server de prueba y dos procesos de Notificaciones | `Datos/BandejaDeEntradaSql.cs` |
@@ -380,3 +381,13 @@ Cierra el último pendiente de R19: con una sola fila, un receptor que espera su
 - **Probado.** Caracterización primero (el orden por receptor, también con un reintento). Después: Analítica termina sus 10 hormonas en menos de 1 s mientras Facturación espera 2 s para reintentar. Corrida contra el bus anterior, esa prueba falla (Analítica esperó 2014 ms).
 - **`EsperarInactivo`.** Sigue significando «todos los receptores terminaron todo»: cuenta entregas, no hormonas.
 - **Como un broker.** RabbitMQ ya tenía una cola por receptor (escena 30); el bus en memoria ahora se le parece más.
+
+## Escena 38: los puertos, del lado de quien los usa
+
+Cierra R2, aceptado desde el principio: las interfaces vivían en `Datos/`, junto a sus implementaciones.
+
+- **Lo que ya estaba bien.** La caracterización confirmó que Aplicación, Mensajería, Curación y Liquidaciones solo usaban interfaces de `Datos/`, nunca una clase concreta.
+- **Lo que estaba mal.** La flecha: para pedir «dame los clientes», el núcleo tenía `using Musa.Demo.Datos`, la carpeta de quien los guarda.
+- **Ahora.** Las 9 interfaces viven en `Puertos/` (namespace propio); `Datos/` solo las implementa. Los consumidores no referencian `Datos/`; la raíz de composición y las escenas sí, porque eligen implementaciones.
+- **Vigilado.** `PuertosTests` lee el IL: los consumidores no referencian `Datos/`, `Datos/` no declara interfaces, cada puerto tiene implementación y los puertos no conocen `Datos/` ni `Salida/`.
+- **Solo forma.** `git mv` del archivo de interfaces y extracción de las otras seis con sus comentarios; fuera de eso, solo cambiaron líneas `using` (verificado en el diff).
