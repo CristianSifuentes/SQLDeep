@@ -47,7 +47,7 @@ public class ReceptoresTests
         var (ubicacion, pedidos, total) = Assert.Single(analitica.Resumen());
         Assert.Equal("CL · Chile (todo el país)", ubicacion);
         Assert.Equal(2, pedidos);
-        Assert.Equal(973.97m, total);
+        Assert.Equal(Dinero.EnBase(973.97m), total); // escena 16: el mismo 973.97, ahora con su moneda
     }
 
     private sealed class Pasarela : IPasarelaEmail

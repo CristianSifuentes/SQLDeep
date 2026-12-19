@@ -48,7 +48,7 @@ public sealed class Notificaciones(ILectorCatalogo catalogo, IEnumerable<Notific
         var cliente = (await catalogo.ClientesAsync(ct)).First(c => c.ClienteId == e.ClienteId);
         Ui.Hormona($"Notificaciones ← PedidoCreado #{e.PedidoId}");
         foreach (var canal in canales) // late binding: cada canal responde a su manera
-            canal.Notificar(cliente, $"recibimos tu pedido #{e.PedidoId} por {Ui.Dinero(e.Total)}");
+            canal.Notificar(cliente, $"recibimos tu pedido #{e.PedidoId} por {Ui.Dinero(e.TotalConMoneda)}");
     }
 }
 
@@ -59,6 +59,12 @@ public sealed class ProgramaLealtad
 
     public Task AlCrearseUnPedido(PedidoCreado e, CancellationToken ct)
     {
+        // "Un punto por cada 100" siempre quiso decir 100 en la moneda base: 100 CLP no valen un punto.
+        if (e.TotalConMoneda.Moneda != Dinero.MonedaBase)
+        {
+            Ui.Nota($"Lealtad ← PedidoCreado #{e.PedidoId}: sin tipo de cambio no se otorgan puntos por {e.TotalConMoneda}.");
+            return Task.CompletedTask;
+        }
         var ganados = (int)(e.Total / 100m);
         var total = _puntos.AddOrUpdate(e.ClienteId, ganados, (_, p) => p + ganados);
         Ui.Hormona($"Lealtad ← PedidoCreado #{e.PedidoId}: +{ganados} puntos al cliente {e.ClienteId} (total {total})");

@@ -24,7 +24,7 @@ public sealed class EstadoCambiadoEventArgs(EstadoPedido anterior, EstadoPedido 
 /// (AgregarLinea, AplicarDescuento, Enviar, Completar, Cancelar) y la célula decide.
 /// </summary>
 public sealed class Pedido(int pedidoId, int clienteId, int sucursalId, int empleadoId, DateTime fechaPedido,
-                          int? subdivisionEnvioId = null)
+                          int? subdivisionEnvioId = null, string moneda = Dinero.MonedaBase)
 {
     private readonly List<DetallePedido> _lineas = [];
 
@@ -40,11 +40,19 @@ public sealed class Pedido(int pedidoId, int clienteId, int sucursalId, int empl
     /// </summary>
     public int? SubdivisionEnvioId { get; } = subdivisionEnvioId;
 
+    /// <summary>
+    /// Escena 16 · la moneda del pedido es una foto, como el precio: se fija al crearlo y todas sus líneas la comparten.
+    /// Opcional y al final del constructor: los pedidos de siempre quedan en la moneda base.
+    /// </summary>
+    public string Moneda { get; } = new Dinero(0m, moneda).Moneda; // valida el código ISO al nacer
+
     public EstadoPedido Estado { get; private set; } = EstadoPedido.EnProceso;
     public decimal Descuento { get; private set; }
     public IReadOnlyList<DetallePedido> Lineas => _lineas.AsReadOnly();
     public decimal Subtotal => _lineas.Sum(l => l.Subtotal);
     public decimal Total => Subtotal - Descuento;
+    public Dinero SubtotalConMoneda => new(Subtotal, Moneda);
+    public Dinero TotalConMoneda => new(Total, Moneda);
 
     /// <summary>Hormona local: avisa a quien esté suscrito, sin saber quién es.</summary>
     public event EventHandler<EstadoCambiadoEventArgs>? EstadoCambiado;
@@ -58,6 +66,9 @@ public sealed class Pedido(int pedidoId, int clienteId, int sucursalId, int empl
             return Resultado.Falla($"El pedido ya está {Estado}: no acepta más líneas.");
         if (cantidad <= 0)
             return Resultado.Falla($"Cantidad inválida ({cantidad}) para «{variante.NombreProducto}».");
+        if (variante.Moneda != Moneda)
+            return Resultado.Falla($"«{variante.Descripcion}» está en {variante.Moneda} y el pedido en {Moneda}: "
+                                   + "no se mezclan monedas sin un tipo de cambio.");
 
         // Antes se juntaba por ProductoId: el A4 y el A3 del mismo bloc habrían sido UNA línea.
         var i = _lineas.FindIndex(l => l.VarianteId == variante.VarianteId);

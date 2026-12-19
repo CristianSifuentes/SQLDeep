@@ -59,7 +59,8 @@ public sealed class ServicioPedidos(
         if (!d.Exito) return Resultado<Pedido>.Falla(d.Error!);
 
         await repositorio.GuardarAsync(pedido, ct);
-        await bus.PublicarAsync(new PedidoCreado(pedido.PedidoId, pedido.ClienteId, pedido.Total, pedido.SubdivisionEnvioId), ct);
+        await bus.PublicarAsync(new PedidoCreado(pedido.PedidoId, pedido.ClienteId, pedido.Total, pedido.SubdivisionEnvioId,
+                                                 pedido.Moneda), ct);
         return Resultado<Pedido>.Ok(pedido);
     }
 

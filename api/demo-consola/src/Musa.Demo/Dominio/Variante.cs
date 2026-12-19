@@ -8,8 +8,10 @@ namespace Musa.Demo.Dominio;
 // Así todo lo que hoy usa un ProductoId (escenas 1–13, inventario, los pedidos 1–200) sigue siendo válido sin traducir nada.
 
 /// <summary>Una fila de la futura tabla Variantes. Lo que entra al carrito.</summary>
+/// <remarks>Escena 16: Moneda llegó opcional y al final; todas las variantes de hoy están en la moneda base.</remarks>
 public sealed record Variante(int VarianteId, int ProductoId, string Sku, string NombreProducto,
-                              IReadOnlyDictionary<string, string> Atributos, decimal Precio, int Stock)
+                              IReadOnlyDictionary<string, string> Atributos, decimal Precio, int Stock,
+                              string Moneda = Dinero.MonedaBase)
 {
     public static readonly IReadOnlyDictionary<string, string> SinAtributos = new Dictionary<string, string>();
 
