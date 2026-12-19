@@ -19,7 +19,7 @@ La numeración se movió: las escenas 20 y 21 se usaron para cerrar R18 (idempot
 | 18 ✓ | **Ejemplar** y reserva (hecha; falta pasar la reserva a la base) | variante fungible = contador | R3 |
 | 19 ✓ | **Creador** (artista, marca, editorial): hecha con G1 y G2 provisionales; falta que una Cuenta «reclame» su Creador | autor dentro del nombre | — |
 | 22 ✓ | Curación (colecciones, exposiciones, tendencias) como **proyección de eventos**, en su propio módulo `Curacion/` | `AnaliticaVentas` | — |
-| 23 | **Negociación** como célula nueva | cero rondas = precio de lista | — |
+| 23 ✓ | **Negociación** como célula nueva (hecha; falta el uso único entre pedidos y negociar piezas únicas) | cero rondas = precio de lista | — |
 | 24 | Liquidaciones con bandeja de salida y aprobación humana | no existe | R4 |
 
 Contextos destino (módulos de un monolito, como en D9; mitosis solo si un equipo lo justifica): **Catálogo · Vendedores · Comercial · Pedidos · Pagos y liquidaciones · Logística · Curación**. Cada uno escribe solo en sus tablas; los demás se enteran por hormonas. Pagos, búsqueda y traducciones se **compran** antes de construirse.
@@ -43,6 +43,7 @@ No es más comercio: es otra especie. El comercio protege **dinero** con transac
 |---|---|---|
 | G1 | ¿Cuenta, Cliente, Artista y Vendedor son una entidad o varias? | **Provisional (escena 19):** Cuenta con roles (DC12); un Creador no es una Cuenta |
 | G2 | ¿Gombrich (autor), Marni (marca) y un ilustrador son el mismo concepto? | **Provisional (escena 19):** sí, `Creador`; el rol vive en la autoría (DC26) |
+| G9 | ¿El piso del vendedor es por variante o por negociación? ¿Quién lo define en una galería? | Por negociación; lo define el vendedor |
 | G8 | ¿«Trata sobre» (Botero en «Botero - Obra Completa») es una relación del catálogo? | Abierta: no se carga |
 | G3 | ¿"Sin IA" lo declara el artista, lo detecta un sistema o lo verifica la comunidad? | Procedencia con revisión humana (R11) |
 | G4 | ¿El fan art es una obra derivada? ¿Se puede vender? | Relación "inspirada en" + política de derechos |

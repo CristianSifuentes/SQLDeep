@@ -8,9 +8,10 @@ public enum EstadoPedido { EnProceso, Enviado, Completado, Cancelado }
 /// ProductoId se conserva a propósito para que "ventas por producto" no necesite un join.
 /// Escena 17: VendedorId es foto de quién vendió la línea (opcional y al final: las de siempre son de Musa).
 /// Escena 18: EjemplarId dice QUÉ unidad física se vendió (nulo en las líneas fungibles de siempre).
+/// Escena 23: NegociacionId dice de qué acuerdo salió el precio (nulo = precio de lista, el caso de siempre).
 /// </summary>
 public sealed record DetallePedido(int ProductoId, int VarianteId, string Descripcion, int Cantidad, decimal PrecioUnitario,
-                                   int VendedorId = Vendedor.MusaId, int? EjemplarId = null)
+                                   int VendedorId = Vendedor.MusaId, int? EjemplarId = null, int? NegociacionId = null)
 {
     public decimal Subtotal => Cantidad * PrecioUnitario;
 }
@@ -93,7 +94,7 @@ public sealed class Pedido(int pedidoId, int clienteId, int? sucursalId, int? em
         if (MonedaDistinta(variante) is { } distinta) return distinta;
 
         // Antes se juntaba por ProductoId: el A4 y el A3 del mismo bloc habrían sido UNA línea.
-        var i = _lineas.FindIndex(l => l.VarianteId == variante.VarianteId && l.EjemplarId is null);
+        var i = _lineas.FindIndex(l => l.VarianteId == variante.VarianteId && l.EjemplarId is null && l.NegociacionId is null);
         if (i >= 0)
             _lineas[i] = _lineas[i] with { Cantidad = _lineas[i].Cantidad + cantidad };
         else
@@ -120,6 +121,34 @@ public sealed class Pedido(int pedidoId, int clienteId, int? sucursalId, int? em
 
         _lineas.Add(new DetallePedido(variante.ProductoId, variante.VarianteId, $"{variante.Descripcion} · {ejemplar.Numeracion}",
                                       1, variante.Precio, variante.VendedorId, ejemplar.EjemplarId));
+        return Resultado.Ok();
+    }
+
+    /// <summary>
+    /// Escena 23 · una línea a precio NEGOCIADO. La membrana exige que el acuerdo sea de este cliente, de esta variante,
+    /// que no haya vencido y que no se use dos veces en el pedido. El precio acordado queda como foto en PrecioUnitario,
+    /// así que la comisión (escena 17) y el total se calculan sobre él sin cambiar nada más.
+    /// </summary>
+    public Resultado AgregarAcordado(Variante variante, AcuerdoDePrecio acuerdo, DateTimeOffset ahora)
+    {
+        if (Estado != EstadoPedido.EnProceso)
+            return Resultado.Falla($"El pedido ya está {Estado}: no acepta más líneas.");
+        if (acuerdo.ClienteId != ClienteId)
+            return Resultado.Falla("Ese precio se acordó con otro cliente.");
+        if (acuerdo.VarianteId != variante.VarianteId)
+            return Resultado.Falla($"El acuerdo no es para «{variante.Descripcion}».");
+        if (ahora >= acuerdo.Vence)
+            return Resultado.Falla("El precio acordado ya venció.");
+        if (variante.PorEjemplar)
+            return Resultado.Falla("Un ejemplar negociado se aparta con su reserva (escena 18): todavía no está soportado.");
+        if (MonedaDistinta(variante) is { } distinta) return distinta;
+        if (acuerdo.Precio.Moneda != Moneda || acuerdo.Precio.Monto <= 0 || acuerdo.Precio.Monto > variante.Precio)
+            return Resultado.Falla("El precio acordado no es válido para esta variante.");
+        if (_lineas.Any(l => l.NegociacionId == acuerdo.NegociacionId))
+            return Resultado.Falla("Ese acuerdo ya se usó en este pedido.");
+
+        _lineas.Add(new DetallePedido(variante.ProductoId, variante.VarianteId, $"{variante.Descripcion} · precio acordado",
+                                      1, acuerdo.Precio.Monto, variante.VendedorId, NegociacionId: acuerdo.NegociacionId));
         return Resultado.Ok();
     }
 
