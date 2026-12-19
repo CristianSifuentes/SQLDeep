@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Musa.Demo\Musa.Demo.csproj" />
+    <!-- Solo para que se compile antes: la prueba lo lanza como OTRO proceso, no lo carga. -->
+    <ProjectReference Include="..\..\src\Musa.Notificaciones\Musa.Notificaciones.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

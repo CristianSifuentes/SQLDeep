@@ -6,7 +6,7 @@
 
 ## Propósito
 
-Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 31 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y trece evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores, receptores idempotentes, pedidos en línea, curación, negociación, liquidaciones, estado por sub-pedido, umbrales con moneda, bandeja de salida, mensajes muertos, acuerdo de uso único, un broker de verdad, negociar piezas únicas).
+Mostrarle a un cliente, y en una entrevista técnica, que el código de una tienda online de arte puede **crecer sin reescribirse**. Usa las 9 tablas reales de la base Musa y recorre 32 escenas: los 11 conceptos de diseño (Alan Kay, OOP, SOLID, DI, async, paralelo, eventos, Rx, acoplamiento, composición) y trece evoluciones reales (ventas por subdivisión, organigrama, variantes, un ente externo, dinero con moneda, Musa como vendedor #1, ejemplares con reserva atómica, creadores, receptores idempotentes, pedidos en línea, curación, negociación, liquidaciones, estado por sub-pedido, umbrales con moneda, bandeja de salida, mensajes muertos, acuerdo de uso único, un broker de verdad, negociar piezas únicas, un receptor en otro proceso).
 
 **Criterio de éxito:** cada requerimiento nuevo **agrega** piezas y ajusta pocas; las pruebas escritas antes del cambio siguen en verde sin cambiar sus expectativas.
 
@@ -16,7 +16,7 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 - **No escribe en la base.** Con `MUSA_CONN` solo hace `SELECT`. Pedidos, variantes, geografía y organigrama viven en memoria.
 - **No es un marketplace (todavía).** El modelo ya conoce vendedores y sub-pedidos (escena 17), pero Musa es el único vendedor real, todo se cobra en la moneda base, el estado es del pedido entero y no hay liquidaciones. [`docs/evolucion.md`](docs/evolucion.md) dice cómo llegar sin caos.
 - **No es una red social.** No hay cuentas, obras, publicaciones ni seguidores. [`docs/evolucion.md`](docs/evolucion.md) explica por qué se diseñaría **al lado** del comercio y no dentro.
-- **No es distribuido (por defecto).** Un solo proceso y un bus en memoria. Con `MUSA_BUS=amqp://…` el mismo demo usa RabbitMQ (escena 30), pero los receptores siguen en el mismo proceso.
+- **No es distribuido (por defecto).** Un solo proceso y un bus en memoria. Con `MUSA_BUS=amqp://…` usa RabbitMQ (escena 30) y Notificaciones puede vivir en su propio proceso, `src/Musa.Notificaciones` (escena 32).
 - **No es la fuente de verdad** de ningún dato: eso es la base Musa (`sqlserver/01_crear_tablas.sql`).
 
 ## Estilo y mapa de módulos
@@ -34,6 +34,7 @@ Mostrarle a un cliente, y en una entrevista técnica, que el código de una tien
 | `Liquidaciones/` | Segundo contexto con carpeta propia: pagar a los vendedores. Propone el sistema, firma una persona, paga una vuelta posterior (bandeja de salida), con clave de idempotencia, mensajes muertos y libro mayor de solo agregar | Dominio; nunca consola ni HTTP (lo vigila `LiquidacionTests`) |
 | `Escenas/` | Una clase por escena (`IEscena`); se descubren por reflexión | todo |
 | `Program.cs` | **Raíz de composición**: el único lugar que conoce clases concretas | todo |
+| `src/Musa.Notificaciones/` | La célula Notificaciones en su propio proceso: un Generic Host con un `BackgroundService` que la suscribe a RabbitMQ | Musa.Demo (deuda: debería depender solo de los contratos, DC25), Microsoft.Extensions.Hosting |
 | `tests/Musa.Demo.Tests/` | Funciones de aptitud | el demo |
 | `tests/Musa.Demo.IntegracionTests/` | El contrato de `IBusDeEventos`, corrido contra el bus en memoria y contra RabbitMQ real (Testcontainers; se salta sin Docker) | el demo, Testcontainers |
 
@@ -132,6 +133,7 @@ flowchart LR
 | DC34 | **Uso único del acuerdo** fuera de la célula: `ServicioAcuerdos` lo toma con `IRegistroAcuerdos` (atómico) antes de `AgregarAcordado`, compensa si el pedido lo rechaza y lo libera si el pedido se cancela (G12 provisional). En SQL, `UPDATE AcuerdosDePrecio … WHERE PedidoID IS NULL` con `@@ROWCOUNT = 1` | Validarlo en el pedido (no ve los demás); `SELECT` y luego `INSERT`; índice UNIQUE filtrado en `DetallePedidos` (bloquearía la liberación al cancelar) | G12 se cierra con «no se recupera» (entonces el índice basta) |
 | DC35 | **RabbitMQ como adaptador** de `IBusDeEventos`, elegido en la raíz de composición con `MUSA_BUS`. Sobre en `MessageId`/`Type`, exchange topic, una cola quorum por receptor y tipo, confirmaciones del publicador; reintentos contados por el adaptador (copia con `musa-entrega` a la cola de ESE receptor) y dead-letter exchange al rendirse | Contar con `x-delivery-count` del broker (no llegó en RabbitMQ 4 con AMQP 0.9.1 en las pruebas); `requeue` infinito; un exchange por receptor; Service Bus primero (necesita cuenta en la nube) | un receptor vive en otro proceso o la carga pide particionar |
 | DC36 | **Negociar no aparta; aceptar sí**, y en ese orden: `ServicioPiezaNegociada` aparta la obra (reserva atómica, por la vigencia del acuerdo) ANTES de aceptar; si ya no está, no acepta y la negociación sigue abierta; si la célula no acepta, suelta la obra. `Pedido.AgregarEjemplarAcordado` junta las reglas del ejemplar y del acuerdo | Apartar al abrir la negociación (exclusividad gratis por una oferta baja); aceptar y luego intentar apartar (se promete algo ya vendido); poner la disponibilidad dentro de `Negociacion` | G13 se responde con otro plazo o sin apartado |
+| DC37 | **Mudar una célula, no reescribirla**: Notificaciones corre en `src/Musa.Notificaciones` (Generic Host + un `BackgroundService`) con el MISMO nombre de receptor, así que comparte la cola y el broker reparte (consumidores en competencia). El relevo de la bandeja de salida corre solo (`PeriodicTimer`, cada 5 s) cuando hay broker | Un servicio nuevo con su propio modelo de Notificaciones; HTTP entre procesos; depender de que alguien cree un pedido para vaciar la bandeja | dos instancias de un receptor (la bandeja de entrada pasa a una tabla compartida) |
 | DC30 | Liquidar: el sistema propone (solo lo despachado, solo lo del vendedor), una **persona** firma, aprobar y encolar son un solo paso y el pago ocurre en una **vuelta posterior** con **clave de idempotencia**; tras 3 fallas, **mensajes muertos**; el libro mayor **solo agrega** | Pagar en el mismo paso que se aprueba; reintentar sin clave; corregir saldos con UPDATE | cambia el proveedor de pagos o su forma de idempotencia |
 | DC21 *(en parte)* | Cada hormona viaja en un **sobre**. Hecho: `EventoId`, que nace solo con el evento (escena 20). Falta: `Tipo`, `Version`, `OcurrioEn`, `CorrelacionId` (al estilo CloudEvents) | Usar el nombre del tipo .NET como contrato; confiar en el id que ponga el broker | — |
 | DC22 | **Receptores idempotentes** con bandeja de entrada (los `EventoId` ya procesados, por receptor), aplicada por el bus antes de cada receptor; si el receptor falla, el id se olvida para reintentar (escena 20) | Suponer que no hay duplicados; confiar en un "exactamente una vez" del broker | — |
@@ -177,8 +179,9 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 |---|---|---|---|
 | Lo que ya funcionaba sigue funcionando | `ComportamientoActualTests` (escenas 1, 2, 4, 8, 11, 13) | 100 % en verde, sin cambiar expectativas | ✓ automatizada |
 | Variantes sanas | `VarianteTests`: id y SKU únicos, ninguna huérfana, el id viejo vive, evento viejo entendido | 100 % | ✓ automatizada |
+| Un receptor en otro proceso recibe una vez | `ProcesoRemotoTests`: lanza `Musa.Notificaciones` como proceso aparte contra RabbitMQ en un contenedor, publica el mismo evento dos veces → un aviso, el duplicado ignorado; `RelevoBandejaDeSalidaTests`: el relevo vacía la bandeja cuando el broker vuelve y apagarlo no pierde nada | 1 efecto, 0 perdidos | ✓ automatizada (la de procesos necesita Docker) |
 | El broker se comporta como el bus en memoria | `ContratoDelBus`: las mismas 5 pruebas (sobre, abanico, duplicado, pasajero, venenoso) contra `BusEnMemoria` y contra RabbitMQ 4 en un contenedor | 10/10 | ✓ automatizada (la mitad necesita Docker) |
-| Las 31 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
+| Las 32 escenas corren completas | `dotnet run -- --todas` sin excepciones | 0 errores | ◐ manual |
 | Núcleo limpio | `NucleoLimpioTests`: firmas **e IL** de `Dominio/` sin `Datos`, `Mensajeria`, `Escenas`, `Aplicacion`, `Salida`, `Ui`, `Console`, SQL, DI ni `System.Net.Http` | 0 referencias, deuda conocida vacía | ✓ automatizada |
 | El contrato de cada proveedor no cambió | `EnteExternoTests`: respuestas **grabadas** en `Salida/Contratos/` pasadas por el adaptador real | 100 % | ✓ automatizada |
 | La caída de un proveedor no rompe Musa | caído, lento, 503, JSON roto y forma desconocida son `Resultado`; con respaldo, la respuesta llega igual | 0 excepciones | ✓ automatizada |
@@ -218,7 +221,7 @@ El ritual de cada evolución (escenas 12–14): **glosario → fijar lo actual c
 | Un formato o edición de un producto | filas en `VariantesEnMemoria` | no |
 | Devoluciones en N días | mensaje nuevo en `Pedido` + hormona nueva | sí: un estado nuevo en `EstadoPedido` |
 | Una galería como vendedora | escena 17 + R16 en [`docs/evolucion.md`](docs/evolucion.md) | sí: es un salto de modelo |
-| Un receptor en otro proceso (broker) | Ya está el adaptador (`BusRabbitMq`, escena 30) y su contrato; falta mover el receptor a otro proceso y el relevo de la bandeja de salida como `BackgroundService` | no: la idempotencia, la bandeja de salida y los muertos ya lo esperan |
+| Un receptor en otro proceso (broker) | Hecho para Notificaciones (escena 32): mismo nombre de receptor = misma cola; `MUSA_RECEPTORES_REMOTOS` lo saca del demo. Para escalar a varias instancias, la bandeja de entrada va a una tabla compartida | no |
 | Una escena nueva | clase `IEscena` en `Escenas/` | no (se descubre sola) |
 
 ## Evolución

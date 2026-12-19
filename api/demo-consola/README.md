@@ -7,7 +7,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 31 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 32 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud + el contrato del bus (la parte de RabbitMQ necesita Docker; sin él se salta)
 ```
@@ -17,6 +17,13 @@ El mismo demo sobre un broker de verdad (escena 30):
 ```bash
 docker run -d --rm --name musa-rabbit -p 5672:5672 rabbitmq:4-management
 MUSA_BUS=amqp://guest:guest@localhost:5672 dotnet run --project src/Musa.Demo -- --todas
+```
+
+Y con Notificaciones en su propio proceso (escena 32), en dos terminales:
+
+```bash
+MUSA_BUS=amqp://guest:guest@localhost:5672 dotnet run --project src/Musa.Notificaciones
+MUSA_BUS=amqp://guest:guest@localhost:5672 MUSA_RECEPTORES_REMOTOS=Notificaciones dotnet run --project src/Musa.Demo -- --escena 8
 ```
 
 Por defecto usa filas **reales** copiadas de la base Musa, guardadas en memoria. También puede leer la base real (**solo SELECT**: nunca inserta, actualiza ni borra):
@@ -42,6 +49,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 32 | **Un receptor en otro proceso** | Notificaciones vive en `src/Musa.Notificaciones` (Generic Host); misma cola, mismo código; probado lanzando el proceso de verdad contra RabbitMQ; el relevo de la bandeja de salida corre solo | `src/Musa.Notificaciones/ReceptorRemoto.cs` |
 | 31 | **Negociar una pieza única** | Negociar no aparta la obra; aceptar sí, y primero se aparta: si se vendió mientras negociaban, no se acepta y la negociación sigue abierta; 100 compradores de lista contra la aceptación → 1 dueño | `Aplicacion/ServicioPiezaNegociada.cs` |
 | 30 | **Un broker de verdad** | `BusRabbitMq` detrás de `IBusDeEventos`; el mismo contrato (5 pruebas) pasa contra el bus en memoria y contra RabbitMQ 4 en un contenedor; con `MUSA_BUS` las 30 escenas corren sobre RabbitMQ | `Salida/BusRabbitMq.cs` |
 | 29 | **Acuerdo de uso único** | El mismo precio acordado entraba en dos pedidos: cada pedido solo se ve a sí mismo. `ServicioAcuerdos` lo toma de forma atómica (200 pedidos a la vez → 1), lo suelta si el pedido lo rechaza y lo libera al cancelar | `Aplicacion/ServicioAcuerdos.cs` |
@@ -305,3 +313,13 @@ Cierra el último pendiente de la escena 23. Una oferta por una obra única junt
 - **La carrera.** 100 compradores a precio de lista contra la aceptación: un solo dueño, y la negociación queda aceptada solo si ganó la obra.
 - **Vencen juntos.** Si no paga en 24 horas, la reserva y el acuerdo vencen a la vez y la obra vuelve a la venta.
 - **G13 (provisional).** ¿Aceptar aparta la obra, y por cuánto? Hoy: sí, 24 h.
+
+## Escena 32: un receptor en otro proceso
+
+El siguiente peldaño después del broker: una célula se muda de proceso sin cambiar lo que hace.
+
+- **La misma clase.** `src/Musa.Notificaciones` es un Generic Host de .NET con un solo `BackgroundService` (`ReceptorRemoto`) que suscribe la célula `Notificaciones` de siempre a RabbitMQ.
+- **La misma cola.** Usa el mismo nombre de receptor que el demo, así que la cola es `musa.Notificaciones.PedidoCreado`. Con `MUSA_RECEPTORES_REMOTOS=Notificaciones`, el demo deja de suscribirla.
+- **Probado con dos procesos de verdad.** `ProcesoRemotoTests` lanza `dotnet Musa.Notificaciones.dll` contra RabbitMQ en un contenedor y publica el mismo evento dos veces: el otro proceso avisa una vez e ignora el duplicado. A mano: con el worker apagado, el aviso espera en la cola y llega cuando vuelve.
+- **El relevo, solo.** `RelevoBandejaDeSalida` despacha lo pendiente cada 5 s con un `PeriodicTimer` cuando hay broker; ya no depende de que alguien cree un pedido.
+- **Lo que deja de ser cierto.** La bandeja de entrada vive en la memoria de cada proceso: con dos instancias de Notificaciones, un duplicado que llegue a la otra no se detecta. Para escalar, va a una tabla compartida. Y Notificaciones referencia el proyecto entero del demo: lo que debería compartir son los contratos de las hormonas (DC25).
