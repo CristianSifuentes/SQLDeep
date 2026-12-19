@@ -55,17 +55,26 @@ public sealed class Notificaciones(ILectorCatalogo catalogo, IEnumerable<Notific
 /// <summary>Célula que llega DESPUÉS (escena 10): se suscribe sin tocar Ventas.</summary>
 public sealed class ProgramaLealtad
 {
+    /// <summary>Escena 26 · R15: «1 punto cada 100» siempre fue en la moneda base. Ahora lo dice.</summary>
+    public static readonly Umbral PuntoCadaBase = Umbral.EnBase("Lealtad: 1 punto cada", 100m);
+    private readonly Umbral _puntoCada;
+
+    // El constructor público no cambió: la escena 10 sigue viendo «(nada)». Otra moneda entra por la fábrica.
+    public ProgramaLealtad() : this(PuntoCadaBase) { }
+    private ProgramaLealtad(Umbral puntoCada) => _puntoCada = puntoCada;
+    public static ProgramaLealtad ConUmbral(Umbral puntoCada) => new(puntoCada);
     private readonly ConcurrentDictionary<int, int> _puntos = new();
 
     public Task AlCrearseUnPedido(PedidoCreado e, CancellationToken ct)
     {
         // "Un punto por cada 100" siempre quiso decir 100 en la moneda base: 100 CLP no valen un punto.
-        if (e.TotalConMoneda.Moneda != Dinero.MonedaBase)
+        var cada = _puntoCada.En(e.TotalConMoneda.Moneda);
+        if (!cada.Exito)
         {
             Ui.Nota($"Lealtad ← PedidoCreado #{e.PedidoId}: sin tipo de cambio no se otorgan puntos por {e.TotalConMoneda}.");
             return Task.CompletedTask;
         }
-        var ganados = (int)(e.Total / 100m);
+        var ganados = (int)(e.Total / cada.Valor!.Monto);
         var total = _puntos.AddOrUpdate(e.ClienteId, ganados, (_, p) => p + ganados);
         Ui.Hormona($"Lealtad ← PedidoCreado #{e.PedidoId}: +{ganados} puntos al cliente {e.ClienteId} (total {total})");
         return Task.CompletedTask;
