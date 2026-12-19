@@ -7,7 +7,7 @@ Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La esce
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 35 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 36 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud + el contrato del bus (la parte de RabbitMQ necesita Docker; sin él se salta)
 ```
@@ -49,6 +49,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 36 | **Solo el contrato** | `Musa.Contratos` (hormonas, `Dinero`, formato) y `Musa.Plataforma` (transporte, bandejas); Notificaciones ya no referencia el demo y tiene su propio modelo; una prueba lo vigila | `src/Musa.Contratos/`, `src/Musa.Plataforma/` |
 | 35 | **Bandeja de entrada compartida** | Con una bandeja por instancia, el duplicado da 2 efectos; con una tabla compartida (PK `(Receptor, EventoId)`), 1. Probado con SQL Server de prueba y dos procesos de Notificaciones | `Datos/BandejaDeEntradaSql.cs` |
 | 34 | **Fallas permanentes** | Un cliente que no existe no aparece al tercer intento: Notificaciones lanza `FallaPermanente` y, con criterio, va directo a muertos; un timeout se sigue reintentando | `Mensajeria/FallaPermanente.cs` |
 | 33 | **El contrato de las hormonas** | v0 (grabado de la escena 30) viajaba con `Item1`/`Item2` y una propiedad calculada; v1 se escribe a mano, se documenta en AsyncAPI y el lector entiende las dos versiones, también en una cola de RabbitMQ real | `Salida/ContratoHormonas.cs`, `docs/asyncapi.yaml` |
@@ -357,3 +358,14 @@ Cierra lo que dejó escrito la escena 32: para correr varias instancias de un re
 - **En vivo.** `MUSA_BANDEJA` (cadena de conexión) en `Musa.Notificaciones`, en dos terminales.
 - **Lo que no resuelve.** Un email no vive en la base: si el proceso muere entre el `INSERT` y el envío, queda como procesado sin aviso. Un efecto que sí vive en la base va en la misma transacción.
 - **La primera escritura del demo.** Va a su propia tabla, con su propia conexión, idealmente en una base de mensajería: nunca toca las 9 tablas de Musa.
+
+## Escena 36: Notificaciones depende solo del contrato
+
+Cierra lo que dejó escrito la escena 32: separados en procesos, pero no en despliegues, porque Notificaciones referenciaba el demo entero para reusar una clase.
+
+- **`Musa.Contratos`.** Las hormonas, `Dinero` y `ContratoHormonas`, con las grabaciones v0/v1. No depende de ningún proyecto de Musa. `Dinero` vive aquí a propósito: es vocabulario compartido (shared kernel).
+- **`Musa.Plataforma`.** Infraestructura sin reglas de negocio: los dos buses, la política de reintentos, `FallaPermanente`, las bandejas de entrada y `Ui`. Solo conoce el contrato.
+- **Notificaciones, con lo suyo.** `Destinatario` (su modelo del cliente: id y nombre), `DirectorioEnMemoria` (su copia de los datos de referencia) y `AvisosDePedido` (su receptor, mismo texto y misma `FallaPermanente`). Referencia solo el contrato y la plataforma.
+- **Dos receptores, escrito.** El demo conserva su Notificaciones en proceso; cuando el servicio sea el único que avisa, el demo borra el suyo (estrangulamiento).
+- **Vigilado.** `DependenciasEntreProcesosTests` lee las referencias de los ensamblados compilados: si alguien vuelve a referenciar el demo desde Notificaciones, se pone rojo. `NucleoLimpioTests` prohíbe ahora `Musa.Plataforma` y RabbitMQ en el dominio.
+- **Movido con `git mv`.** La lógica de cada clase es la misma; las pruebas de procesos (escenas 32 y 35) pasan con el Notificaciones nuevo y la salida de las escenas 1–35 no cambió.

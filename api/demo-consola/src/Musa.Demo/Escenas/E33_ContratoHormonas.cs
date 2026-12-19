@@ -19,22 +19,22 @@ public sealed class E33_ContratoHormonas : IEscena
     public Task EjecutarAsync(CancellationToken ct)
     {
         Ui.Paso("Auditoría · v0, lo que publicaba la escena 30 (grabado, no inventado)");
-        Ui.Info(ContratosGrabados.Leer("hormona-PedidoEnviado.v0.json"));
-        Ui.Info(ContratosGrabados.Leer("hormona-PedidoCreado.v0.json"));
+        Ui.Info(Grabaciones.Leer("hormona-PedidoEnviado.v0.json"));
+        Ui.Info(Grabaciones.Leer("hormona-PedidoCreado.v0.json"));
         Ui.Mal("Item1/Item2: el consumidor tiene que adivinar cuál es el producto y cuál la cantidad");
         Ui.Mal("TotalConMoneda viajaba sin que nadie lo decidiera: era una propiedad calculada del tipo de C#");
         Ui.Mal("Renombrar una propiedad en C# habría cambiado el mensaje sin que ninguna prueba lo notara");
 
         Ui.Paso("v1, escrito a mano campo por campo (ContratoHormonas)");
-        Ui.Ok(ContratosGrabados.Leer("hormona-PedidoEnviado.v1.json"));
-        Ui.Ok(ContratosGrabados.Leer("hormona-PedidoCreado.v1.json"));
+        Ui.Ok(Grabaciones.Leer("hormona-PedidoEnviado.v1.json"));
+        Ui.Ok(Grabaciones.Leer("hormona-PedidoCreado.v1.json"));
         Ui.Info("Sobre: Type = «musa.pedido.enviado» · encabezado musa-version = 1 · MessageId = eventoId · routing key sin cambios");
 
         Ui.Paso("El día del despliegue: en la cola hay de las dos");
         foreach (var version in new[] { "v0", "v1" })
         {
             var e = (PedidoEnviado)ContratoHormonas.Leer(typeof(PedidoEnviado),
-                Encoding.UTF8.GetBytes(ContratosGrabados.Leer($"hormona-PedidoEnviado.{version}.json")));
+                Encoding.UTF8.GetBytes(Grabaciones.Leer($"hormona-PedidoEnviado.{version}.json")));
             Ui.Ok($"{version} → PedidoEnviado #{e.PedidoId}: líneas {string.Join(", ", e.Lineas.Select(l => $"{l.ProductoId}×{l.Cantidad}"))} · variantes {string.Join(", ", e.Variantes!.Select(v => $"{v.VarianteId}×{v.Cantidad}"))}");
         }
         Ui.Nota("Probado también contra RabbitMQ real: un cuerpo v0 publicado como lo haría la versión anterior lo lee el consumidor nuevo (MensajesViejosTests).");

@@ -1,6 +1,7 @@
+using Musa.Contratos;
 using System.Globalization;
 
-namespace Musa.Demo;
+namespace Musa.Plataforma;
 
 /// <summary>Salida de consola con colores. Un solo lugar para el "cómo se ve" (cohesión).</summary>
 public static class Ui
@@ -32,7 +33,7 @@ public static class Ui
     public static string Dinero(decimal monto) => monto.ToString("$#,##0.00", CultureInfo.InvariantCulture);
 
     /// <summary>La moneda base se sigue viendo como siempre ("$873.97"); cualquier otra se nombra ("140,000.00 CLP").</summary>
-    public static string Dinero(Dominio.Dinero d) => d.Moneda == Dominio.Dinero.MonedaBase ? Dinero(d.Monto) : d.ToString();
+    public static string Dinero(Contratos.Dinero d) => d.Moneda == Contratos.Dinero.MonedaBase ? Dinero(d.Monto) : d.ToString();
 
     private static void Escribir(ConsoleColor color, string texto)
     {

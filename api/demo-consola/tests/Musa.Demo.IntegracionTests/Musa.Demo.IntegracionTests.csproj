@@ -25,4 +25,9 @@
     <ProjectReference Include="..\..\src\Musa.Notificaciones\Musa.Notificaciones.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="Musa.Contratos" />
+    <Using Include="Musa.Plataforma" />
+  </ItemGroup>
+
 </Project>

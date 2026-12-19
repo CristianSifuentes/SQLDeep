@@ -16,6 +16,9 @@ public class NucleoLimpioTests
         "Musa.Demo.Datos", "Musa.Demo.Mensajeria", "Musa.Demo.Escenas", "Musa.Demo.Aplicacion", "Musa.Demo.Salida",
         "Microsoft.Data.SqlClient", "Microsoft.Extensions.DependencyInjection",
         "System.Net.Http", // DC15: el dominio nunca llama a un ente externo; eso es trabajo de un adaptador en Salida/
+        "Musa.Plataforma", // escena 36: el bus, las bandejas y la consola salieron a su proyecto; el dominio no los ve
+        "RabbitMQ.Client",
+        // Musa.Contratos SÍ está permitido: Dinero es vocabulario compartido (shared kernel) del lenguaje publicado.
     ];
 
     private static readonly Type[] TiposProhibidos = [typeof(Ui), typeof(Console)];

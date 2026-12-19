@@ -22,4 +22,9 @@
     <ProjectReference Include="..\..\src\Musa.Demo\Musa.Demo.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="Musa.Contratos" />
+    <Using Include="Musa.Plataforma" />
+  </ItemGroup>
+
 </Project>

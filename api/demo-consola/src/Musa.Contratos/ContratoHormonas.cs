@@ -1,9 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Musa.Demo.Dominio;
-using Musa.Demo.Mensajeria;
 
-namespace Musa.Demo.Salida;
+namespace Musa.Contratos;
 
 /// <summary>
 /// Escena 33 · DC25, el contrato EXPLÍCITO de las hormonas en el cable. Hasta aquí el contrato era el tipo de C#: lo que
