@@ -45,7 +45,9 @@ public sealed class Notificaciones(ILectorCatalogo catalogo, IEnumerable<Notific
 {
     public async Task AlCrearseUnPedido(PedidoCreado e, CancellationToken ct)
     {
-        var cliente = (await catalogo.ClientesAsync(ct)).First(c => c.ClienteId == e.ClienteId);
+        // Escena 34: un cliente que no existe no va a aparecer por reintentar. Se dice con nombre, y la política decide.
+        var cliente = (await catalogo.ClientesAsync(ct)).FirstOrDefault(c => c.ClienteId == e.ClienteId)
+                      ?? throw new FallaPermanente($"el cliente {e.ClienteId} no existe");
         Ui.Hormona($"Notificaciones ← PedidoCreado #{e.PedidoId}");
         foreach (var canal in canales) // late binding: cada canal responde a su manera
             canal.Notificar(cliente, $"recibimos tu pedido #{e.PedidoId} por {Ui.Dinero(e.TotalConMoneda)}");

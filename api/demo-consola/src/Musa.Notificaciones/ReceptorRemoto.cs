@@ -16,7 +16,8 @@ public sealed class ReceptorRemoto(Uri amqp, BandejaDeEntrada bandeja, Demo.Mens
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await using var bus = await BusRabbitMq.ConectarAsync(amqp, bandeja, new PoliticaDeReintentos(3, TimeSpan.FromMilliseconds(50)),
+        await using var bus = await BusRabbitMq.ConectarAsync(amqp, bandeja, new PoliticaDeReintentos(3, TimeSpan.FromMilliseconds(50),
+                                                                                       PoliticaDeReintentos.FallaDeclaradaPermanente),
                                                               ct: stoppingToken);
         bus.Suscribir<PedidoCreado>("Notificaciones", notificaciones.AlCrearseUnPedido);
         Ui.Ok($"Notificaciones escuchando en otro proceso (pid {Environment.ProcessId})");

@@ -112,9 +112,10 @@ public sealed class BusRabbitMq : IBusDeEventos, IAsyncDisposable
             {
                 if (_bandeja is not null && hormona is not null) _bandeja.Olvidar(receptor, hormona.EventoId);
                 var intento = Intento(entrega.BasicProperties);
-                if (intento >= _politica.Intentos)
+                if (!_politica.Reintenta(ex, intento))
                 {
-                    Ui.Mal($"{receptor} falló con {tipo}: {ex.Message} → {ColaDeMuertos}");
+                    var permanente = intento < _politica.Intentos;
+                    Ui.Mal($"{receptor} falló con {tipo}: {ex.Message}{(permanente ? " (permanente: sin reintentos)" : "")} → {ColaDeMuertos}");
                     await canal.BasicNackAsync(entrega.DeliveryTag, multiple: false, requeue: false); // el broker la manda a muertos
                     Interlocked.Decrement(ref _pendientes);
                     return;

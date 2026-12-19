@@ -15,4 +15,5 @@ public sealed class ContratoEnMemoria : ContratoDelBus
     [Fact] public Task Duplicado() => Un_duplicado_no_produce_un_segundo_efecto();
     [Fact] public Task Pasajero() => Lo_pasajero_se_reintenta_y_no_muere();
     [Fact] public Task Venenoso() => Lo_venenoso_muere_solo_para_su_receptor();
+    [Fact] public Task Permanente() => Lo_permanente_muere_al_primer_intento();
 }

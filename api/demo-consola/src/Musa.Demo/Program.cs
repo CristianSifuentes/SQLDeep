@@ -25,7 +25,7 @@ servicios.AddSingleton<BandejaDeEntrada>();                     // escena 20: ca
 // Escena 28 · R19: 3 intentos con espera creciente; lo que no sale queda en mensajes muertos, por receptor.
 // Escena 30 · con MUSA_BUS=amqp://… el MISMO demo corre sobre RabbitMQ: cambiar de transporte es esta línea.
 var amqp = Environment.GetEnvironmentVariable("MUSA_BUS");
-var politicaBus = new PoliticaDeReintentos(3, TimeSpan.FromMilliseconds(50));
+var politicaBus = new PoliticaDeReintentos(3, TimeSpan.FromMilliseconds(50), PoliticaDeReintentos.FallaDeclaradaPermanente); // escena 34
 if (string.IsNullOrWhiteSpace(amqp))
     servicios.AddSingleton<IBusDeEventos>(sp => new BusEnMemoria(sp.GetRequiredService<BandejaDeEntrada>(), politicaBus));
 else
