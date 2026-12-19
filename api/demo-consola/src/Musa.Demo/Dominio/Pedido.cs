@@ -6,8 +6,10 @@ public enum EstadoPedido { EnProceso, Enviado, Completado, Cancelado }
 /// Una fila de DetallePedidos. Guarda el PrecioUnitario del momento (no el Precio actual).
 /// Escena 14: la línea es de una VARIANTE. Descripcion es la foto de la variante vendida;
 /// ProductoId se conserva a propósito para que "ventas por producto" no necesite un join.
+/// Escena 17: VendedorId es foto de quién vendió la línea (opcional y al final: las de siempre son de Musa).
 /// </summary>
-public sealed record DetallePedido(int ProductoId, int VarianteId, string Descripcion, int Cantidad, decimal PrecioUnitario)
+public sealed record DetallePedido(int ProductoId, int VarianteId, string Descripcion, int Cantidad, decimal PrecioUnitario,
+                                   int VendedorId = Vendedor.MusaId)
 {
     public decimal Subtotal => Cantidad * PrecioUnitario;
 }
@@ -54,6 +56,14 @@ public sealed class Pedido(int pedidoId, int clienteId, int sucursalId, int empl
     public Dinero SubtotalConMoneda => new(Subtotal, Moneda);
     public Dinero TotalConMoneda => new(Total, Moneda);
 
+    /// <summary>Escena 17: el pedido visto por vendedor. Hoy siempre hay uno solo: el de Musa.</summary>
+    public IReadOnlyList<SubPedido> SubPedidos =>
+        [.. _lineas.GroupBy(l => l.VendedorId).OrderBy(g => g.Key)
+                   .Select(g => new SubPedido(g.Key, g.ToList(), new Dinero(g.Sum(l => l.Subtotal), Moneda)))];
+
+    /// <summary>Lo único que un vendedor puede ver del pedido: su parte. Nunca las líneas de otro vendedor.</summary>
+    public SubPedido? SubPedidoDe(int vendedorId) => SubPedidos.FirstOrDefault(s => s.VendedorId == vendedorId);
+
     /// <summary>Hormona local: avisa a quien esté suscrito, sin saber quién es.</summary>
     public event EventHandler<EstadoCambiadoEventArgs>? EstadoCambiado;
 
@@ -76,7 +86,7 @@ public sealed class Pedido(int pedidoId, int clienteId, int sucursalId, int empl
             _lineas[i] = _lineas[i] with { Cantidad = _lineas[i].Cantidad + cantidad };
         else
             _lineas.Add(new DetallePedido(variante.ProductoId, variante.VarianteId, variante.Descripcion,
-                                          cantidad, variante.Precio));
+                                          cantidad, variante.Precio, variante.VendedorId));
         return Resultado.Ok();
     }
 

@@ -3,11 +3,11 @@
 > Arquitectura, decisiones, riesgos y dónde va cada cambio: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
-Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos y la 16 le pone moneda al dinero.
+Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero y la 17 convierte a Musa en el vendedor #1 de una futura plataforma.
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 16 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 17 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
@@ -35,6 +35,7 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 17 | **Musa, vendedor #1** | De tienda a plataforma: todo lo existente es del vendedor #1; un pedido con una galería se ve como dos sub-pedidos, con comisión y lo que se liquida | `Dominio/Vendedor.cs` |
 | 16 | **Dinero con moneda** | `Dinero` se niega a sumar USD con CLP (bug: lanza); un pedido en CLP rechaza una variante en USD (negocio: `Resultado`); Lealtad y Analítica dejan de mezclar monedas | `Dominio/Dinero.cs` |
 | 15 | **Llega un ente externo** | REST Countries retiró la v3.1 mientras preparábamos la escena: puerto en nuestro idioma, adaptador anticorrupción, contrato grabado, proveedor caído y respaldo con datos importados | `Salida/PaisesRestCountries.cs` |
 | 14 | **Llega la variante** | El producto es la idea, la variante es lo que se vende: A4/A3, original/lámina. La pieza única hereda el id del producto; nada de lo anterior cambia | `Dominio/Variante.cs` |
@@ -116,3 +117,14 @@ Cierra R7. Un `decimal` guarda la cantidad pero no la moneda, y el compilador de
 - **Receptores tolerantes.** Un evento sin moneda está en la base. Lealtad no regala puntos en otra moneda ("1 punto cada 100" siempre quiso decir 100 en la base) y Analítica abre un total por moneda.
 - **El orden de los commits.** `32df48a` fijó primero lo que hacían los tres receptores con un evento sin moneda; luego vino el cambio. De esas pruebas solo cambió la *forma* de un total (de `decimal` a `Dinero`), no su valor.
 - **Lo que no resuelve.** Convertir. Para eso hace falta un tipo de cambio (un ente externo, escena 15) congelado como foto de la venta (DC17). Los umbrales fijos siguen en moneda base implícita (R15).
+
+## Escena 17: Musa, vendedor #1
+
+El salto de tienda a plataforma (Farfetch, Artsper) sin reescribir el pedido.
+
+- **Caso más simple.** Musa es el vendedor #1. `Variante.VendedorId` y `DetallePedido.VendedorId` llegan opcionales y al final, con Musa por defecto. Todo lo que existe le pertenece y no cambia de significado.
+- **Sub-pedido.** El cliente paga **un** pedido; `Pedido.SubPedidos` lo agrupa por vendedor. Hoy, todo pedido tiene un solo sub-pedido, el de Musa, por el total de siempre. `SubPedidoDe(vendedor)` solo devuelve lo de ese vendedor.
+- **Comisión: el nuevo modelo de negocio.** Una tienda gana por margen; una plataforma, por comisión. `Vendedor.ComisionSobre(subtotal)`, y comisión + lo que se liquida suma exactamente el subtotal, también con redondeo.
+- **Ejemplo marcado como tal.** La "Galería Cerro Alegre", su comisión del 20 % y su xilografía enmarcada son de ejemplo. Lo real llegaría por un alta de vendedores.
+- **Lo que no decide.** G7 (¿quién absorbe el descuento?), R16 (`SucursalID` y `EmpleadoID` obligatorios en `Pedidos`), R17 (estado por sub-pedido) y R4 (liquidar mueve dinero de terceros: bandeja de salida y aprobación humana).
+- **Sin pruebas de caracterización nuevas.** Las 57 anteriores ya cubrían lo que este paso toca, y siguen en verde sin cambios.

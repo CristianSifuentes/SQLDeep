@@ -51,6 +51,9 @@ servicios.AddSingleton<ILectorOrganigrama, OrganigramaEnMemoria>();
 // Escena 14 · variantes (futura tabla Variantes, en memoria). Una línea: lo demás las recibe por constructor.
 servicios.AddSingleton<ILectorVariantes, VariantesEnMemoria>();
 
+// Escena 17 · vendedores. Musa es el #1; todo lo que existe le pertenece.
+servicios.AddSingleton<ILectorVendedores, VendedoresEnMemoria>();
+
 // Escena 15 · entes externos. DC17: la fuente oficial de países son los datos importados (cero llamadas externas).
 // DC16: el proveedor real, si se usa, pasa por IHttpClientFactory con resiliencia estándar en el borde.
 servicios.AddSingleton<IFuentePaises, PaisesImportados>();
