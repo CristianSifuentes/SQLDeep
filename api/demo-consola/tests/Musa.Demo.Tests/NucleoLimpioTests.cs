@@ -15,6 +15,7 @@ public class NucleoLimpioTests
     [
         "Musa.Demo.Datos", "Musa.Demo.Mensajeria", "Musa.Demo.Escenas", "Musa.Demo.Aplicacion", "Musa.Demo.Salida",
         "Microsoft.Data.SqlClient", "Microsoft.Extensions.DependencyInjection",
+        "System.Net.Http", // DC15: el dominio nunca llama a un ente externo; eso es trabajo de un adaptador en Salida/
     ];
 
     private static readonly Type[] TiposProhibidos = [typeof(Ui), typeof(Console)];
