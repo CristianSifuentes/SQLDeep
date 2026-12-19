@@ -20,7 +20,7 @@ La numeración se movió: las escenas 20 y 21 se usaron para cerrar R18 (idempot
 | 19 ✓ | **Creador** (artista, marca, editorial): hecha con G1 y G2 provisionales; falta que una Cuenta «reclame» su Creador | autor dentro del nombre | — |
 | 22 ✓ | Curación (colecciones, exposiciones, tendencias) como **proyección de eventos**, en su propio módulo `Curacion/` | `AnaliticaVentas` | — |
 | 23 ✓ | **Negociación** como célula nueva (hecha; falta el uso único entre pedidos y negociar piezas únicas) | cero rondas = precio de lista | — |
-| 24 | Liquidaciones con bandeja de salida y aprobación humana | no existe | R4 |
+| 24 ✓ | Liquidaciones con bandeja de salida, aprobación humana, clave de idempotencia, mensajes muertos y libro mayor de solo agregar | no existe | R4 (para pagos) |
 
 Contextos destino (módulos de un monolito, como en D9; mitosis solo si un equipo lo justifica): **Catálogo · Vendedores · Comercial · Pedidos · Pagos y liquidaciones · Logística · Curación**. Cada uno escribe solo en sus tablas; los demás se enteran por hormonas. Pagos, búsqueda y traducciones se **compran** antes de construirse.
 
@@ -73,8 +73,8 @@ Hoy todo vive en un proceso y el bus es un `Channel` en memoria. Fuera del proce
 **Lo que falta, en orden (tamaño justo):**
 
 1. ✓ **Sobre + idempotencia** (DC21 en parte, DC22): `EventoId` en cada hormona y una bandeja de entrada por receptor. Hecho en la escena 20, probado entregando cada evento dos veces.
-2. **Bandeja de salida** (DC23): el evento se guarda con el pedido y un publicador lo envía después.
-3. **Reintentos y cola de mensajes muertos** (R19).
+2. ◐ **Bandeja de salida** (DC23): hecha para las órdenes de pago (escena 24); falta para las hormonas del bus.
+3. ◐ **Reintentos y cola de mensajes muertos** (R19): hechos para los pagos; en el bus, la bandeja de entrada ya permite reintentar.
 4. **Recién entonces un broker**, y gestionado (DC24), cuando un receptor viva en otro proceso. Probado con **Testcontainers** (el repositorio ya usa Docker para SQL Server); en la nube, **LocalStack** o **Azurite** permiten ensayar sin costo.
 5. **Contratos de eventos** en AsyncAPI, con eventos grabados de la versión anterior (DC25).
 
