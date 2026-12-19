@@ -35,3 +35,16 @@ public interface IRepositorioPedidos
     Pedido? Obtener(int pedidoId);
     IReadOnlyList<Pedido> Todos();
 }
+
+/// <summary>
+/// Escena 29 · quién usó cada precio acordado. Como la reserva de un ejemplar (escena 18): la garantía «una sola vez, entre
+/// TODOS los pedidos» no la puede dar un pedido, la da una operación atómica. En SQL: UPDATE AcuerdosDePrecio SET PedidoID = @p
+/// WHERE NegociacionID = @n AND PedidoID IS NULL, y gana quien obtiene @@ROWCOUNT = 1 (liberable al cancelar, G12).
+/// </summary>
+public interface IRegistroAcuerdos
+{
+    /// <summary>Atómico: entre muchos pedidos a la vez, uno solo obtiene true. Un acuerdo ya usado, aunque sea por el mismo pedido, da false.</summary>
+    bool IntentarUsar(int negociacionId, int pedidoId);
+    void Liberar(int negociacionId, int pedidoId);
+    int? UsadoPor(int negociacionId);
+}
