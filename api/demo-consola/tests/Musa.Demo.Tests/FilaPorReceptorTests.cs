@@ -61,4 +61,48 @@ public class FilaPorReceptorTests
 
         Assert.Equal([1, 2, 3, 4, 5], orden);
     }
+
+    // ── Funciones de aptitud: el que reintenta se atrasa solo ─────────────────────────────
+
+    [Fact] // Facturación espera 2 s antes de reintentar; Analítica no tiene por qué enterarse
+    public async Task Un_receptor_que_espera_su_reintento_no_detiene_a_los_demas()
+    {
+        var bus = new BusEnMemoria(new BandejaDeEntrada(), new PoliticaDeReintentos(2, TimeSpan.FromSeconds(2)));
+        var sanos = 0;
+        var falloUnaVez = 0;
+        var analiticaTermino = new TaskCompletionSource<TimeSpan>();
+        var reloj = Stopwatch.StartNew();
+        bus.Suscribir<PedidoCreado>("Facturación", (_, _) =>
+            Interlocked.Exchange(ref falloUnaVez, 1) == 0 ? throw new TimeoutException("lento") : Task.CompletedTask);
+        bus.Suscribir<PedidoCreado>("Analítica", (_, _) =>
+        {
+            if (Interlocked.Increment(ref sanos) == 10) analiticaTermino.TrySetResult(reloj.Elapsed);
+            return Task.CompletedTask;
+        });
+
+        await Callado(async () =>
+        {
+            for (var i = 1; i <= 10; i++) await bus.PublicarAsync(new PedidoCreado(i, 6, i));
+            var tardo = await analiticaTermino.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.True(tardo < TimeSpan.FromSeconds(1), $"Analítica esperó a Facturación: {tardo.TotalMilliseconds:0} ms");
+            await bus.EsperarInactivoAsync(); // y al final, todo se entregó igual
+        });
+
+        Assert.Equal(10, sanos);
+        Assert.Empty(bus.MensajesMuertos);
+    }
+
+    [Fact] // EsperarInactivo sigue significando «todos los receptores terminaron todo»
+    public async Task EsperarInactivo_espera_a_la_fila_mas_lenta()
+    {
+        var bus = new BusEnMemoria();
+        var lentos = 0;
+        bus.Suscribir<PedidoCreado>("Lento", async (_, _) => { await Task.Delay(50); Interlocked.Increment(ref lentos); });
+        bus.Suscribir<PedidoCreado>("Rápido", (_, _) => Task.CompletedTask);
+
+        for (var i = 1; i <= 5; i++) await bus.PublicarAsync(new PedidoCreado(i, 6, i));
+        await bus.EsperarInactivoAsync();
+
+        Assert.Equal(5, lentos);
+    }
 }
