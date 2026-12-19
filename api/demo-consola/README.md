@@ -3,11 +3,11 @@
 > Arquitectura, decisiones, riesgos y dónde va cada cambio: [`ARCHITECTURE.md`](ARCHITECTURE.md). Hacia dónde puede crecer (plataforma, red social, distribuido): [`docs/evolucion.md`](docs/evolucion.md).
 
 Demo para mostrarle a un cliente cómo una tienda online de arte puede crecer sin reescribirse.
-Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero la 17 convierte a Musa en el vendedor #1 de una futura plataforma la 18 garantiza que una obra única nunca se venda dos veces y la 19 registra quién creó cada cosa sin inventarlo.
+Usa las **9 tablas de Musa** y recorre **11 conceptos**, uno por escena. La escena 12 muestra cómo entra un requerimiento nuevo, la 13 recorre un organigrama con recursividad, la 14 introduce variantes (formatos, ediciones, y mañana tallas) sin dejar de vender lo que ya se vende la 15 habla con un ente externo que no controlamos la 16 le pone moneda al dinero la 17 convierte a Musa en el vendedor #1 de una futura plataforma la 18 garantiza que una obra única nunca se venda dos veces la 19 registra quién creó cada cosa sin inventarlo la 20 hace que un evento repetido no produzca dos efectos la 21 abre los pedidos en línea sin que desaparezcan de los reportes la 22 calcula lo que se recomienda sin escribirlo en el producto la 23 negocia precios con una célula nueva y la 24 le paga a los vendedores sin pagar dos veces ni sin firma.
 
 ```bash
 dotnet run --project src/Musa.Demo              # menú interactivo
-dotnet run --project src/Musa.Demo -- --todas   # las 19 escenas seguidas
+dotnet run --project src/Musa.Demo -- --todas   # las 24 escenas seguidas
 dotnet run --project src/Musa.Demo -- --escena 8
 dotnet test                                     # funciones de aptitud: lo que ya funcionaba sigue funcionando
 ```
@@ -35,6 +35,11 @@ export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=***;Tr
 | 11 | Composición sobre herencia | Costo de envío armado con 5 piezas `ICargoEnvio` | `Dominio/Envio.cs` |
 | 12 | **Llega un requerimiento nuevo** | Ventas por "estado" (región en Chile, provincia en Ecuador): glosario, mapeo de ciudades, foto en el pedido, célula de Analítica y el diff | `Escenas/E12_RequerimientoNuevo.cs` |
 | 13 | **Organigrama y recursividad** | `Empleados.JefeID` propuesto: dibujar el árbol, descendientes, ruta hacia arriba con un `while`, ventas por rama y rechazo de ciclos | `Dominio/Organigrama.cs` |
+| 24 | **Liquidaciones** | El sistema propone, una persona firma, el pago ocurre después con clave de idempotencia (la pasarela transfiere y no responde: el reintento no paga dos veces), mensajes muertos y libro mayor de solo agregar | `Liquidaciones/ServicioLiquidaciones.cs` |
+| 23 | **Negociación** | Una célula con turnos, sin retroceder, tope de rondas, vencimiento y un piso que se valida sin revelarse; el acuerdo entra al pedido como foto | `Dominio/Negociacion.cs` |
+| 22 | **Curación como proyección** | «Más vendidos» se calcula escuchando hormonas y se puede tirar y reconstruir; las colecciones guardan IDs y fechas; lo patrocinado se etiqueta | `Curacion/Tendencias.cs` |
+| 21 | **Pedidos en línea** | Sucursal y empleado van juntos o no va ninguno; un INNER JOIN haría desaparecer los pedidos en línea de los reportes sin ningún error (R16) | `Aplicacion/ReporteVentasPorSucursal.cs` |
+| 20 | **Receptores idempotentes** | Con «al menos una vez», el mismo hecho llega dos veces. Sin bandeja de entrada el stock baja 4 en vez de 2; con ella, un solo efecto (R18) | `Mensajeria/BandejaDeEntrada.cs` |
 | 19 | **Creador** | El autor vive dentro del nombre («Modos de Ver - John Berger»); en «Botero - Obra Completa» Botero es el tema, no el autor. Autorías como datos revisados, con el rol en la relación | `Dominio/Creador.cs` |
 | 18 | **Ejemplar y reserva** | Un contador dice cuántas quedan; un ejemplar dice cuál. 200 compradores a la vez por una obra única: la reserva ingenua la vende varias veces, la atómica una sola | `Aplicacion/ServicioEjemplares.cs` |
 | 17 | **Musa, vendedor #1** | De tienda a plataforma: todo lo existente es del vendedor #1; un pedido con una galería se ve como dos sub-pedidos, con comisión y lo que se liquida | `Dominio/Vendedor.cs` |
@@ -150,3 +155,57 @@ Quién hizo cada cosa, sin inventarlo. Es el puente entre el comercio y una futu
 - **Lo que no se sabe no se inventa.** Las autorías se cargan como datos revisados a mano. Las obras de arte de Musa quedan «sin registrar»: los datos no dicen quién las pintó.
 - **Tres conceptos separados.** Creador (catálogo), Vendedor (comercio, escena 17) y Cuenta (identidad).
 - **Sin tocar nada existente.** La autoría es una relación nueva, no una columna en `Productos`. Las 79 pruebas anteriores siguen sin cambios y se suman 6.
+
+## Escena 20: receptores idempotentes
+
+Cierra R18, el riesgo alto antes de cualquier broker.
+
+- **El problema, en vivo.** El mismo `PedidoCreado` y el mismo `PedidoEnviado`, entregados dos veces, como hace un broker "al menos una vez": sin bandeja de entrada, el stock de la acuarela baja de 18 a 14 (no a 16) y Analítica cuenta 2 pedidos.
+- **Identidad (DC21, en parte).** Cada hormona trae un `EventoId` que nace solo con el evento, sin tocar ningún constructor. Un reenvío conserva el id; dos pedidos con el mismo contenido son dos hechos distintos.
+- **Bandeja de entrada (DC22).** Por receptor, recuerda qué ids ya procesó; es atómica (100 entregas simultáneas procesan una). Si el receptor falla, el id se olvida para poder reintentar.
+- **Dónde vive.** El bus la consulta antes de cada receptor, así que los cuatro receptores y las escenas 1–19 no cambiaron. Con un broker, cada consumidor guardaría su bandeja en la misma transacción que su efecto: en SQL, una tabla `(Receptor, EventoId)` con clave primaria.
+- **La prueba fija también el problema.** `IdempotenciaTests` corre el mismo escenario sin bandeja (stock −4) y con bandeja (stock −2).
+
+## Escena 21: pedidos en línea
+
+Cierra R16, que bloqueaba vender con una galería real.
+
+- **El supuesto.** `Pedidos.SucursalID` y `EmpleadoID` son NOT NULL: toda venta ocurría en un local y la registraba un empleado. Un pedido en línea a una galería no tiene ninguno de los dos.
+- **La regla.** Los dos o ninguno: mostrador (los de siempre) o en línea (`Pedido.EnLinea`). En el caso de uso, una solicitud a medias es un `Resultado.Falla`; en el constructor, un error de programación que lanza, como el `CHECK` que lo prohibiría en la base.
+- **Sin tocar a nadie.** `SucursalId` y `EmpleadoId` pasan a `int?`, y un `int` entra donde se espera `int?`: las escenas 1–20 y sus pruebas no cambiaron.
+- **El riesgo de verdad estaba en los reportes.** Un `INNER JOIN` con `Sucursales` hace desaparecer los pedidos en línea sin dar ningún error. `ReporteVentasPorSucursal` usa la versión `LEFT JOIN` con una fila "En línea", y una prueba exige que la suma del reporte sea la suma de los pedidos.
+- **En la base**, un solo despliegue: `ALTER COLUMN … NULL`, el `CHECK` de los dos o ninguno y, antes de desplegar, revisar cada `INNER JOIN` con `Sucursales` o `Empleados` en reportes y vistas.
+- **Pendiente.** El envío de un pedido en línea sale desde el país del vendedor, no de una sucursal.
+
+## Escena 22: curación como proyección
+
+El primer contexto de la plataforma con carpeta propia: `Curacion/`.
+
+- **La regla.** Lo que se recomienda nunca se escribe en el producto: nada de `Productos.EsBestseller` ni `EsRecomendado`, que serían una migración y un `UPDATE` masivo por cada idea de marketing.
+- **Más vendidos es una proyección.** `Tendencias` escucha `PedidoEnviado` en el bus (en silencio, sin ensuciar la consola) y mantiene su propia vista. La bandeja de entrada de la escena 20 la protege de duplicados.
+- **Desechable.** `Tendencias.Reconstruir` la vuelve a calcular desde los pedidos guardados; en la corrida completa, con 18 pedidos, coincide con la vista en vivo.
+- **Colecciones curadas** (ejemplos): autor, fechas (una exposición tiene inicio y fin) y solo IDs. Si un producto deja de existir, la colección lo omite; el catálogo nunca supo que fue curado.
+- **Lo pagado se etiqueta.** Una "galería de la semana" pagada (un Boost de Artsper) se muestra como PATROCINADA y no se mezcla con "más vendidos".
+- **Vigilado.** `CuracionTests` revisa, sobre el IL, que `Curacion/` no dependa de servicios, repositorios, el bus ni la consola.
+
+## Escena 23: negociación
+
+"Prix négociés" de Artsper, como una célula nueva con su propia membrana.
+
+- **Caso más simple.** Comprar a precio de lista es una negociación de cero rondas: `AgregarLinea`, como siempre.
+- **Las reglas viven en la célula.** Turnos (nadie propone dos veces seguidas), no retroceder (el comprador no baja su oferta; el vendedor no sube su contraoferta), entre 0 y el precio de lista, tope de rondas (el sistema corta) y vencimiento.
+- **Un piso que nunca se revela.** El vendedor tiene un mínimo; el sistema lo usa para validar contraofertas y aceptaciones, pero ningún mensaje lo dice y ningún miembro público lo expone (una prueba lo revisa por reflexión).
+- **El acuerdo es para un cliente y una variante**, con 24 horas de vigencia. `Pedido.AgregarAcordado` rechaza un acuerdo ajeno, vencido o repetido, y guarda el precio como foto con `NegociacionId`. La comisión de la escena 17 sale sola sobre el precio acordado: $165 → $33 para Musa, $132 a liquidar.
+- **Lo que no decide.** G9 (¿el piso es por variante o por negociación?), el uso único de un acuerdo entre pedidos (necesita un registro atómico, como la reserva) y negociar piezas únicas (combinar con la reserva; la membrana lo rechaza por ahora).
+
+## Escena 24: liquidaciones
+
+Pagarle a un vendedor mueve dinero de **terceros**. Por eso aquí se juntan todas las reglas que venían escritas.
+
+- **El sistema propone.** `Liquidacion.Proponer` toma solo los pedidos despachados y, de cada uno, solo el sub-pedido del vendedor: subtotal − comisión = neto. Del pedido #917, el bloc de Musa no aparece.
+- **Una persona firma.** "sistema" o un nombre vacío no aprueban; nada se marca pagado sin aprobación.
+- **Bandeja de salida (DC23).** Aprobar y encolar la orden de pago son un solo paso; el pago ocurre en una vuelta posterior. Si el proceso se cae en medio, la orden sigue ahí.
+- **La trampa clásica.** La pasarela transfiere y se corta la respuesta. El reintento lleva la misma clave de idempotencia (`liquidacion-1`), la pasarela la reconoce y **no** paga dos veces.
+- **Mensajes muertos (R19).** Tras 3 fallas, la orden sale de la bandeja y queda a la vista de una persona; la liquidación sigue firmada, no pagada.
+- **Libro mayor de solo agregar.** Un error se corrige con un reverso y un asiento nuevo; el historial muestra los tres. En SQL: `DENY UPDATE, DELETE`.
+- **Vigilado.** `LiquidacionTests` cubre todo lo anterior y revisa, sobre el IL, que el módulo no dependa de la consola ni de HTTP.

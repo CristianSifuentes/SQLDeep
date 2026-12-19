@@ -54,14 +54,14 @@ public class NucleoLimpioTests
     private static bool EsProhibido(Type t) =>
         TiposProhibidos.Contains(t) || EspaciosProhibidos.Any(e => t.Namespace?.StartsWith(e) == true);
 
-    private static Type RaizDe(Type t) => t.DeclaringType is null ? t : RaizDe(t.DeclaringType); // closures y async → su clase
+    internal static Type RaizDe(Type t) => t.DeclaringType is null ? t : RaizDe(t.DeclaringType); // closures y async → su clase
 
     // ── Lectura de dependencias: firmas + IL ───────────────────────────────────────────
 
     private const BindingFlags Todo = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
                                       | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-    private static IEnumerable<Type> Referencias(Type tipo)
+    internal static IEnumerable<Type> Referencias(Type tipo)
     {
         var tipos = new List<Type?> { tipo.BaseType };
         tipos.AddRange(tipo.GetInterfaces());
