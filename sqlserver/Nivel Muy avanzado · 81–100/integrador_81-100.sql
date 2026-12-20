@@ -259,9 +259,11 @@ BEGIN
     ),
     Puntajes AS (
         SELECT r.*,
-               NTILE(5) OVER (ORDER BY r.Recencia DESC)  AS R,            -- [Ej. 83] 5 = compró hace poco
-               NTILE(5) OVER (ORDER BY r.Frecuencia)     AS F,            --          5 = compra mucho
-               NTILE(5) OVER (ORDER BY r.Monetario)      AS M,            --          5 = gasta mucho
+               NTILE(5) OVER (ORDER BY r.Recencia DESC, r.ClienteID)  AS R,  -- [Ej. 83] 5 = compró hace poco
+                                                                         -- (ClienteID desempata: sin él, NTILE reparte
+                                                                         --  los empates al azar y cambia entre motores)
+               NTILE(5) OVER (ORDER BY r.Frecuencia, r.ClienteID) AS F,           --          5 = compra mucho
+               NTILE(5) OVER (ORDER BY r.Monetario, r.ClienteID) AS M,           --          5 = gasta mucho
                SUM(r.Monetario) OVER (ORDER BY r.Monetario DESC, r.ClienteID
                                       ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
                  * 100.0 / SUM(r.Monetario) OVER ()       AS PctAcumPrevio  -- [Ej. 86] % acumulado ANTES de este cliente
