@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Musa.Consultas.Application\Musa.Consultas.Application.csproj" />
+  </ItemGroup>
+
+  <!-- El proveedor de SQL Server vive SOLO aquí: Application no sabe qué base hay detrás. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

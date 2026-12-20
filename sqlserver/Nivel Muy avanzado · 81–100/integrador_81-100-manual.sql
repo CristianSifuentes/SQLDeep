@@ -72,6 +72,8 @@ on v.SucursalID = suc.SucursalID
 where v.FechaPedido >= @iniPrev 
 GROUP BY suc.NombreSucursal order by 2 desc;
 
+--La función CHOOSE en SQL Server (Transact-SQL) devuelve el elemento ubicado en la posición indicada (índice basado en 1) de una lista de valores
+
 
 
 

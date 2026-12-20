@@ -13,6 +13,10 @@
     <Project Path="src/Modules/Catalogo/Musa.Catalogo.Domain/Musa.Catalogo.Domain.csproj" />
     <Project Path="src/Modules/Catalogo/Musa.Catalogo.Infrastructure/Musa.Catalogo.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Consultas/">
+    <Project Path="src/Modules/Consultas/Musa.Consultas.Application/Musa.Consultas.Application.csproj" />
+    <Project Path="src/Modules/Consultas/Musa.Consultas.Infrastructure/Musa.Consultas.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Notificaciones/">
     <Project Path="src/Modules/Notificaciones/Musa.Notificaciones/Musa.Notificaciones.csproj" />
   </Folder>
@@ -21,5 +25,8 @@
     <Project Path="src/Modules/Ventas/Musa.Ventas.Contracts/Musa.Ventas.Contracts.csproj" />
     <Project Path="src/Modules/Ventas/Musa.Ventas.Domain/Musa.Ventas.Domain.csproj" />
     <Project Path="src/Modules/Ventas/Musa.Ventas.Infrastructure/Musa.Ventas.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Musa.Consultas.Tests/Musa.Consultas.Tests.csproj" />
   </Folder>
 </Solution>

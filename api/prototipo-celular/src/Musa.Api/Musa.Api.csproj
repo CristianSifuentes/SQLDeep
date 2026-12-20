@@ -4,6 +4,7 @@
     <ProjectReference Include="..\Modules\Catalogo\Musa.Catalogo.Infrastructure\Musa.Catalogo.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Ventas\Musa.Ventas.Infrastructure\Musa.Ventas.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Notificaciones\Musa.Notificaciones\Musa.Notificaciones.csproj" />
+    <ProjectReference Include="..\Modules\Consultas\Musa.Consultas.Infrastructure\Musa.Consultas.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

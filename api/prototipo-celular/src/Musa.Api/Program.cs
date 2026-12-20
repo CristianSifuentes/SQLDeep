@@ -1,6 +1,7 @@
 using Musa.Api;
 using Musa.Catalogo.Contracts;
 using Musa.Catalogo.Infrastructure;
+using Musa.Consultas.Infrastructure;
 using Musa.Messaging;
 using Musa.Notificaciones;
 using Musa.Ventas.Application;
@@ -15,6 +16,7 @@ builder.Services.AddBusEnMemoria();
 builder.Services.AddCatalogoModule();
 builder.Services.AddVentasModule();
 builder.Services.AddNotificaciones();
+builder.Services.AddConsultasModule(builder.Configuration);   // lecturas con LINQ + EF Core (ConnectionStrings:Musa o MUSA_CONN)
 
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -64,5 +66,8 @@ app.MapPost("/api/pedidos", async (CrearPedidoCommand cmd, CrearPedidoHandler ha
     .ProducesProblem(StatusCodes.Status400BadRequest)
     .ProducesProblem(StatusCodes.Status404NotFound)
     .ProducesProblem(StatusCodes.Status409Conflict);
+
+// Célula Consultas: los ejercicios de SQL en LINQ y lecturas para la API (ver EndpointsConsultas.cs).
+app.MapConsultas();
 
 app.Run();
