@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musa · Escritorio</title>
+<style>
+  :root {
+    --fondo: #e9e4d8; --punto: #d6cfbf; --papel: #fbf9f4; --tinta: #1f1d1a; --tenue: #6b655b; --borde: #2b2824;
+    --barra: #2b2824; --barra-texto: #f4efe4; --acento: #b4432f; --acento-suave: #f3d9cf; --ok: #2f7a4f; --mal: #b4432f;
+    --sel: #fff3c4; --sombra: 6px 6px 0 rgba(31, 29, 26, .18);
+    --traducida: #2f6f9f; --hibrida: #8a5a12; --nativa: #6d3f8f;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --ui: -apple-system, "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #1d1c1a; --punto: #2b2a27; --papel: #2a2825; --tinta: #ece6da; --tenue: #a39b8d; --borde: #0d0c0b;
+      --barra: #0d0c0b; --barra-texto: #ece6da; --acento: #e07a5f; --acento-suave: #4a2d25; --sel: #4a4224;
+      --sombra: 6px 6px 0 rgba(0, 0, 0, .45); --traducida: #7fb3dc; --hibrida: #e0b36a; --nativa: #c39be0; --ok: #7fc79c; --mal: #e07a5f;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.4 var(--ui); color: var(--tinta); overflow: hidden;
+    background: var(--fondo) radial-gradient(var(--punto) 1px, transparent 1px) 0 0 / 18px 18px;
+  }
+  /* ── Barra de menú ── */
+  #barra {
+    position: fixed; inset: 0 0 auto 0; height: 30px; display: flex; align-items: center; gap: 18px; padding: 0 14px;
+    background: var(--barra); color: var(--barra-texto); font-size: 13px; z-index: 100000; user-select: none;
+  }
+  #barra b { font-family: var(--sans); font-size: 15px; letter-spacing: .5px; }
+  #barra .derecha { margin-left: auto; display: flex; gap: 16px; align-items: center; }
+  #pulso { width: 9px; height: 9px; border-radius: 50%; background: var(--tenue); display: inline-block; transition: background .3s; }
+  #pulso.latido { background: var(--acento); box-shadow: 0 0 0 4px rgba(224, 122, 95, .3); }
+  /* ── Íconos del escritorio ── */
+  #iconos { position: fixed; top: 46px; left: 14px; display: grid; grid-template-columns: repeat(2, 92px); gap: 8px 6px; z-index: 1; }
+  .icono { width: 92px; padding: 6px 2px; text-align: center; cursor: default; border-radius: 4px; user-select: none; background: none; border: 0; color: inherit; font: inherit; }
+  .icono:hover, .icono:focus-visible { background: rgba(0, 0, 0, .07); outline: none; }
+  .icono .dibujo {
+    width: 46px; height: 40px; margin: 0 auto 4px; border: 2px solid var(--borde); background: var(--papel);
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, .15); display: grid; place-items: center; font: 600 18px var(--sans);
+  }
+  .icono.celula .dibujo { border-radius: 50%; }
+  .icono small { display: block; font-size: 12px; line-height: 1.2; }
+  /* ── Ventanas ── */
+  .ventana {
+    position: absolute; min-width: 320px; min-height: 160px; background: var(--papel); border: 2px solid var(--borde);
+    box-shadow: var(--sombra); display: flex; flex-direction: column; resize: both; overflow: hidden;
+  }
+  .ventana.activa .titulo { background: repeating-linear-gradient(0deg, var(--borde) 0 2px, var(--papel) 2px 4px); }
+  .titulo { height: 26px; flex: none; display: flex; align-items: center; justify-content: center; border-bottom: 2px solid var(--borde); cursor: move; user-select: none; position: relative; }
+  .titulo span { background: var(--papel); padding: 0 10px; font: 600 14px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80%; }
+  .titulo button { position: absolute; left: 6px; width: 16px; height: 16px; border: 2px solid var(--borde); background: var(--papel); padding: 0; cursor: pointer; }
+  .titulo button:hover { background: var(--acento); }
+  .cuerpo { flex: 1; overflow: auto; padding: 10px 12px; }
+  .pie { flex: none; border-top: 1px solid var(--punto); padding: 5px 12px; font-size: 12px; color: var(--tenue); display: flex; gap: 10px; align-items: center; }
+  /* ── Controles ── */
+  button.b, input, select, textarea { font: inherit; color: inherit; }
+  button.b { border: 2px solid var(--borde); background: var(--papel); padding: 2px 10px; border-radius: 10px; cursor: pointer; }
+  button.b:hover { background: var(--sel); }
+  button.b.primario { background: var(--tinta); color: var(--papel); }
+  button.b.peligro:hover { background: var(--acento); color: #fff; }
+  input, select, textarea { border: 1px solid var(--tenue); background: var(--papel); padding: 3px 6px; border-radius: 3px; }
+  textarea { font-family: var(--mono); font-size: 12px; width: 100%; }
+  .fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .fila input[type=search] { flex: 1; min-width: 140px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--punto); white-space: nowrap; }
+  th { position: sticky; top: -10px; background: var(--papel); font-weight: 600; border-bottom: 2px solid var(--borde); }
+  th.ordenable { cursor: pointer; }
+  th.ordenable:hover { color: var(--acento); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody tr { cursor: default; }
+  tbody tr:hover { background: var(--sel); }
+  .nulo { color: var(--tenue); font-style: italic; }
+  .etiqueta { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: 11px; border: 1px solid currentColor; }
+  .Traducida { color: var(--traducida); } .Hibrida { color: var(--hibrida); } .Nativa { color: var(--nativa); }
+  pre { font: 12px/1.45 var(--mono); background: rgba(0, 0, 0, .04); border: 1px solid var(--punto); padding: 8px; white-space: pre-wrap; word-break: break-word; margin: 4px 0 10px; }
+  h3 { font: 600 15px var(--sans); margin: 12px 0 4px; }
+  h3:first-child { margin-top: 0; }
+  .tenue { color: var(--tenue); }
+  .error { color: var(--mal); }
+  .ok { color: var(--ok); }
+  form.ficha { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; align-items: center; }
+  form.ficha label { font-size: 12px; color: var(--tenue); text-align: right; }
+  .problema { border-left: 4px solid var(--mal); background: var(--acento-suave); padding: 6px 10px; margin: 8px 0; white-space: pre-wrap; }
+  /* Dynabook */
+  .dyna { display: grid; grid-template-columns: 250px 1fr; gap: 12px; height: 100%; }
+  .indice { overflow: auto; border-right: 1px solid var(--punto); padding-right: 8px; }
+  .indice h4 { font: 600 13px var(--sans); margin: 10px 0 2px; position: sticky; top: 0; background: var(--papel); }
+  .indice button { display: flex; gap: 6px; width: 100%; text-align: left; background: none; border: 0; padding: 3px 4px; cursor: pointer; border-radius: 3px; color: inherit; font: inherit; font-size: 12.5px; }
+  .indice button:hover, .indice button.actual { background: var(--sel); }
+  .indice .n { font-variant-numeric: tabular-nums; color: var(--tenue); min-width: 24px; }
+  .latido { border-left: 3px solid var(--acento); padding-left: 8px; margin-bottom: 8px; }
+  /* Microscopio */
+  .placa { position: relative; height: 230px; border: 1px solid var(--punto); border-radius: 50%/30%; margin-bottom: 10px; background: radial-gradient(ellipse at center, rgba(255, 255, 255, .25), transparent 70%); }
+  .cel { position: absolute; width: 96px; height: 96px; border-radius: 50%; border: 2px solid var(--borde); background: var(--papel); display: grid; place-items: center; text-align: center; font: 600 12px var(--sans); transition: transform .25s, box-shadow .25s; }
+  .cel.procariota { border-style: dashed; }
+  .cel.viva { transform: scale(1.12); box-shadow: 0 0 0 8px var(--acento-suave); }
+  .cel small { display: block; font: 10px var(--ui); color: var(--tenue); }
+  .hormona { font: 12px var(--mono); padding: 3px 0; border-bottom: 1px dashed var(--punto); }
+  .hormona b { color: var(--acento); }
+  .medidor { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .medidor div { border: 1px solid var(--punto); padding: 6px 8px; }
+  .medidor b { display: block; font: 600 18px var(--sans); font-variant-numeric: tabular-nums; }
+  .medidor span { font-size: 11px; color: var(--tenue); }
+  @media (max-width: 700px) {
+    #iconos { grid-template-columns: repeat(4, 1fr); left: 8px; right: 8px; }
+    .icono { width: auto; }
+    .ventana { left: 8px !important; right: 8px; width: auto !important; top: 300px !important; }
+    .dyna { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="barra">
+  <b>❦ Musa</b><span>Escritorio</span>
+  <span class="tenue" id="estadoBase">conectando…</span>
+  <div class="derecha">
+    <span title="Hormonas observadas"><span id="pulso"></span> <span id="hormonasCuenta">0</span> hormonas</span>
+    <span id="sqlCuenta" title="Comandos SQL desde el arranque">0 SQL</span>
+    <a href="/swagger" style="color:inherit">Swagger</a>
+    <span id="reloj"></span>
+  </div>
+</div>
+<div id="iconos"></div>
+
+<script>
+"use strict";
+// ═══ Kay, Xerox PARC: la pantalla como una mesa de trabajo. Cada tabla es una hoja (ventana) que se mueve, se apila
+// y se manipula directamente. No hay un framework: el DOM, fetch y EventSource alcanzan.
+
+const $ = (sel, raiz = document) => raiz.querySelector(sel);
+const el = (tag, props = {}, ...hijos) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const h of hijos.flat()) if (h !== null && h !== undefined && h !== false) e.append(h instanceof Node ? h : String(h));
+  return e;
+};
+
+async function api(metodo, ruta, cuerpo, tipo = "application/json") {
+  const opciones = { method: metodo, headers: {} };
+  if (cuerpo !== undefined) { opciones.headers["content-type"] = tipo; opciones.body = tipo === "application/json" ? JSON.stringify(cuerpo) : cuerpo; }
+  const r = await fetch(ruta, opciones);
+  const texto = await r.text();
+  let datos = null;
+  try { datos = texto ? JSON.parse(texto) : null; } catch { datos = texto; }
+  if (!r.ok) throw Object.assign(new Error(datos?.title ?? r.statusText), { estado: r.status, datos });
+  return datos;
+}
+
+function problema(err) {
+  const d = err.datos;
+  const detalle = d?.errors ? Object.entries(d.errors).map(([c, m]) => `${c}: ${m.join(" ")}`).join("\n") : (d?.detail ?? err.message);
+  return el("div", { class: "problema" }, el("b", {}, `${err.estado ?? ""} ${d?.title ?? "Error"}`), "\n", detalle);
+}
+
+const formato = new Intl.NumberFormat("es", { maximumFractionDigits: 2 });
+function celda(valor, tipo) {
+  if (valor === null || valor === undefined) return el("td", { class: "nulo" }, "null");
+  if (typeof valor === "number") return el("td", { class: "num" }, formato.format(valor));
+  if (typeof valor === "boolean") return el("td", {}, valor ? "✓" : "—");
+  if (typeof valor === "object") return el("td", {}, JSON.stringify(valor));
+  if (tipo === "fechaHora" || /^\d{4}-\d\d-\d\dT/.test(valor)) return el("td", {}, String(valor).replace("T", " ").slice(0, 19));
+  return el("td", {}, valor);
+}
+
+function tabla(filas, { columnas, alClic, ordenables = [], orden, alOrdenar } = {}) {
+  if (!filas?.length) return el("p", { class: "tenue" }, "Sin filas.");
+  const cols = columnas ?? Object.keys(filas[0]);
+  const thead = el("thead", {}, el("tr", {}, cols.map(c => {
+    const puede = ordenables.includes(c);
+    const marca = orden === c ? " ▲" : orden === "-" + c ? " ▼" : "";
+    return el("th", { class: (puede ? "ordenable " : "") + (typeof filas[0][c] === "number" ? "num" : ""), onclick: puede ? () => alOrdenar(c) : null }, c + marca);
+  })));
+  const tbody = el("tbody", {}, filas.map(f => el("tr", { onclick: alClic ? () => alClic(f) : null }, cols.map(c => celda(f[c])))));
+  return el("table", {}, thead, tbody);
+}
+
+// ── Ventanas ──
+let zTope = 10, desplazamiento = 0;
+const abiertas = new Map();
+function ventana(id, titulo, { ancho = 640, alto = 420, alCerrar } = {}) {
+  if (abiertas.has(id)) { const w = abiertas.get(id); enfocar(w.marco); return w; }
+  const cuerpo = el("div", { class: "cuerpo" });
+  const pie = el("div", { class: "pie" });
+  const cerrar = el("button", { title: "Cerrar", "aria-label": "Cerrar" });
+  const barra = el("div", { class: "titulo" }, cerrar, el("span", {}, titulo));
+  const marco = el("section", { class: "ventana", role: "dialog", "aria-label": titulo }, barra, cuerpo, pie);
+  const x = 220 + (desplazamiento % 8) * 28, y = 46 + (desplazamiento % 8) * 24;
+  desplazamiento++;
+  Object.assign(marco.style, { left: x + "px", top: y + "px", width: Math.min(ancho, innerWidth - x - 16) + "px", height: Math.min(alto, innerHeight - y - 16) + "px" });
+  document.body.append(marco);
+  enfocar(marco);
+  marco.addEventListener("pointerdown", () => enfocar(marco));
+  cerrar.addEventListener("click", e => { e.stopPropagation(); marco.remove(); abiertas.delete(id); alCerrar?.(); });
+  barra.addEventListener("pointerdown", e => {          // manipulación directa: arrastrar la hoja
+    if (e.target === cerrar) return;
+    const dx = e.clientX - marco.offsetLeft, dy = e.clientY - marco.offsetTop;
+    const mover = m => { marco.style.left = Math.max(0, m.clientX - dx) + "px"; marco.style.top = Math.max(30, m.clientY - dy) + "px"; };
+    const soltar = () => { removeEventListener("pointermove", mover); removeEventListener("pointerup", soltar); };
+    addEventListener("pointermove", mover); addEventListener("pointerup", soltar);
+  });
+  const w = { marco, cuerpo, pie, titulo: t => ($("span", barra).textContent = t) };
+  abiertas.set(id, w);
+  return w;
+}
+function enfocar(marco) {
+  document.querySelectorAll(".ventana.activa").forEach(v => v.classList.remove("activa"));
+  marco.classList.add("activa");
+  marco.style.zIndex = ++zTope;
+}
+
+// ═══ Hojas de tabla: dibujadas a partir del ESQUEMA que el ribosoma lee del modelo de EF ═══
+const RECURSOS = [
+  { id: "paises", nombre: "Países", ruta: "/api/organizacion/paises", celula: "Organización", letra: "P" },
+  { id: "sucursales", nombre: "Sucursales", ruta: "/api/organizacion/sucursales", celula: "Organización", letra: "S" },
+  { id: "empleados", nombre: "Empleados", ruta: "/api/organizacion/empleados", celula: "Organización", letra: "E" },
+  { id: "tipos", nombre: "Tipos de cliente", ruta: "/api/clientes/tipos", celula: "Clientes", letra: "T" },
+  { id: "clientes", nombre: "Clientes", ruta: "/api/clientes/clientes", celula: "Clientes", letra: "C" },
+  { id: "categorias", nombre: "Categorías", ruta: "/api/catalogo/categorias", celula: "Catálogo", letra: "K" },
+  { id: "obras", nombre: "Obras", ruta: "/api/catalogo/obras", celula: "Catálogo", letra: "O" },
+  { id: "pedidos", nombre: "Pedidos", ruta: "/api/ventas/pedidos", celula: "Ventas", letra: "V" },
+];
+
+async function abrirRecurso(r) {
+  const w = ventana("rec-" + r.id, `${r.nombre} · célula ${r.celula}`, { ancho: 760, alto: 460 });
+  if (w.cargado) return;
+  w.cargado = true;
+  let esquema;
+  try { esquema = await api("GET", r.ruta + "/_esquema"); } catch (e) { w.cuerpo.replaceChildren(problema(e)); return; }
+  const estado = { buscar: "", orden: "", filas: [], siguiente: null, total: 0 };
+  const buscador = el("input", { type: "search", placeholder: "Buscar en las columnas de texto…", "aria-label": "Buscar" });
+  const zona = el("div");
+  const caps = String(esquema.capacidades);
+  const puedeAlta = caps.includes("Alta") || caps === "Todas";
+  const acciones = el("div", { class: "fila" }, buscador,
+    puedeAlta ? el("button", { class: "b primario", onclick: () => ficha(r, esquema, null, recargar) }, "Nuevo") : null,
+    r.id === "pedidos" ? el("button", { class: "b primario", onclick: () => nuevoPedido(recargar) }, "Nuevo pedido") : null,
+    r.id === "obras" ? el("button", { class: "b primario", onclick: () => nuevaObra(recargar) }, "Catalogar obra") : null,
+    r.id === "obras" ? el("button", { class: "b", onclick: () => importar(recargar) }, "Importar CSV") : null);
+  const mas = el("button", { class: "b", onclick: () => cargar(true) }, "Más…");
+  w.cuerpo.replaceChildren(acciones, zona);
+  w.pie.replaceChildren(el("span", { id: "" }), mas);
+  let espera;
+  buscador.addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(() => { estado.buscar = buscador.value; recargar(); }, 250); });
+  const ordenables = esquema.campos.filter(c => c.ordenable).map(c => c.nombre);
+
+  async function cargar(seguir) {
+    const q = new URLSearchParams({ tamano: 25 });
+    if (estado.buscar) q.set("buscar", estado.buscar);
+    if (estado.orden) q.set("orden", estado.orden);
+    if (seguir && estado.siguiente) q.set("cursor", estado.siguiente);
+    try {
+      const p = await api("GET", `${r.ruta}?${q}`);
+      estado.filas = seguir ? estado.filas.concat(p.filas) : p.filas;
+      estado.siguiente = p.siguiente; estado.total = p.total;
+      zona.replaceChildren(tabla(estado.filas, {
+        columnas: esquema.campos.map(c => c.nombre), ordenables, orden: estado.orden,
+        alOrdenar: c => { estado.orden = estado.orden === c ? "-" + c : c; recargar(); },
+        alClic: f => r.id === "pedidos" ? abrirPedido(f.pedidoId, recargar) : r.id === "obras" ? abrirObra(f, recargar) : ficha(r, esquema, f, recargar),
+      }));
+      w.pie.firstChild.textContent = `${estado.filas.length} de ${estado.total} · paginación keyset (cursor) · orden: ${estado.orden || esquema.clave}`;
+      mas.disabled = !estado.siguiente;
+    } catch (e) { zona.replaceChildren(problema(e)); }
+  }
+  function recargar() { estado.siguiente = null; cargar(false); }
+  recargar();
+}
+
+function control(campo, valor) {
+  const v = valor ?? "";
+  if (campo.tipo === "booleano") return el("input", { type: "checkbox", name: campo.nombre, checked: valor ?? true });
+  const tipo = { entero: "number", decimal: "number", fecha: "date", fechaHora: "datetime-local" }[campo.tipo] ?? "text";
+  return el("input", { type: tipo, name: campo.nombre, value: tipo === "datetime-local" ? String(v).slice(0, 16) : v, step: campo.tipo === "decimal" ? "0.01" : null, maxlength: campo.largo, required: campo.requerido });
+}
+
+function leerFicha(form, esquema) {
+  const o = {};
+  for (const c of esquema.campos) {
+    if (c.esClave) continue;
+    const i = form.elements[c.nombre];
+    if (!i) continue;
+    if (c.tipo === "booleano") o[c.nombre] = i.checked;
+    else if (c.tipo === "entero") o[c.nombre] = i.value === "" ? null : parseInt(i.value, 10);
+    else if (c.tipo === "decimal") o[c.nombre] = i.value === "" ? null : parseFloat(i.value);
+    else o[c.nombre] = i.value === "" ? null : i.value;
+  }
+  return o;
+}
+
+function ficha(r, esquema, fila, alGuardar) {
+  const id = fila?.[esquema.clave];
+  const w = ventana(`ficha-${r.id}-${id ?? "nueva"}`, id ? `${r.nombre} #${id}` : `Nuevo · ${r.nombre}`, { ancho: 460, alto: 420 });
+  const caps = String(esquema.capacidades);
+  const form = el("form", { class: "ficha" }, esquema.campos.filter(c => !c.esClave).flatMap(c => [
+    el("label", { for: "" }, c.nombre + (c.requerido ? " *" : "") + (c.referencia ? ` → ${c.referencia}` : "")), control(c, fila?.[c.nombre])]));
+  const salida = el("div");
+  const guardar = el("button", { class: "b primario", type: "submit" }, id ? "Guardar" : "Crear");
+  const borrar = id && (caps.includes("Baja") || caps === "Todas")
+    ? el("button", { class: "b peligro", type: "button", onclick: async () => {
+        if (!confirm(`¿Borrar ${r.nombre} #${id}?`)) return;
+        try { await api("DELETE", `${r.ruta}/${id}`); w.marco.remove(); abiertas.delete(`ficha-${r.id}-${id}`); alGuardar(); }
+        catch (e) { salida.replaceChildren(problema(e)); }
+      } }, "Borrar") : null;
+  form.append(el("span"), el("div", { class: "fila" }, guardar, borrar));
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    try {
+      const datos = await api(id ? "PUT" : "POST", id ? `${r.ruta}/${id}` : r.ruta, leerFicha(form, esquema));
+      salida.replaceChildren(el("p", { class: "ok" }, `✓ Guardado (#${datos[esquema.clave]}). La célula liberó la hormona CelulaModificada.`));
+      alGuardar();
+    } catch (err) { salida.replaceChildren(problema(err)); }
+  });
+  w.cuerpo.replaceChildren(form, salida);
+  w.pie.replaceChildren(el("span", {}, "Validan: el modelo de EF (obligatorio, largo), IValidable y, al final, la base (FK, UNIQUE, CHECK)."));
+}
+
+// ── Obras: el ADN de Catálogo decide (precio, stock, retirar) ──
+function abrirObra(obra, alCambiar) {
+  const w = ventana("obra-" + obra.productoId, `Obra #${obra.productoId} · ${obra.nombre}`, { ancho: 520, alto: 420 });
+  const salida = el("div");
+  const precio = el("input", { type: "number", step: "0.01", value: obra.precio, "aria-label": "Precio" });
+  const cantidad = el("input", { type: "number", value: 1, min: 1, "aria-label": "Cantidad" });
+  const ejecutar = async (metodo, ruta, cuerpo) => {
+    try { const d = await api(metodo, ruta, cuerpo); salida.replaceChildren(el("pre", {}, JSON.stringify(d, null, 2))); alCambiar(); }
+    catch (e) { salida.replaceChildren(problema(e)); }
+  };
+  const base = `/api/catalogo/obras/${obra.productoId}`;
+  w.cuerpo.replaceChildren(
+    tabla([obra]),
+    el("h3", {}, "Casos de uso (el dominio valida, no el formulario)"),
+    el("div", { class: "fila" }, "Precio", precio, el("button", { class: "b", onclick: () => ejecutar("PUT", base + "/precio", { precio: +precio.value }) }, "Cambiar precio")),
+    el("div", { class: "fila" }, "Cantidad", cantidad,
+      el("button", { class: "b", onclick: () => ejecutar("POST", base + "/reponer", { cantidad: +cantidad.value }) }, "Reponer"),
+      el("button", { class: "b", onclick: () => ejecutar("POST", base + "/reservar", { cantidad: +cantidad.value }) }, "Reservar (ej. 95)")),
+    el("div", { class: "fila" },
+      el("button", { class: "b", onclick: () => ejecutar("POST", base + (obra.activa ? "/retirar" : "/reactivar")) }, obra.activa ? "Retirar de la venta" : "Reactivar"),
+      el("button", { class: "b", onclick: () => ejecutar("POST", `/api/organismo/experimentos/concurrencia?productoId=${obra.productoId}&compradores=20`) }, "20 compradores a la vez")),
+    salida);
+  w.pie.replaceChildren(el("span", {}, "Cambiar el precio libera PrecioActualizado: míralo en el Microscopio y en la auditoría."));
+}
+
+function nuevaObra(alCrear) {
+  const w = ventana("obra-nueva", "Catalogar obra", { ancho: 440, alto: 360 });
+  const campos = [["codigo", "text", "PINT-099"], ["nombre", "text", ""], ["categoriaId", "number", 1], ["precio", "number", 100], ["stock", "number", 10], ["descripcion", "text", ""]];
+  const form = el("form", { class: "ficha" }, campos.flatMap(([n, t, v]) => [el("label", {}, n), el("input", { name: n, type: t, value: v, step: n === "precio" ? "0.01" : null })]));
+  const salida = el("div");
+  form.append(el("span"), el("button", { class: "b primario" }, "Catalogar"));
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = form.elements;
+    try {
+      const d = await api("POST", "/api/catalogo/obras", { codigo: f.codigo.value, nombre: f.nombre.value, categoriaId: +f.categoriaId.value, precio: +f.precio.value, stock: +f.stock.value, descripcion: f.descripcion.value || null });
+      salida.replaceChildren(el("p", { class: "ok" }, `✓ Obra #${d.productoId} catalogada.`)); alCrear();
+    } catch (err) { salida.replaceChildren(problema(err)); }
+  });
+  w.cuerpo.replaceChildren(form, salida);
+}
+
+function importar(alTerminar) {
+  const w = ventana("importar", "Importar CSV · MERGE (ej. 76)", { ancho: 620, alto: 440 });
+  const texto = el("textarea", { rows: 7 }, "CodigoProducto,NombreProducto,CategoriaID,Precio,Stock\nPINT-002,Acuarela Puerto de Valparaíso,1,359.99,50\nLIB-005,Guayasamín - Obra Esencial,6,19.99,120\nILUS-005,Lámina Colibríes de Colombia,8,29.99,80");
+  const salida = el("div");
+  const correr = async simular => {
+    if (!simular && !confirm("Esto ESCRIBE en la base. ¿Aplicar el MERGE?")) return;
+    try { salida.replaceChildren(tabla(await api("POST", `/api/catalogo/importar?simular=${simular}`, texto.value, "text/csv"))); if (!simular) alTerminar(); }
+    catch (e) { salida.replaceChildren(problema(e)); }
+  };
+  w.cuerpo.replaceChildren(texto, el("div", { class: "fila" },
+    el("button", { class: "b primario", onclick: () => correr(true) }, "Simular"), el("button", { class: "b peligro", onclick: () => correr(false) }, "Aplicar")), salida);
+  w.pie.replaceChildren(el("span", {}, "LectorCsv: un ref struct que recorre el texto como ReadOnlySpan<char>, sin copiarlo."));
+}
+
+// ── Pedidos: la máquina de estados de Ventas ──
+async function abrirPedido(id, alCambiar) {
+  const w = ventana("pedido-" + id, `Pedido #${id}`, { ancho: 560, alto: 420 });
+  const salida = el("div");
+  const pintar = p => {
+    w.cuerpo.replaceChildren(
+      tabla([{ pedidoId: p.pedidoId, estado: p.estado, fechaPedido: p.fechaPedido, clienteId: p.clienteId, sucursalId: p.sucursalId, empleadoId: p.empleadoId, total: p.total }]),
+      el("h3", {}, "Líneas"), tabla(p.lineas),
+      el("h3", {}, "Máquina de estados"),
+      el("div", { class: "fila" }, ["enviar", "completar", "cancelar"].map(a => el("button", { class: "b" + (a === "cancelar" ? " peligro" : ""), onclick: async () => {
+        try { pintar(await api("POST", `/api/pedidos/${id}/${a}`)); alCambiar?.(); } catch (e) { salida.replaceChildren(problema(e)); }
+      } }, a))), salida);
+  };
+  try { pintar(await api("GET", `/api/pedidos/${id}`)); } catch (e) { w.cuerpo.replaceChildren(problema(e)); }
+  w.pie.replaceChildren(el("span", {}, "En proceso → Enviado → Completado · Cancelar (desde En proceso o Enviado) devuelve el stock."));
+}
+
+function nuevoPedido(alCrear) {
+  const w = ventana("pedido-nuevo", "Nuevo pedido · saga Catálogo + Ventas (ej. 70)", { ancho: 560, alto: 440 });
+  const cuerpo = el("textarea", { rows: 9 }, JSON.stringify({ clienteId: 7, sucursalId: 8, empleadoId: 8, lineas: [{ productoId: 21, cantidad: 2 }, { productoId: 23, cantidad: 3 }], notas: "desde el escritorio" }, null, 2));
+  const salida = el("div");
+  w.cuerpo.replaceChildren(el("p", { class: "tenue" }, "Prueba también productoId 14 con cantidad 999 (sin stock → 409) o clienteId 99999 (la FK lo rechaza y se compensa)."), cuerpo,
+    el("div", { class: "fila" }, el("button", { class: "b primario", onclick: async () => {
+      try { const d = await api("POST", "/api/pedidos", JSON.parse(cuerpo.value)); salida.replaceChildren(el("p", { class: "ok" }, `✓ Pedido #${d.pedidoId} creado: ${formato.format(d.total)}`)); alCrear(); abrirPedido(d.pedidoId, alCrear); }
+      catch (e) { salida.replaceChildren(e instanceof SyntaxError ? el("div", { class: "problema" }, "El JSON no es válido.") : problema(e)); }
+    } }, "Crear pedido")), salida);
+}
+
+// ═══ Dynabook: el cuaderno para pensar (Kay). Cada ejercicio de sqlserver/ se corre y se compara. ═══
+async function abrirDynabook() {
+  const w = ventana("dynabook", "Dynabook · los ejercicios de sqlserver/ en C#", { ancho: 980, alto: 600 });
+  if (w.cargado) return;
+  w.cargado = true;
+  const indice = el("nav", { class: "indice", "aria-label": "Ejercicios" });
+  const hoja = el("div", { style: "overflow:auto" }, el("p", { class: "tenue" }, "Elige un ejercicio. Traducida = un SELECT · Híbrida = SQL agrupa y C# termina · Nativa = SQL a mano, parametrizado."));
+  w.cuerpo.style.padding = "8px";
+  w.cuerpo.replaceChildren(el("div", { class: "dyna" }, indice, hoja));
+  const [ejercicios, experimentos] = await Promise.all([api("GET", "/api/consultas/ejercicios"), api("GET", "/api/organismo/experimentos")]);
+  let nivel = "";
+  for (const e of ejercicios) {
+    if (e.nivel !== nivel) { nivel = e.nivel; indice.append(el("h4", {}, "Nivel " + nivel)); }
+    indice.append(el("button", { onclick: ev => correr(e.numero, ev.currentTarget) }, el("span", { class: "n" }, e.numero), el("span", {}, e.titulo, " ", el("span", { class: "etiqueta " + e.estrategia }, e.estrategia[0]))));
+  }
+  indice.append(el("h4", {}, "Escriben en la base"));
+  for (const x of experimentos) indice.append(el("button", { onclick: () => abrirExperimentos(x.numero) }, el("span", { class: "n" }, x.numero), el("span", {}, x.titulo)));
+  w.pie.replaceChildren(el("span", {}, `${ejercicios.length} lecturas · ${experimentos.length} escrituras · cada lectura tiene una prueba que la compara con el T-SQL oficial`));
+
+  async function correr(n, boton) {
+    indice.querySelectorAll(".actual").forEach(b => b.classList.remove("actual"));
+    boton?.classList.add("actual");
+    hoja.replaceChildren(el("p", { class: "tenue" }, "Corriendo…"));
+    try {
+      const d = await api("GET", `/api/consultas/ejercicios/${n}`);
+      hoja.replaceChildren(
+        el("h3", {}, `${d.numero} · ${d.titulo} `, el("span", { class: "etiqueta " + d.estrategia }, d.estrategia)),
+        el("p", {}, el("b", {}, "SQL: "), d.conceptosSql, el("br"), el("b", {}, "C#: "), d.conceptoLinq),
+        el("h3", {}, "T-SQL oficial" + (d.oficialEnLinea ? " (la vista / función / procedimiento, en línea)" : "")), el("pre", {}, d.tsqlOficial),
+        el("h3", {}, `Electrocardiograma · ${d.sqlEjecutado.length} comando(s) a la base · ${d.milisegundos} ms en total`),
+        ...d.sqlEjecutado.map(l => el("div", { class: "latido" }, el("span", { class: "tenue" }, `${l.milisegundos} ms${l.parametros.length ? " · " + l.parametros.join(", ") : ""}`), el("pre", {}, l.sql))),
+        el("h3", {}, `Resultado · ${d.filas} fila(s)`), tabla(d.resultado));
+    } catch (e) { hoja.replaceChildren(problema(e)); }
+  }
+}
+
+async function abrirExperimentos(resaltar) {
+  const w = ventana("experimentos", "Experimentos · los ejercicios que escriben", { ancho: 760, alto: 520 });
+  const lista = await api("GET", "/api/organismo/experimentos");
+  const seguro = x => x.ruta.includes("simular=true") || x.ruta.includes("concurrencia") || x.metodo === "GET";
+  w.cuerpo.replaceChildren(...lista.map(x => {
+    const salida = el("div");
+    const cuerpo = x.cuerpo ? el("textarea", { rows: Math.min(6, x.cuerpo.split("\n").length + 1) }, x.cuerpo) : null;
+    const ruta = el("input", { value: x.ruta.replace("{id}", x.numero === 75 ? "8" : x.numero === 74 ? "23" : "21"), style: "flex:1;font-family:var(--mono);font-size:12px" });
+    const bloque = el("div", { style: resaltar === x.numero ? "outline:2px solid var(--acento);padding:6px" : "padding:6px" },
+      el("h3", {}, `${x.numero} · ${x.titulo} `, el("span", { class: "tenue" }, `· célula ${x.celula}`)),
+      el("p", {}, x.concepto),
+      el("div", { class: "fila" }, el("code", {}, x.metodo), ruta, el("button", { class: "b" + (seguro(x) ? "" : " peligro"), onclick: async () => {
+        if (!seguro(x) && !confirm("Esto ESCRIBE en la base. ¿Continuar?")) return;
+        const tipo = x.numero === 76 ? "text/csv" : "application/json";
+        try {
+          const d = await api(x.metodo, ruta.value, cuerpo ? (tipo === "text/csv" ? cuerpo.value : JSON.parse(cuerpo.value)) : undefined, tipo);
+          salida.replaceChildren(Array.isArray(d) ? tabla(d) : el("pre", {}, JSON.stringify(d, null, 2)));
+        } catch (e) { salida.replaceChildren(problema(e)); }
+      } }, "Ejecutar")), cuerpo, salida);
+    if (resaltar === x.numero) setTimeout(() => bloque.scrollIntoView({ block: "start" }), 50);
+    return bloque;
+  }));
+}
+
+// ═══ Microscopio: el torrente sanguíneo en vivo (Server-Sent Events) ═══
+const CELULAS = [
+  { n: "Organización", x: 8, y: 12, t: "procariota" }, { n: "Clientes", x: 8, y: 55, t: "procariota" },
+  { n: "Catálogo", x: 38, y: 5, t: "eucariota" }, { n: "Ventas", x: 38, y: 58, t: "eucariota" },
+  { n: "Notificaciones", x: 70, y: 30, t: "procariota" },
+];
+const QUIEN = { PedidoCreado: ["Ventas", "Notificaciones"], PedidoEstadoCambiado: ["Ventas", "Notificaciones"], PrecioActualizado: ["Catálogo", "Notificaciones"],
+                StockAgotado: ["Catálogo", "Notificaciones"], ObraCatalogada: ["Catálogo"] };
+let fuente = null;
+function abrirMicroscopio() {
+  const w = ventana("microscopio", "Microscopio · hormonas en el torrente", { ancho: 620, alto: 520, alCerrar: () => { fuente?.close(); fuente = null; } });
+  if (w.cargado) return;
+  w.cargado = true;
+  const placa = el("div", { class: "placa" }, CELULAS.map(c => el("div", { class: "cel " + c.t, "data-n": c.n, style: `left:${c.x}%;top:${c.y}%` }, el("span", {}, c.n, el("small", {}, c.t)))));
+  const flujo = el("div");
+  w.cuerpo.replaceChildren(placa, el("h3", {}, "Hormonas (las más nuevas arriba)"), flujo);
+  w.pie.replaceChildren(el("span", {}, "GET /api/organismo/hormonas · text/event-stream · cada espectador tiene su Channel acotado (DropOldest)"));
+  api("GET", "/api/organismo/hormonas/recientes").then(rs => rs.forEach(a => mostrar(a, false))).catch(() => {});
+  fuente = new EventSource("/api/organismo/hormonas");
+  fuente.addEventListener("hormona", ev => mostrar(JSON.parse(ev.data), true));
+
+  function mostrar(a, viva) {
+    const ev = a.evento;
+    const de = ev.celula ?? QUIEN[a.hormona]?.[0];
+    const datos = Object.entries(ev).filter(([k]) => !["id", "ocurridoEnUtc"].includes(k)).map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`).join(" ");
+    flujo.prepend(el("div", { class: "hormona" }, el("span", { class: "tenue" }, `#${a.numero} ${a.ocurridoEnUtc.slice(11, 19)} `), el("b", {}, a.hormona), " ", datos));
+    while (flujo.childElementCount > 80) flujo.lastChild.remove();
+    if (!viva) return;
+    for (const n of [de, ...(QUIEN[a.hormona] ?? []).slice(1)]) {
+      const c = placa.querySelector(`[data-n="${n}"]`);
+      if (!c) continue;
+      c.classList.add("viva"); setTimeout(() => c.classList.remove("viva"), 600);
+    }
+  }
+}
+
+// ═══ Signos vitales: el recolector de basura, los hilos y la carga del sistema ═══
+function abrirSignos() {
+  const w = ventana("signos", "Signos vitales", { ancho: 640, alto: 470 });
+  if (w.cargado) return;
+  w.cargado = true;
+  const medidor = el("div", { class: "medidor" });
+  const salida = el("div");
+  const mb = b => formato.format(b / 1048576) + " MB";
+  w.cuerpo.replaceChildren(medidor, el("div", { class: "fila", style: "margin-top:10px" },
+    el("button", { class: "b", onclick: async () => salida.replaceChildren(el("pre", {}, JSON.stringify(await api("GET", "/api/organismo/experimentos/memoria"), null, 2))) }, "new vs ArrayPool (LOH)"),
+    el("button", { class: "b", onclick: async () => { try { salida.replaceChildren(el("pre", {}, JSON.stringify(await api("POST", "/api/organismo/experimentos/concurrencia?productoId=14&compradores=20"), null, 2))); } catch (e) { salida.replaceChildren(problema(e)); } } }, "20 compradores, obra 14")), salida);
+  const tic = async () => {
+    if (!abiertas.has("signos")) return;
+    try {
+      const s = await api("GET", "/api/organismo/signos-vitales");
+      const m = (t, v) => el("div", {}, el("b", {}, v), el("span", {}, t));
+      medidor.replaceChildren(
+        m("vida", s.vida.split(".")[0]), m("recolecciones gen 0 / 1 / 2", `${s.recolecciones0} / ${s.recolecciones1} / ${s.recolecciones2}`),
+        m("heap administrado", mb(s.heapBytes)), m("asignado desde el arranque", mb(s.asignadoTotalBytes)),
+        m("Large Object Heap", mb(s.lohBytes)), m("Pinned Object Heap", mb(s.pohBytes)), m("pausa del GC", s.pausaGcPct + " %"),
+        m("GC", (s.gcDeServidor ? "servidor" : "estación") + " · " + s.latenciaGc), m("memoria del proceso", mb(s.memoriaDelProcesoBytes)),
+        m("hilos del pool", s.hilosDelPool), m("comandos SQL", s.comandosSql), m("hormonas", s.hormonasObservadas),
+        m("carga 1 / 5 / 15 min (P/Invoke)", s.cargaPromedio ? s.cargaPromedio.join(" / ") : "n/d"));
+    } catch (e) { medidor.replaceChildren(problema(e)); }
+    setTimeout(tic, 2000);
+  };
+  tic();
+}
+
+async function abrirMapa() {
+  const w = ventana("mapa", "Organismo · el mapa de las células", { ancho: 820, alto: 360 });
+  try { w.cuerpo.replaceChildren(tabla((await api("GET", "/api/organismo/mapa")).map(c => ({ ...c, tablas: c.tablas.join(", "), libera: c.libera.join(", "), recibe: c.recibe.join(", ") })))); }
+  catch (e) { w.cuerpo.replaceChildren(problema(e)); }
+  w.pie.replaceChildren(el("span", {}, "Kay gobierna ENTRE células (mensajes y hormonas); Clean gobierna DENTRO de cada una (todo apunta al dominio)."));
+}
+
+async function abrirAuditoria() {
+  const w = ventana("auditoria", "Auditoría de precios (ej. 74, sin trigger)", { ancho: 620, alto: 360 });
+  try { w.cuerpo.replaceChildren(tabla(await api("GET", "/api/notificaciones/auditoria-precios"))); } catch (e) { w.cuerpo.replaceChildren(problema(e)); }
+}
+
+// ── Íconos ──
+const ICONOS = [
+  { t: "Organismo", l: "◎", f: abrirMapa, c: true }, { t: "Dynabook", l: "▤", f: abrirDynabook },
+  { t: "Microscopio", l: "✺", f: abrirMicroscopio, c: true }, { t: "Signos vitales", l: "♥", f: abrirSignos },
+  ...RECURSOS.map(r => ({ t: r.nombre, l: r.letra, f: () => abrirRecurso(r) })),
+  { t: "Experimentos", l: "⚗", f: () => abrirExperimentos() }, { t: "Auditoría", l: "✎", f: abrirAuditoria },
+];
+$("#iconos").append(...ICONOS.map(i => el("button", { class: "icono" + (i.c ? " celula" : ""), ondblclick: i.f, onkeydown: e => e.key === "Enter" && i.f(), title: "Doble clic para abrir" },
+  el("div", { class: "dibujo" }, i.l), el("small", {}, i.t))));
+// En pantallas táctiles no hay doble clic: un toque abre.
+if (matchMedia("(pointer: coarse)").matches) document.querySelectorAll(".icono").forEach((b, k) => b.addEventListener("click", ICONOS[k].f));
+
+// ── Barra: reloj, pulso y estado de la base ──
+setInterval(() => ($("#reloj").textContent = new Date().toLocaleTimeString("es")), 1000);
+let ultimas = 0;
+async function latir() {
+  try {
+    const s = await api("GET", "/api/organismo/signos-vitales");
+    $("#hormonasCuenta").textContent = s.hormonasObservadas;
+    $("#sqlCuenta").textContent = s.comandosSql + " SQL";
+    if (s.hormonasObservadas !== ultimas) { $("#pulso").classList.add("latido"); setTimeout(() => $("#pulso").classList.remove("latido"), 400); ultimas = s.hormonasObservadas; }
+  } catch { /* el escritorio sigue aunque la API reinicie */ }
+  setTimeout(latir, 1500);
+}
+latir();
+api("GET", "/api/organizacion/paises?tamano=1").then(p => ($("#estadoBase").textContent = `base Musa en línea · ${p.total} países`))
+  .catch(e => ($("#estadoBase").textContent = e.estado === 503 ? "sin base (modo en memoria)" : "base: " + (e.datos?.title ?? e.message)));
+// Enlaces directos: /#dynabook-43 · /#obras · /#microscopio · /#signos (también sirven para compartir lo que estás mirando).
+const [hoja, arg] = location.hash.slice(1).split("-");
+const DIRECTOS = { dynabook: async () => { await abrirDynabook(); if (arg) [...document.querySelectorAll(".indice button")].find(b => b.querySelector(".n")?.textContent === arg)?.click(); },
+                   microscopio: abrirMicroscopio, signos: abrirSignos, experimentos: () => abrirExperimentos(), auditoria: abrirAuditoria };
+const recurso = RECURSOS.find(r => r.id === hoja);
+if (recurso) abrirRecurso(recurso); else if (DIRECTOS[hoja]) DIRECTOS[hoja](); else abrirMapa();
+</script>
+</body>
+</html>

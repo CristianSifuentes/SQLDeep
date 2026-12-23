@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Application conoce EF Core (no SQL Server): usa IQueryable, EF.Functions, ToListAsync y ToQueryString.
+       Es la revisión de D2 para LECTURAS (enfoque jasontaylor): ver docs/decisiones.md, D10. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

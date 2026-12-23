@@ -9,6 +9,10 @@
       representan, y cuántos de sus empleados no vendieron nada.
       Quiero ver las 10 que más vendieron."
 
+
+      "Dame la ficha 2024 de las sucursales de sudamerica y centro america"
+      "Cuanto vendieron"
+
    Cada línea marcada con [Ej. N] usa un concepto del ejercicio N.
    ======================================================================== */
 USE Musa;

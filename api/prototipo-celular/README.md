@@ -1,68 +1,97 @@
-# Prototipo celular de Musa: Kay entre células, Clean dentro
+# Musa · organismo celular: Kay entre células, Clean dentro
 
-Organismo mínimo que muestra la [arquitectura celular](../docs/arquitectura-celular.md). **No usa base de datos**: los repositorios guardan en memoria, con IDs y precios reales de la base Musa.
+Un monolito modular en .NET 11 que **lee, manipula y analiza las 9 tablas** de la base Musa (el contenedor `musa-sqlserver`), organizado con las tres analogías de Alan Kay:
 
-| Proyecto | Rol biológico | Mundo |
+| Analogía de Kay | En el código | Dónde |
 |---|---|---|
-| `src/Musa.Api` | Organismo: `Program.cs` + sistema inmune (`ResultadosHttp`) | — |
-| `src/BuildingBlocks/Musa.SharedKernel` | Código genético universal: `Result`, `Error`, `Entidad` | Clean |
-| `src/BuildingBlocks/Musa.Messaging` | Torrente sanguíneo: bus con `System.Threading.Channels` | Kay |
-| `src/Modules/Catalogo/Musa.Catalogo.Contracts` | Membrana: `ICatalogoApi`, `ObraEnVenta` | Kay |
-| `src/Modules/Catalogo/Musa.Catalogo.Domain` | ADN: `Obra`, `Precio` (value object), `CatalogoErrores` | Clean |
-| `src/Modules/Catalogo/Musa.Catalogo.Application` | Organelos: `IObraRepository`, `CatalogoApi` (implementa la membrana) | Clean |
-| `src/Modules/Catalogo/Musa.Catalogo.Infrastructure` | Organelos: repositorio en memoria, `AddCatalogoModule()` | Clean |
-| `src/Modules/Ventas/Musa.Ventas.Contracts` | Membrana: hormona `PedidoCreado` | Kay |
-| `src/Modules/Ventas/Musa.Ventas.Domain` | ADN: `Pedido` (agregado), evento de dominio `PedidoRealizado` | Clean |
-| `src/Modules/Ventas/Musa.Ventas.Application` | `CrearPedidoCommand` + `CrearPedidoHandler`: pide a Catálogo y traduce evento → hormona | Los dos |
-| `src/Modules/Ventas/Musa.Ventas.Infrastructure` | Repositorio en memoria, `AddVentasModule()` | Clean |
-| `src/Modules/Notificaciones/Musa.Notificaciones` | Célula procariota: receptor de `PedidoCreado` | Kay |
+| **Células que solo se hablan por mensajes** (biología, Smalltalk) | Cada área de negocio es una célula dueña de sus tablas. Se hablan por su **membrana** (`*.Contracts`) y por **hormonas** (eventos en un bus). Si una célula enferma, el organismo sigue. | `src/Modules/*`, `src/BuildingBlocks/Musa.Messaging` |
+| **El escritorio** (Xerox PARC: ventanas como hojas, manipulación directa) | Una página sin frameworks: una ventana por tabla, que se arrastra y se edita en el lugar. | `src/Musa.Api/wwwroot/index.html` → `http://localhost:5162/` |
+| **El Dynabook** (la computadora como un cuaderno para pensar) | Los 100 ejercicios de `sqlserver/` se pueden **correr** y comparar: el T-SQL oficial, el SQL que salió de verdad, el tiempo y las filas. | `Musa.Consultas.Application/Ejercicios`, ventana «Dynabook» |
 
-## Probarlo con Swagger
+Lo explica [`../docs/arquitectura-celular.md`](../docs/arquitectura-celular.md), y las decisiones D9 a D13 están en [`../docs/decisiones.md`](../docs/decisiones.md).
+
+![El recorrido end-to-end por el escritorio](imgs/flujo-escritorio.png)
+
+*El recorrido end-to-end por el escritorio. Fuente editable: [`imgs/flujo-escritorio.html`](imgs/flujo-escritorio.html).*
+
+## Las células y sus tablas
+
+| Célula | Tipo | Dueña de | Cómo escribe | Libera (hormonas) |
+|---|---|---|---|---|
+| **Organización** | procariota (1 proyecto) | `Paises`, `Sucursales`, `Empleados` | el **ribosoma** (CRUD generado desde el modelo de EF) | `CelulaModificada` |
+| **Clientes** | procariota | `TiposCliente`, `Clientes` | el ribosoma | `CelulaModificada` |
+| **Catálogo** | eucariota (Contracts, Domain, Application, Infrastructure) | `Categorias`, `Productos` | categorías: ribosoma · obras: **casos de uso** del dominio (`Obra`, `Precio`) | `PrecioActualizado`, `StockAgotado`, `ObraCatalogada` |
+| **Ventas** | eucariota | `Pedidos`, `DetallePedidos` | casos de uso: saga crear pedido, máquina de estados, mantenimiento | `PedidoCreado`, `PedidoEstadoCambiado` |
+| **Notificaciones** | procariota | — | solo reacciona: recibos, avisos, reposición, **auditoría de precios** | — |
+| **Consultas** | lectura | las 9, **solo lectura** | nunca escribe (`SaveChanges` lanza) | — |
+
+Bloques compartidos: `Musa.SharedKernel` (`Result`, `Error`, `Entidad`), `Musa.Messaging` (bus + microscopio), `Musa.Persistencia` (convenciones, electrocardiograma, sistema inmune) y `Musa.Ribosoma` (CRUD genérico).
+
+## Correrlo
 ```bash
-dotnet run --project src/Musa.Api --launch-profile http
+cd api/prototipo-celular
+export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=<tu contraseña>;TrustServerCertificate=True"
+dotnet run --project src/Musa.Api            # http://localhost:5162/ → el escritorio · /swagger → Swagger
+dotnet test                                   # 211 pruebas (las que tocan la base se saltan sin MUSA_CONN)
 ```
-Se abre el navegador en **http://localhost:5162/swagger** (también puedes entrar a `http://localhost:5162/`, que redirige ahí).
+- **Sin `MUSA_CONN`**, el organismo igual arranca: Catálogo y Ventas usan adaptadores **en memoria** (las obras 1, 21 y 29) y lo que necesita la base responde **503** con un mensaje claro.
+- Las pruebas que escriben en la base **la dejan como estaba**: borran lo que crean y vuelven a poner los `IDENTITY` en su lugar.
+- Enlaces directos del escritorio: `/#dynabook-43`, `/#obras`, `/#pedidos`, `/#microscopio`, `/#signos`, `/#experimentos`.
 
-| Grupo en Swagger | Endpoint | Qué probar |
+## Qué probar (en el escritorio o con curl)
+```bash
+B=http://localhost:5162/api; J='Content-Type: application/json'
+# Ribosoma: CRUD de cualquier tabla, con keyset y validaciones
+curl "$B/clientes/clientes?buscar=Vargas&orden=-apellido&tamano=5"          # siguiente: un cursor opaco (Base64Url)
+curl -X POST $B/organizacion/paises -H "$J" -d '{"codigoPais":"AR","nombrePais":"X","continente":"América"}'   # 409 Base.Duplicado
+curl -X DELETE $B/organizacion/paises/1                                     # 409 Base.EnUso (la FK lo impide)
+# Saga del pedido (ejercicios 70 y 72): Catálogo reserva atómico, Ventas guarda, y si algo falla se compensa
+curl -X POST $B/pedidos -H "$J" -d '{"clienteId":7,"sucursalId":8,"empleadoId":8,"lineas":[{"productoId":21,"cantidad":2},{"productoId":23,"cantidad":3}]}'
+curl -X POST $B/pedidos -H "$J" -d '{"clienteId":7,"sucursalId":8,"empleadoId":8,"lineas":[{"productoId":21,"cantidad":1},{"productoId":14,"cantidad":999}]}'  # 409, y la 21 NO se descontó
+curl -X POST $B/pedidos/201/enviar ; curl -X POST $B/pedidos/201/cancelar    # cancelar devuelve el stock
+# Ejercicio 95 en vivo: 20 compradores a la vez, nunca hay sobreventa (y al final se devuelve todo)
+curl -X POST "$B/organismo/experimentos/concurrencia?productoId=14&compradores=20"
+# Dynabook: cualquier ejercicio de lectura, con el SQL real que salió
+curl $B/consultas/ejercicios/43       # híbrida: SQL agrupa, C# calcula DENSE_RANK
+curl $B/consultas/ejercicios/87       # nativa: PERCENTILE_CONT con SqlQuery parametrizado
+curl -N $B/organismo/hormonas         # el microscopio (Server-Sent Events); en otra terminal cambia un precio
+```
+
+## Los 100 ejercicios de `sqlserver/`, resueltos en C#
+
+| Ejercicios | Dónde | Cómo |
 |---|---|---|
-| **Célula Catálogo** | `GET /api/obras/{id}` | `1` y `21` (200) · `29` retirada (409) · `99` no existe (404) |
-| **Célula Ventas** | `POST /api/pedidos` | El cuerpo de abajo (201); luego cantidad `0` (400), la obra repetida (400) y la obra `29` (409) |
+| 1–69, 79–94, 96–100 (**89 lecturas**) | `Musa.Consultas.Application/Ejercicios/Nivel*.cs` | Cada uno es un `Ejercicio` con su T-SQL oficial y una **estrategia**: **Traducida** (todo el LINQ se vuelve un SELECT), **Híbrida** (SQL agrupa y devuelve pocas filas; C# termina con lo que EF no traduce: RANK, NTILE, LAG, LEAD, ROLLUP, percentiles) o **Nativa** (`SqlQuery` con `FormattableString`). **Una prueba por ejercicio compara las filas contra el T-SQL oficial** en la misma base. |
+| 70–78, 89 (parte 2), 95, 99 (**escriben**) | casos de uso de Catálogo y Ventas | `GET /api/organismo/experimentos` (o la ventana «Experimentos») dice qué endpoint resuelve cada uno y por qué. |
 
-```json
-{
-  "clienteId": 81,
-  "lineas": [
-    { "productoId": 1,  "cantidad": 2 },
-    { "productoId": 21, "cantidad": 3 }
-  ]
-}
-```
-👀 Deja visible la **terminal** donde corre la API: cada pedido creado muestra `Recibo enviado…`. Lo escribe Notificaciones, la célula que reaccionó a la hormona.
+Dos ejercicios cambiaron el T-SQL oficial a propósito, y queda explicado en el código: el **40** y el **83** desempatan por `ClienteID` (un `TOP` o un `NTILE` con empates no es determinista: dos corridas pueden traer filas distintas). Los que crean objetos (61–65, 97, 98 y 100) se comparan con su versión **en línea**, para no modificar la base.
 
-**Cómo está configurado** (`src/Musa.Api/Program.cs`):
-- `AddOpenApi()` + `MapOpenApi()`: .NET genera el documento en `/openapi/v1.json`.
-- `UseSwaggerUI(...)` (paquete `Swashbuckle.AspNetCore.SwaggerUI`): solo la **interfaz** de Swagger, leyendo ese documento. Es la combinación recomendada desde .NET 9, cuando la plantilla dejó de incluir Swashbuckle completo.
-- `.WithTags("Célula …")`: cada célula aparece como un grupo.
-- `.Produces…()` y `.ProducesProblem(...)`: documentan las respuestas posibles (201, 400, 404, 409).
-- Solo en **Development**; `launchSettings.json` tiene `"launchUrl": "swagger"`.
-- Alternativa más moderna: **Scalar**, la que usa la guía de la API (`app.MapScalarApiReference()`).
+## C# avanzado: dónde está cada concepto
 
-## Probarlo con curl
-```bash
-dotnet run --project src/Musa.Api
-```
-```bash
-B=http://localhost:<puerto>/api; J='Content-Type: application/json'
-curl $B/obras/1                                                                     # 200
-curl -X POST $B/pedidos -H "$J" -d '{"clienteId":81,"lineas":[{"productoId":1,"cantidad":2},{"productoId":21,"cantidad":3}]}'
-                                         # 201 {"pedidoId":201,"total":4644.95} + "Recibo enviado…" en la consola
-curl -X POST $B/pedidos -H "$J" -d '{"clienteId":81,"lineas":[{"productoId":29,"cantidad":1}]}'   # 409 obra retirada
-curl -X POST $B/pedidos -H "$J" -d '{"clienteId":81,"lineas":[{"productoId":1,"cantidad":0}]}'    # 400 cantidad inválida
-```
+| Concepto | Archivo |
+|---|---|
+| `Span<T>`, `stackalloc`, `ArrayPool`, `Base64Url`, `Utf8Formatter` | `BuildingBlocks/Musa.Ribosoma/Cursor.cs` · `Span<int>` en el ejercicio 84 |
+| `ref struct` sobre `ReadOnlySpan<char>` (no cruza un `await`) | `Catalogo.Application/ImportarCatalogo.cs` (`LectorCsv`) |
+| `Utf8JsonReader`, literales `"…"u8`, JSON con source generator | `NivelMuyAvanzado.cs` (ejercicio 98) |
+| `unsafe`, punteros, `[LibraryImport]`, `NativeLibrary.SetDllImportResolver` | `Musa.Api/Nativo.cs` |
+| GC: generaciones, LOH, POH, pausas; `new` contra `ArrayPool` | `Musa.Api/EndpointsOrganismo.cs` (signos vitales, experimento de memoria) |
+| Árboles de expresión armados en ejecución, `MakeGenericMethod`, parámetros contra literales | `Musa.Ribosoma/ArnMensajero.cs` (`ConsultaDinamica`) |
+| Compilar un delegado en lugar de `MethodInfo.Invoke` | `Musa.Messaging/BusEnMemoria.cs` |
+| Covarianza (`IQueryable<out T>`, `IReadOnlyList<out T>`) y contravarianza (`IReceptor<in T>`) | `Ejercicio.cs` (`Catalogar.Hibrida`), `Mensajes.cs` |
+| Miembros estáticos abstractos (`IParsable<T>`) | `ArnMensajero.cs` (`Parsear<T>`) |
+| Caché por tipo con estáticos genéricos, `LazyInitializer` | `ArnMensajero<TEntidad>` |
+| `[GeneratedRegex]`, `FrozenDictionary`, `OrderedDictionary<K,V>`, `System.Threading.Lock` | `SistemaInmune.cs`, `Biblioteca.cs`, ejercicio 90, `ObraRepositoryEnMemoria.cs` |
+| Iteradores (`yield`), iteradores asíncronos, `[EnumeratorCancellation]` | `Ventanas/Ventana.cs`, `Microscopio.MirarAsync` |
+| `AsyncLocal<T>` (el contexto que viaja con el `await`), `ValueTask` | `Musa.Persistencia/Electrocardiograma.cs` |
+| `Channel<T>` acotado con `DropOldest`, `SemaphoreSlim` como mamparo, `Interlocked`, `ref` condicional | `BusEnMemoria.cs`, experimento de concurrencia |
+| Pattern matching: tuplas, relacionales, de propiedad y de lista; records; `with` | `Pedido.Avanzar`, `NivelExperto.Diagnosticar`, `SegmentoRfmDe`, `Obra.PuedeReservar` |
+| `IEnumerable` contra `IQueryable`, ejecución diferida, `HasDbFunction`, `TagWith`, `ToQueryString` | `Conceptos/ConceptosAvanzados.cs`, `ComoSql.cs`, `MusaDbContext.cs` |
+| Saga con compensación, `CancellationToken.None` a propósito, estrategia de reintentos con transacción | `Ventas.Application/CrearPedido.cs`, `ObraRepositoryEf.cs` |
 
 ---
 
-## Cómo se creó, paso a paso (dotnet CLI)
+## La primera versión, paso a paso (13 proyectos, dotnet CLI)
+Así nació el prototipo, antes de crecer al organismo completo: Catálogo y Ventas en memoria y Notificaciones. Sigue siendo el mejor camino para escribirlo a mano desde cero; después compara tu versión con el código actual.
 Para replicarlo desde cero en una carpeta vacía, por ejemplo `~/practica/MusaCelular`. Estos comandos se ejecutaron tal cual y producen exactamente las mismas referencias que este prototipo.
 
 > Marca `[x]` al terminar cada paso. Después de cada bloque de referencias, `dotnet build` debe decir "Compilación correcta".
@@ -199,7 +228,7 @@ Escribe los archivos en este orden. Cada uno compila solo con lo anterior. Si te
 | 18 | `Musa.Api/Program.cs` | Registra bus y células (una línea cada una), OpenAPI + Swagger UI, y los endpoints `GET /api/obras/{id}` y `POST /api/pedidos` con `.WithTags`/`.Produces` | Organismo |
 
 - [ ] `dotnet build` → "Compilación correcta"
-- [ ] `dotnet run --project src/Musa.Api` y prueba las peticiones del inicio de este archivo
+- [ ] `dotnet run --project src/Musa.Api` y prueba `GET /api/obras/1` y `POST /api/pedidos` (en la primera versión, el comando solo llevaba `clienteId` y `lineas`)
 
 ### Parte C · Cómo agregar una célula nueva (receta)
 Cuando quieras sumar Inventario, Galerías o Pagos:
@@ -217,4 +246,6 @@ Cuando quieras sumar Inventario, Galerías o Pagos:
 3. **Rompe la membrana a propósito:** agrega a `Musa.Ventas.Application` una referencia a `Musa.Catalogo.Infrastructure` e intenta usar `ObraRepositoryEnMemoria`. El compilador lo impide porque es `internal`. Luego piensa: ¿qué test de arquitectura detectaría la referencia aunque compilara?
 4. **Cambia el ADN sin romper a nadie:** agrega `Descuento` a `Pedido`. Mientras `PedidoCreado` no cambie, Notificaciones no se entera.
 5. **Reinicia la API justo después de un pedido.** La hormona en memoria se puede perder. Por eso existe el **outbox** de la etapa 3.
-6. **Reemplaza un adaptador:** cambia `ObraRepositoryEnMemoria` por uno con EF Core contra `musa-sqlserver` (la fase 1 de la guía). Domain y Application **no cambian**.
+6. **Reemplaza un adaptador:** ✅ hecho en la versión actual. `ObraRepositoryEf` y `PedidoRepositoryEf` usan EF Core contra `musa-sqlserver`, y el adaptador se elige al arrancar según haya o no `MUSA_CONN`. Domain y Application **no cambiaron** de forma.
+7. **Agrega una tabla nueva al ribosoma:** una clase, un `DbContext` y una línea `app.MapRibosoma<…>()`. Abre el escritorio: la ventana se dibuja sola desde `/_esquema`.
+8. **Rompe la reserva atómica a propósito:** en `ObraRepositoryEf`, lee el stock con un `SELECT` y réstalo después. Corre la prueba `Veinte_compradores_a_la_vez_nunca_compran_mas_de_lo_que_hay`: ahora falla.

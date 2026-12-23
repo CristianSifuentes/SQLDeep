@@ -1,9 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <PropertyGroup>
+    <!-- Signos vitales: getloadavg recibe un puntero (double*). Código unsafe solo en Nativo.cs. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Modules\Catalogo\Musa.Catalogo.Infrastructure\Musa.Catalogo.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Ventas\Musa.Ventas.Infrastructure\Musa.Ventas.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Notificaciones\Musa.Notificaciones\Musa.Notificaciones.csproj" />
+    <ProjectReference Include="..\Modules\Consultas\Musa.Consultas.Infrastructure\Musa.Consultas.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Organizacion\Musa.Organizacion\Musa.Organizacion.csproj" />
+    <ProjectReference Include="..\Modules\Clientes\Musa.Clientes\Musa.Clientes.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -11,7 +19,9 @@
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
   </ItemGroup>
 
-  <PropertyGroup>
-  </PropertyGroup>
+  <ItemGroup>
+    <!-- Las pruebas de integración levantan el organismo entero con WebApplicationFactory<Program>. -->
+    <InternalsVisibleTo Include="Musa.Organismo.Tests" />
+  </ItemGroup>
 
 </Project>

@@ -15,6 +15,10 @@ Registro de decisiones al estilo de los **ADR** (*Architecture Decision Records*
 | D7 | Configuración común y versiones centralizadas | Aceptada | 1 |
 | D8 | SQL puro o Dapper para reportes | Propuesta | 7 |
 | D9 | Arquitectura celular: Kay entre células, Clean dentro | Aceptada | 1 (estructura) · 6 (membranas) |
+| D10 | Lecturas: Application conoce EF Core (`IQueryable`), no SQL Server | Aceptada (revisa D2 para lecturas) | 7 |
+| D11 | El ribosoma: CRUD genérico para las células procariotas | Aceptada | 6 |
+| D12 | Pedido entre dos células: saga con compensación, no una transacción compartida | Aceptada | 6 |
+| D13 | Tres estrategias de lectura: Traducida, Híbrida, Nativa | Aceptada (resuelve D8) | 7 |
 
 ---
 
@@ -113,3 +117,42 @@ Detalle completo: [`arquitectura-celular.md`](arquitectura-celular.md). Prototip
 - La base actual comparte un esquema con FK cruzadas. Se acepta por ahora; la separación por esquemas es la etapa 3.
 
 **Revisar si:** Musa se queda con una sola área de negocio. En ese caso, basta la etapa unicelular.
+
+## D10. Lecturas: Application conoce EF Core, no SQL Server
+**Contexto:** D2 esconde el `DbContext` detrás de repositorios. Para LEER, eso obliga a escribir un método de repositorio por cada consulta (y hay 89 ejercicios de lectura).
+
+**Decisión:** la célula Consultas expone un puerto `IMusaLectura` con las 9 tablas como `IQueryable<T>`. `Musa.Consultas.Application` referencia `Microsoft.EntityFrameworkCore` (para `ToListAsync`, `ToQueryString`), pero **no** el proveedor de SQL Server. Lo que solo sabe hacer SQL Server (por ejemplo `DATEDIFF`) se **declara** en Application (`FuncionesSql`) y se **traduce** en Infrastructure (`HasDbFunction`).
+
+**Alternativas descartadas:** un repositorio por consulta (89 métodos que solo pasan parámetros); `EF.Functions` en Application (ata Application a SQL Server).
+
+**Revisar si:** hubiera que leer de otra fuente que no sea EF (por ejemplo, una réplica con Dapper).
+
+## D11. El ribosoma: CRUD genérico para las células procariotas
+**Contexto:** 6 de las 9 tablas (`Paises`, `Sucursales`, `Empleados`, `TiposCliente`, `Clientes`, `Categorias`) no tienen reglas de negocio ricas. Escribir controlador, servicio, repositorio y DTO para cada una es ceremonia.
+
+**Decisión:** `Musa.Ribosoma` lee el **modelo de EF** de una entidad (su «ARN mensajero»: columnas, clave, nulos, largos, conversiones) y sintetiza 6 endpoints: esquema, listar (con búsqueda, orden y paginación **keyset**), obtener, alta, cambio y baja. Las reglas propias van en `IValidable`, y la base es la última defensa (FK, UNIQUE, CHECK → `SistemaInmune` → 400/409). Las tablas con ADN (`Productos`, `Pedidos`) usan el ribosoma **solo para leer**; sus cambios pasan por los casos de uso del dominio.
+
+**Alternativas descartadas:** CRUD a mano por tabla (repetición); exponer `DbSet` por OData (sin control de qué se puede escribir); scaffolding (genera código que después hay que mantener).
+
+**Consecuencias:** agregar una tabla simple cuesta una clase, un `DbContext` y una línea `MapRibosoma`. El escritorio la dibuja sola a partir de `/_esquema`.
+
+**Revisar si:** una tabla procariota gana reglas propias. Entonces se vuelve eucariota y deja el ribosoma.
+
+## D12. Pedido entre dos células: saga con compensación
+**Contexto:** el ejercicio 70 registra un pedido y descuenta el stock **en una transacción**. Pero `Productos` es de Catálogo y `Pedidos` de Ventas: una transacción compartida acoplaría las dos células (y sería imposible el día que se separen).
+
+**Decisión:** una **saga** de dos pasos. (1) Ventas le pide a Catálogo, por su membrana, `ReservarAsync`: Catálogo descuenta **todas o ninguna** de las líneas en su propia transacción, con un `UPDATE … WHERE Stock >= @n` por línea, en orden de `ProductoID` para evitar deadlocks (ejercicios 72 y 95). (2) Ventas guarda el pedido. Si el paso 2 falla (por ejemplo, una FK), Ventas manda la **compensación** `LiberarAsync` con `CancellationToken.None`, para que corra aunque el cliente haya cortado la conexión.
+
+**Alternativas descartadas:** `TransactionScope` sobre dos `DbContext` (acopla y no sobrevive a la mitosis); un trigger (ejercicio 73: esconde la regla en la base); leer el stock y restarlo después (sobreventa con concurrencia: la prueba de los 20 compradores lo detecta).
+
+**Revisar si:** las células pasan a procesos separados. Entonces la compensación tiene que viajar por un bus durable con *outbox* (etapa 3).
+
+## D13. Tres estrategias de lectura
+**Contexto:** D8 proponía SQL puro para los reportes. Al traducir los 89 ejercicios de lectura apareció un punto intermedio.
+
+**Decisión:** cada ejercicio declara su estrategia. **Traducida:** todo el LINQ se vuelve un SELECT; es la estrategia por defecto (66 ejercicios). **Híbrida** (22): SQL filtra, une y agrupa y devuelve pocas filas; C# termina con lo que EF no traduce (RANK, NTILE, LAG, LEAD, ventanas móviles, ROLLUP, percentiles), con los operadores de `Ventana.cs` y la semántica de `ComoSql.cs`. **Nativa** (1, el 87): `SqlQuery<T>` con `FormattableString` (siempre parametrizado) cuando SQL lo expresa mejor (`PERCENTILE_CONT`, `UPDATE … OUTPUT`).
+
+**Consecuencias:** la función de aptitud es una prueba por ejercicio que compara las filas contra el T-SQL oficial en la misma base. Si alguien «optimiza» una consulta y cambia el resultado, la prueba falla.
+
+**Revisar si:** EF Core empieza a traducir funciones de ventana: varias híbridas pasarían a traducidas.
+
