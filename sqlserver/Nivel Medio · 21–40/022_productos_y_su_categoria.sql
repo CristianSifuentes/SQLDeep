@@ -16,3 +16,11 @@ GO
 -- Escribe tu solución aquí:
 
 
+select 
+prd.ProductoID,
+prd.NombreProducto,
+cat.NombreCategoria,
+prd.Precio
+from Productos prd 
+join Categorias cat on cat.CategoriaID = prd.CategoriaID
+order by cat.CategoriaID, prd.Precio desc;

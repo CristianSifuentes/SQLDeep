@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Célula procariota: solo conoce MEMBRANAS (Contracts) de otras células, para entender sus hormonas. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Ventas\Musa.Ventas.Contracts\Musa.Ventas.Contracts.csproj" />
+    <ProjectReference Include="..\..\Catalogo\Musa.Catalogo.Contracts\Musa.Catalogo.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

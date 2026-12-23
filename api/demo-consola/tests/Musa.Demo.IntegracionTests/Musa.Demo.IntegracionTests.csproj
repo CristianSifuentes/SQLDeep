@@ -1,0 +1,35 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="Testcontainers.RabbitMq" Version="4.17.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Musa.Demo\Musa.Demo.csproj" />
+    <ProjectReference Include="..\..\src\Musa.Plataforma.ServiceBus\Musa.Plataforma.ServiceBus.csproj" />
+    <ProjectReference Include="..\..\src\Musa.Plataforma.Sqs\Musa.Plataforma.Sqs.csproj" />
+    <!-- Solo para que se compile antes: la prueba lo lanza como OTRO proceso, no lo carga. -->
+    <ProjectReference Include="..\..\src\Musa.Notificaciones\Musa.Notificaciones.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Musa.Contratos" />
+    <Using Include="Musa.Plataforma" />
+  </ItemGroup>
+
+</Project>

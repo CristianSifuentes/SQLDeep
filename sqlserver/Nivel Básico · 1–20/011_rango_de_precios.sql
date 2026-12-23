@@ -15,4 +15,6 @@ GO
 
 -- Escribe tu solución aquí:
 
-
+select pd.ProductoID, pd.CodigoProducto, pd.NombreProducto, pd.Precio from Productos pd 
+where pd.Precio >= 50 and pd.Precio <= 150
+order by pd.Precio;

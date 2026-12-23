@@ -1,0 +1,41 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Musa.Api/Musa.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/Musa.Messaging/Musa.Messaging.csproj" />
+    <Project Path="src/BuildingBlocks/Musa.Persistencia/Musa.Persistencia.csproj" />
+    <Project Path="src/BuildingBlocks/Musa.Ribosoma/Musa.Ribosoma.csproj" />
+    <Project Path="src/BuildingBlocks/Musa.SharedKernel/Musa.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Catalogo/">
+    <Project Path="src/Modules/Catalogo/Musa.Catalogo.Application/Musa.Catalogo.Application.csproj" />
+    <Project Path="src/Modules/Catalogo/Musa.Catalogo.Contracts/Musa.Catalogo.Contracts.csproj" />
+    <Project Path="src/Modules/Catalogo/Musa.Catalogo.Domain/Musa.Catalogo.Domain.csproj" />
+    <Project Path="src/Modules/Catalogo/Musa.Catalogo.Infrastructure/Musa.Catalogo.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Clientes/">
+    <Project Path="src/Modules/Clientes/Musa.Clientes/Musa.Clientes.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Consultas/">
+    <Project Path="src/Modules/Consultas/Musa.Consultas.Application/Musa.Consultas.Application.csproj" />
+    <Project Path="src/Modules/Consultas/Musa.Consultas.Infrastructure/Musa.Consultas.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Notificaciones/">
+    <Project Path="src/Modules/Notificaciones/Musa.Notificaciones/Musa.Notificaciones.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Organizacion/">
+    <Project Path="src/Modules/Organizacion/Musa.Organizacion/Musa.Organizacion.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Ventas/">
+    <Project Path="src/Modules/Ventas/Musa.Ventas.Application/Musa.Ventas.Application.csproj" />
+    <Project Path="src/Modules/Ventas/Musa.Ventas.Contracts/Musa.Ventas.Contracts.csproj" />
+    <Project Path="src/Modules/Ventas/Musa.Ventas.Domain/Musa.Ventas.Domain.csproj" />
+    <Project Path="src/Modules/Ventas/Musa.Ventas.Infrastructure/Musa.Ventas.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Musa.Consultas.Tests/Musa.Consultas.Tests.csproj" />
+    <Project Path="tests/Musa.Organismo.Tests/Musa.Organismo.Tests.csproj" />
+  </Folder>
+</Solution>

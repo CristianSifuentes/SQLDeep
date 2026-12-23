@@ -14,5 +14,8 @@ USE Musa;
 GO
 
 -- Escribe tu solución aquí:
+select  emp.Nombre, emp.Apellido, emp.FechaIngreso, '2024-12-31' ,  DATEDIFF(YEAR, emp.FechaIngreso, '2024-12-31') from Empleados emp 
+   where emp.FechaIngreso <= '2020-12-31' ORDER BY FechaIngreso;
 
-
+-- select * from Empleados emp2
+-- where DATEDIFF(yy, emp2.FechaIngreso, GETDATE()) > 2

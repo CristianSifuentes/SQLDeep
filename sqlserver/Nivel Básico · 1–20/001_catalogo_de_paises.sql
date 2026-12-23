@@ -17,7 +17,8 @@ GO
 -- select * from Paises order by NombrePais;
 -- select * from paises order by Continente;
 -- select * from paises where CodigoPais = 'PA';
--- select p.NombrePais from Paises p 
+ select p.NombrePais, p.CodigoPais from Paises p 
+  ORDER BY p.NombrePais;
 
 -- transformar texto
 select 

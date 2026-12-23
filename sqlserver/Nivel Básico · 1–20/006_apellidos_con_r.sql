@@ -13,6 +13,9 @@
 USE Musa;
 GO
 
+select * from Clientes cts 
+where cts.Apellido like 'R%' 
+order by cts.Apellido, cts.Nombre;
 -- Escribe tu solución aquí:
 
 

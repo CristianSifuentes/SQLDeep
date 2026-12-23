@@ -15,3 +15,8 @@ GO
 -- Escribe tu solución aquí:
 
 
+-- select * from DetallePedidos detalle
+-- INNER JOIN Pedidos ped on ped.PedidoID;
+select COUNT(*) as total, ped.Estado from Pedidos ped 
+GROUP BY ped.Estado
+ORDER BY total desc;

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- El RIBOSOMA lee el ARN mensajero (el modelo de EF de una entidad) y sintetiza la proteína (los endpoints CRUD).
+       Lo usan las células simples (procariotas): Organización y Clientes, y las tablas de catálogo de las demás. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Musa.Persistencia\Musa.Persistencia.csproj" />
+    <ProjectReference Include="..\Musa.Messaging\Musa.Messaging.csproj" />
+  </ItemGroup>
+
+</Project>

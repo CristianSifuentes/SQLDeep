@@ -16,3 +16,19 @@ GO
 -- Escribe tu solución aquí:
 
 
+
+
+SELECT 
+YEAR(pedidos.FechaPedido) as anio,
+MONTH(pedidos.FechaPedido) as mes,
+COUNT(*) as total,
+SUM(pedidos.Total)
+FROM pedidos pedidos
+WHERE FechaPedido >= '2024-01-01'
+  AND FechaPedido <  '2025-01-01'
+GROUP BY YEAR(pedidos.FechaPedido), MONTH(FechaPedido)
+ORDER BY anio, mes
+
+
+
+

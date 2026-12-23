@@ -16,3 +16,5 @@ GO
 -- Escribe tu solución aquí:
 
 
+select top 10 detallepedidos.PedidoID, SUM(detallepedidos.Cantidad) from DetallePedidos detallepedidos
+GROUP BY detallepedidos.PedidoID;

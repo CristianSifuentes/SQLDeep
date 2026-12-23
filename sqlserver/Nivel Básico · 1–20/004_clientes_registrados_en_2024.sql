@@ -19,9 +19,15 @@ cts.Nombre,
 cts.Apellido, 
 cts.FechaRegistro 
 from Clientes cts
-where cts.FechaRegistro <= '2025-01-01'
+where cts.FechaRegistro < '2025-01-01'
 and cts.FechaRegistro >= '2024-01-01'
 order by cts.ClienteID;
 -- Escribe tu solución aquí:
 
+
+-- porque -> YEAR(FechaRegistro) = 2024 da el mismo resultado,
+-- pero envuelve la columna en una funcion e impide usar un indice
+-- (la consulta no es 'sargable').
+-- El patron >= inicio AND < dia
+-- siguiente al fin tambien funciona 
 

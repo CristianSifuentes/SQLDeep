@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Escena 36 · el lenguaje publicado: lo ÚNICO que comparten los procesos de Musa. No depende de ningún otro proyecto. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Grabaciones/*.json" LogicalName="Grabaciones.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
