@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Musa.Consultas.Application\Musa.Consultas.Application.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Musa.Persistencia\Musa.Persistencia.csproj" />
   </ItemGroup>
 
   <!-- El proveedor de SQL Server vive SOLO aquí: Application no sabe qué base hay detrás. -->

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Musa · recorrido end-to-end</title>
+<!-- Fuente de la imagen flujo-escritorio.png. Para regenerarla:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+       --force-device-scale-factor=2 --window-size=1800,2020 --screenshot=imgs/flujo-escritorio.png imgs/flujo-escritorio.html -->
+<style>
+  :root {
+    --fondo: #efe9dc; --papel: #fbf9f4; --tinta: #1f1d1a; --tenue: #6b655b; --borde: #2b2824; --linea: #d6cfbf;
+    --ui: #2f6f9f; --api: #3a3a3a; --org: #5b7f3a; --cli: #3f7f7a; --cat: #a0522d; --ven: #8a3b6b; --not: #6d5a9f; --con: #2f6f9f;
+    --db: #44546a; --bus: #b4432f; --ok: #2f7a4f; --mal: #b4432f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1800px; height: 2020px; background: var(--fondo); color: var(--tinta);
+         font: 15px/1.4 -apple-system, "Segoe UI", system-ui, sans-serif; padding: 44px 56px; overflow: hidden; }
+  h1 { font: 600 40px Palatino, "Palatino Linotype", Georgia, serif; margin: 0; letter-spacing: .3px; }
+  .sub { color: var(--tenue); font-size: 17px; margin: 6px 0 26px; }
+  /* ── Mapa de arquitectura ── */
+  .mapa { background: var(--papel); border: 2px solid var(--borde); box-shadow: 6px 6px 0 rgba(0,0,0,.12); padding: 18px 22px 20px; margin-bottom: 30px; }
+  .mapa h2, .paso h2 { font: 600 20px Palatino, Georgia, serif; margin: 0 0 12px; }
+  .capas { display: grid; grid-template-columns: 210px 40px 230px 40px 1fr 40px 200px; align-items: center; }
+  .caja { border: 2px solid var(--borde); padding: 10px 12px; background: #fff; border-radius: 4px; }
+  .caja b { display: block; font-size: 16px; }
+  .caja small { color: var(--tenue); font-size: 12.5px; display: block; }
+  .flecha { text-align: center; font-size: 26px; color: var(--tenue); }
+  .celulas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .cel { border: 2px solid; border-radius: 40px; padding: 8px 12px; background: #fff; text-align: center; }
+  .cel.pro { border-style: dashed; }
+  .cel b { font-size: 14.5px; display: block; }
+  .cel small { font-size: 11.5px; color: var(--tenue); }
+  .bus { margin-top: 12px; border-top: 3px dotted var(--bus); padding-top: 8px; color: var(--bus); font-size: 13.5px; display: flex; gap: 18px; }
+  .bus b { color: var(--tinta); }
+  .leyenda { display: flex; gap: 22px; margin-top: 14px; font-size: 13px; color: var(--tenue); flex-wrap: wrap; }
+  .leyenda span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  /* ── Pasos ── */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 26px; }
+  .paso { background: var(--papel); border: 2px solid var(--borde); box-shadow: 5px 5px 0 rgba(0,0,0,.10); padding: 16px 18px 14px; position: relative; }
+  .paso .n { position: absolute; top: -16px; left: -16px; width: 40px; height: 40px; border-radius: 50%; background: var(--tinta); color: var(--papel);
+             display: grid; place-items: center; font: 600 19px Palatino, Georgia, serif; border: 2px solid var(--fondo); }
+  .paso h2 { margin-left: 18px; }
+  .accion { color: var(--tenue); font-size: 14px; margin: -6px 0 10px 18px; }
+  .flujo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; }
+  .chip { border: 1.5px solid var(--c); color: var(--tinta); background: #fff; border-radius: 6px; padding: 4px 9px; font-size: 13px; line-height: 1.25; }
+  .chip i { font-style: normal; display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--c); font-weight: 600; }
+  .chip code, .res code { font: 12px Menlo, monospace; }
+  .a { color: var(--tenue); font-size: 17px; padding: 0 2px; }
+  .res { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 13.5px; }
+  .ok, .mal, .info { border-radius: 12px; padding: 2px 10px; font-weight: 600; font-size: 12.5px; }
+  .ok { background: #dcefe3; color: var(--ok); } .mal { background: #f6ddd6; color: var(--mal); } .info { background: #e3e8f0; color: var(--db); }
+  .sub2 { margin: 10px 0 0; padding-top: 8px; border-top: 1px dashed var(--linea); }
+  .sub2 .flujo { margin-top: 4px; }
+  .nota { font-size: 12.5px; color: var(--tenue); margin-top: 8px; }
+  .ui { --c: var(--ui); } .apiC { --c: var(--api); } .org { --c: var(--org); } .cli { --c: var(--cli); } .cat { --c: var(--cat); }
+  .ven { --c: var(--ven); } .not { --c: var(--not); } .con { --c: var(--con); } .db { --c: var(--db); } .busC { --c: var(--bus); }
+  .pie { margin-top: 26px; color: var(--tenue); font-size: 13.5px; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+  <h1>❦ Musa · el recorrido end-to-end por el escritorio</h1>
+  <div class="sub">Cada paso: lo que haces en el escritorio → el endpoint → las células que participan → lo que pasa en SQL Server → la hormona que se libera → lo que ves.</div>
+
+  <section class="mapa">
+    <h2>El organismo</h2>
+    <div class="capas">
+      <div class="caja ui" style="border-color:var(--ui)"><b>Escritorio</b><small>wwwroot/index.html<br>ventanas · Dynabook · Microscopio</small></div>
+      <div class="flecha">⇄</div>
+      <div class="caja"><b>Musa.Api</b><small>endpoints por célula<br>Sistema inmune (ProblemDetails)<br>Signos vitales · Experimentos</small></div>
+      <div class="flecha">⇄</div>
+      <div class="celulas">
+        <div class="cel pro" style="border-color:var(--org)"><b>Organización</b><small>Paises · Sucursales · Empleados<br>ribosoma</small></div>
+        <div class="cel pro" style="border-color:var(--cli)"><b>Clientes</b><small>TiposCliente · Clientes<br>ribosoma</small></div>
+        <div class="cel" style="border-color:var(--cat)"><b>Catálogo</b><small>Categorias · Productos<br>membrana ICatalogoApi</small></div>
+        <div class="cel" style="border-color:var(--ven)"><b>Ventas</b><small>Pedidos · DetallePedidos<br>saga · máquina de estados</small></div>
+        <div class="cel pro" style="border-color:var(--not)"><b>Notificaciones</b><small>solo receptores<br>recibos · auditoría</small></div>
+        <div class="cel" style="border-color:var(--con)"><b>Consultas</b><small>las 9 tablas, solo lectura<br>89 ejercicios</small></div>
+      </div>
+      <div class="flecha">⇄</div>
+      <div class="caja" style="border-color:var(--db)"><b>SQL Server</b><small>contenedor musa-sqlserver<br>base Musa · 9 tablas<br>FK · UNIQUE · CHECK</small></div>
+    </div>
+    <div class="bus">🩸 <b>Torrente (bus en memoria, Channel)</b> PedidoCreado · PedidoEstadoCambiado · PrecioActualizado · StockAgotado · CelulaModificada → receptores de Notificaciones + Microscopio (SSE)</div>
+    <div class="leyenda">
+      <span style="--c:var(--ui)">escritorio</span><span style="--c:var(--api)">API / organismo</span><span style="--c:var(--org)">Organización</span>
+      <span style="--c:var(--cli)">Clientes</span><span style="--c:var(--cat)">Catálogo</span><span style="--c:var(--ven)">Ventas</span>
+      <span style="--c:var(--not)">Notificaciones</span><span style="--c:var(--con)">Consultas</span><span style="--c:var(--db)">SQL Server</span><span style="--c:var(--bus)">hormona</span>
+      <span>borde punteado = célula procariota (un proyecto) · borde continuo = eucariota (con capas)</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <!-- 1 -->
+    <section class="paso"><div class="n">1</div>
+      <h2>Microscopio</h2><div class="accion">Ábrelo primero y déjalo a un lado.</div>
+      <div class="flujo">
+        <span class="chip ui"><i>escritorio</i>EventSource</span><span class="a">→</span>
+        <span class="chip apiC"><i>api</i><code>GET /api/organismo/hormonas</code></span><span class="a">→</span>
+        <span class="chip busC"><i>messaging</i>Microscopio: un Channel por espectador<br>(acotado, DropOldest)</span>
+      </div>
+      <div class="res"><span class="info">text/event-stream</span> cada hormona llega como <code>event: hormona</code> y la célula que la liberó se ilumina.</div>
+    </section>
+
+    <!-- 2 -->
+    <section class="paso"><div class="n">2</div>
+      <h2>Nuevo pedido: la saga</h2><div class="accion">Pedidos → «Nuevo pedido» → «Crear pedido» (obras 21 × 2 y 23 × 3).</div>
+      <div class="flujo">
+        <span class="chip apiC"><i>api</i><code>POST /api/pedidos</code></span><span class="a">→</span>
+        <span class="chip ven"><i>ventas</i>ValidarSolicitud</span><span class="a">→</span>
+        <span class="chip cat"><i>catálogo · membrana</i>ReservarAsync</span><span class="a">→</span>
+        <span class="chip db"><i>sql · 1 transacción</i><code>UPDATE … WHERE Stock &gt;= @n</code></span><span class="a">→</span>
+        <span class="chip ven"><i>ventas</i>Pedido + líneas · Confirmar</span><span class="a">→</span>
+        <span class="chip db"><i>sql</i><code>INSERT Pedidos + DetallePedidos</code></span><span class="a">→</span>
+        <span class="chip busC"><i>hormona</i>PedidoCreado</span><span class="a">→</span>
+        <span class="chip not"><i>notificaciones</i>«Recibo enviado…»</span>
+      </div>
+      <div class="res"><span class="ok">201 Created</span> estado «En proceso» · stock 21 −2 y 23 −3 · el microscopio muestra PedidoCreado</div>
+      <div class="sub2"><b>2b · enviar dos veces</b>
+        <div class="flujo">
+          <span class="chip apiC"><i>api</i><code>POST /api/pedidos/{id}/enviar</code></span><span class="a">→</span>
+          <span class="chip ven"><i>ventas · adn</i>switch (Estado, Acción)</span><span class="a">→</span>
+          <span class="ok">200 Enviado</span><span class="a">·</span><span class="mal">409 Pedido.TransicionInvalida</span>
+        </div>
+      </div>
+      <div class="sub2"><b>2c · cancelar = compensación</b>
+        <div class="flujo">
+          <span class="chip ven"><i>ventas</i>Avanzar(Cancelar)</span><span class="a">→</span>
+          <span class="chip cat"><i>catálogo</i>LiberarAsync</span><span class="a">→</span>
+          <span class="chip db"><i>sql</i><code>Stock = Stock + @n</code></span><span class="a">→</span>
+          <span class="chip busC"><i>hormona</i>PedidoEstadoCambiado</span>
+        </div>
+        <div class="nota">Abre Obras: 21 y 23 vuelven a su stock original.</div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="paso"><div class="n">3</div>
+      <h2>Todo o nada: sin stock</h2><div class="accion">Nuevo pedido con 21 × 1 y <code>"productoId": 14, "cantidad": 999</code>.</div>
+      <div class="flujo">
+        <span class="chip cat"><i>catálogo</i>reserva la 21 ✓</span><span class="a">→</span>
+        <span class="chip cat"><i>catálogo</i>reserva la 14 ✗ (0 filas)</span><span class="a">→</span>
+        <span class="chip db"><i>sql</i><code>ROLLBACK</code> de la 21</span><span class="a">→</span>
+        <span class="chip ven"><i>ventas</i>el pedido no nace</span>
+      </div>
+      <div class="res"><span class="mal">409 Obra.StockInsuficiente</span> «se pidieron 999 y hay 12» · ninguna línea se descontó</div>
+      <div class="nota">Variante: <code>"clienteId": 99999</code> → la FK rechaza el INSERT → <span class="mal">409 Base.ReferenciaInexistente</span> y la saga devuelve el stock.</div>
+    </section>
+
+    <!-- 4 -->
+    <section class="paso"><div class="n">4</div>
+      <h2>20 compradores a la vez (ej. 95)</h2><div class="accion">Obras → obra 14 → «20 compradores a la vez».</div>
+      <div class="flujo">
+        <span class="chip apiC"><i>api</i><code>POST …/experimentos/concurrencia</code></span><span class="a">→</span>
+        <span class="chip apiC"><i>api</i>Task.WhenAll · 20 scopes<br>SemaphoreSlim(8)</span><span class="a">→</span>
+        <span class="chip cat"><i>catálogo × 20</i>ReservarAsync(1)</span><span class="a">→</span>
+        <span class="chip db"><i>sql</i>UPDATE atómico<br>con bloqueo de fila</span><span class="a">→</span>
+        <span class="chip cat"><i>catálogo</i>LiberarAsync(12)</span>
+      </div>
+      <div class="res"><span class="ok">12 vendidas</span><span class="mal">8 rechazadas</span><span class="info">stock 12 → 0 → 12</span> huboSobreventa: false · hormona StockAgotado</div>
+    </section>
+
+    <!-- 5 -->
+    <section class="paso"><div class="n">5</div>
+      <h2>Cambiar un precio → auditoría (ej. 74)</h2><div class="accion">Obras → abre una obra → «Cambiar precio».</div>
+      <div class="flujo">
+        <span class="chip apiC"><i>api</i><code>PUT /api/catalogo/obras/{id}/precio</code></span><span class="a">→</span>
+        <span class="chip cat"><i>catálogo · adn</i>Obra.CambiarPrecio<br>evento PrecioCambiado</span><span class="a">→</span>
+        <span class="chip db"><i>sql</i><code>UPDATE Productos</code></span><span class="a">→</span>
+        <span class="chip busC"><i>hormona</i>PrecioActualizado</span><span class="a">→</span>
+        <span class="chip not"><i>notificaciones</i>BitacoraDePrecios</span>
+      </div>
+      <div class="res"><span class="ok">200</span> la línea aparece en <b>Auditoría</b> (<code>GET /api/notificaciones/auditoria-precios</code>), sin trigger</div>
+    </section>
+
+    <!-- 6 -->
+    <section class="paso"><div class="n">6</div>
+      <h2>El sistema inmune</h2><div class="accion">Países → Nuevo con código AR · Borrar Argentina.</div>
+      <div class="flujo">
+        <span class="chip apiC"><i>api</i><code>POST /api/organizacion/paises</code></span><span class="a">→</span>
+        <span class="chip org"><i>organización · ribosoma</i>valida + SaveChanges</span><span class="a">→</span>
+        <span class="chip db"><i>sql</i>UNIQUE → error 2627</span><span class="a">→</span>
+        <span class="chip apiC"><i>SistemaInmune</i>reconoce el antígeno</span><span class="a">→</span>
+        <span class="mal">409 Base.Duplicado</span>
+      </div>
+      <div class="flujo" style="margin-top:8px">
+        <span class="chip apiC"><i>api</i><code>DELETE /api/organizacion/paises/1</code></span><span class="a">→</span>
+        <span class="chip org"><i>ribosoma</i>ExecuteDelete</span><span class="a">→</span>
+        <span class="chip db"><i>sql</i>FK → error 547</span><span class="a">→</span>
+        <span class="mal">409 Base.EnUso</span>
+      </div>
+      <div class="nota">Código «a1» o nombre vacío → <span class="mal">400</span> con los errores por campo (modelo de EF + IValidable).</div>
+    </section>
+
+    <!-- 7 -->
+    <section class="paso"><div class="n">7</div>
+      <h2>Buscar, ordenar, paginar</h2><div class="accion">Clientes → escribe «Vargas» → clic en «apellido» → «Más…».</div>
+      <div class="flujo">
+        <span class="chip apiC"><i>api</i><code>GET /api/clientes/clientes?buscar=Vargas&amp;orden=-apellido</code></span><span class="a">→</span>
+        <span class="chip cli"><i>ribosoma</i>árbol de expresión en ejecución<br>x.Nombre.Contains(t) || …</span><span class="a">→</span>
+        <span class="chip db"><i>sql</i><code>LIKE @p</code> · <code>ORDER BY Apellido DESC, ClienteID DESC</code></span>
+      </div>
+      <div class="flujo" style="margin-top:8px">
+        <span class="chip cli"><i>cursor</i>(valor, id) → Span → Base64Url</span><span class="a">→</span>
+        <span class="chip db"><i>sql · keyset</i><code>WHERE Apellido &lt; @v OR (Apellido = @v AND ClienteID &lt; @id)</code></span>
+      </div>
+      <div class="res"><span class="ok">200</span> <code>{ filas, total, siguiente }</code> · cada página cuesta lo mismo, sin OFFSET</div>
+    </section>
+
+    <!-- 8 -->
+    <section class="paso"><div class="n">8</div>
+      <h2>Dynabook</h2><div class="accion">Elige el 43 (híbrido), el 87 (nativo) o el 97 (sargabilidad).</div>
+      <div class="flujo">
+        <span class="chip apiC"><i>api</i><code>GET /api/consultas/ejercicios/43</code></span><span class="a">→</span>
+        <span class="chip con"><i>consultas</i>Biblioteca → EjecutarAsync</span><span class="a">→</span>
+        <span class="chip db"><i>sql</i>GROUP BY … (24 filas)</span><span class="a">→</span>
+        <span class="chip con"><i>c# en memoria</i>ConDenseRank</span><span class="a">→</span>
+        <span class="chip apiC"><i>electrocardiograma</i>AsyncLocal + interceptor</span>
+      </div>
+      <div class="res"><span class="ok">200</span> T-SQL oficial · SQL que salió de verdad · ms · filas</div>
+      <div class="nota">Traducida = un SELECT (66) · Híbrida = SQL agrupa y C# termina (22) · Nativa = SqlQuery parametrizado (1). Cada uno tiene una prueba contra el T-SQL oficial.</div>
+    </section>
+
+    <!-- 9 -->
+    <section class="paso"><div class="n">9</div>
+      <h2>Signos vitales</h2><div class="accion">Se refrescan cada 2 s · botón «new vs ArrayPool».</div>
+      <div class="flujo">
+        <span class="chip apiC"><i>api</i><code>GET /api/organismo/signos-vitales</code></span><span class="a">→</span>
+        <span class="chip apiC"><i>.net</i>GC.GetGCMemoryInfo<br>gen 0/1/2 · LOH · POH · pausas</span><span class="a">→</span>
+        <span class="chip apiC"><i>nativo · unsafe</i>getloadavg(double*)<br>[LibraryImport]</span>
+      </div>
+      <div class="res"><span class="info">new byte[100 000] × 20 ≈ 2 MB en el LOH</span><span class="ok">ArrayPool ≈ 1 arreglo reutilizado</span></div>
+    </section>
+
+    <!-- 10 -->
+    <section class="paso"><div class="n">10</div>
+      <h2>Experimentos: los ejercicios que escriben</h2><div class="accion">Cada uno con su endpoint y un botón «Ejecutar».</div>
+      <div class="flujo">
+        <span class="chip apiC"><i>api</i><code>GET /api/organismo/experimentos</code></span><span class="a">→</span>
+        <span class="chip ven"><i>70 · 71 · 72</i>pedido (saga, inmune)</span>
+        <span class="chip cat"><i>73 · 74 · 75 · 76</i>reserva · precio · OUTPUT · MERGE CSV</span>
+        <span class="chip ven"><i>77 · 78</i>recalcular · purgar</span>
+        <span class="chip cat"><i>95</i>concurrencia</span>
+      </div>
+      <div class="res"><span class="ok">simular=true</span> calcula sin escribir (ROLLBACK) · <span class="mal">los demás piden confirmación</span></div>
+    </section>
+  </div>
+
+  <div class="pie">
+    <span>Kay: las células se hablan por mensajes · el escritorio es una mesa de trabajo · el Dynabook es un cuaderno para pensar.</span>
+    <span>api/prototipo-celular · imgs/flujo-escritorio.html</span>
+  </div>
+</body>
+</html>

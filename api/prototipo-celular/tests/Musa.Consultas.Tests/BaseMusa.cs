@@ -28,7 +28,14 @@ internal static class BaseMusa
 
     /// <summary>Cada fila de LINQ (un record posicional) como texto, en el orden de sus propiedades.</summary>
     public static List<string> FilasDeLinq(IEnumerable<object> filas) =>
-        [.. filas.Select(f => string.Join(" | ", f.GetType().GetProperties().Where(p => p.Name != "EqualityContract").Select(p => Texto(p.GetValue(f)))))];
+        [.. filas.Select(f => string.Join(" | ", Valores(f).Select(Texto)))];
+
+    // Un record: sus propiedades en orden. Una fila DINÁMICA (PIVOT con columnas que salen de los datos): sus valores.
+    private static IEnumerable<object?> Valores(object fila) => fila switch
+    {
+        IEnumerable<KeyValuePair<string, object?>> columnas => columnas.Select(c => c.Value),
+        _ => fila.GetType().GetProperties().Where(p => p.Name != "EqualityContract").Select(p => p.GetValue(fila)),
+    };
 
     // SQL y C# no representan igual los mismos valores: DATE llega como DateTime en ADO.NET y como DateOnly en EF;
     // 236.610000 y 236.61 son el mismo número. Se compara el VALOR, no la representación.

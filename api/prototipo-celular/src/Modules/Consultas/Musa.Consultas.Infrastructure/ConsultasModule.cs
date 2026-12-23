@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Musa.Consultas.Application;
+using Musa.Persistencia;
 
 namespace Musa.Consultas.Infrastructure;
 
@@ -14,12 +15,14 @@ public static class ConsultasModule
     /// </summary>
     public static IServiceCollection AddConsultasModule(this IServiceCollection services, IConfiguration configuracion)
     {
-        var cadena = configuracion.GetConnectionString("Musa") ?? Environment.GetEnvironmentVariable("MUSA_CONN");
+        var cadena = CadenaMusa.Resolver(configuracion);
         services.AddDbContext<MusaDbContext>(opciones =>
         {
             opciones.UseSqlServer(cadena ?? "Server=sin-configurar;Database=Musa")
                     // Sin seguimiento de cambios: nadie va a modificar lo que se lee (más rápido y menos memoria).
-                    .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
+                    .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
+                    // El electrocardiograma: el Dynabook muestra el SQL que REALMENTE salió hacia la base.
+                    .AddInterceptors(Electrocardiograma.Interceptor);
         });
         // El puerto apunta al mismo DbContext (Scoped: uno por petición HTTP).
         services.AddScoped<IMusaLectura>(sp => sp.GetRequiredService<MusaDbContext>());

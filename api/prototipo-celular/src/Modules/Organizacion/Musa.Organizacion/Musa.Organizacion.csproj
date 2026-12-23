@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Célula PROCARIOTA: un solo proyecto, sin capas. Sus tablas (Paises, Sucursales, Empleados) son catálogos sin
+       reglas de negocio ricas: el ribosoma sintetiza su CRUD y las restricciones de la base hacen de pared celular. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Musa.Ribosoma\Musa.Ribosoma.csproj" />
+  </ItemGroup>
+
+</Project>

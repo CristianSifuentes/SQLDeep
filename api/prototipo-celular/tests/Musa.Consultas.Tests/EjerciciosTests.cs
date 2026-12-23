@@ -10,16 +10,17 @@ namespace Musa.Consultas.Tests;
 /// </summary>
 public sealed class EjerciciosTests
 {
-    public static TheoryData<int> Numeros() => [.. NivelBasico.Todos.Select(e => e.Numero)];
+    public static TheoryData<int> Numeros() => [.. Biblioteca.Todos.Select(e => e.Numero)];
+    public static TheoryData<int> Traducidas() => [.. Biblioteca.Todos.Where(e => e.Estrategia == Estrategia.Traducida).Select(e => e.Numero)];
 
     [TheoryConMusa]
     [MemberData(nameof(Numeros))]
     public async Task El_LINQ_devuelve_lo_mismo_que_el_TSQL_oficial(int numero)
     {
-        var ejercicio = NivelBasico.Todos.Single(e => e.Numero == numero);
+        var ejercicio = Biblioteca.Buscar(numero)!;
         using var db = (DbContext)ConsultasModule.Crear(BaseMusa.Cadena!);
 
-        var linq = BaseMusa.FilasDeLinq(await ejercicio.Consulta((Application.IMusaLectura)db).ToListAsync());
+        var linq = BaseMusa.FilasDeLinq(await ejercicio.EjecutarAsync((Application.IMusaLectura)db));
         var tsql = await BaseMusa.FilasDeTsqlAsync(ejercicio.TsqlOficial);
 
         Assert.NotEmpty(tsql);
@@ -30,16 +31,17 @@ public sealed class EjerciciosTests
     }
 
     [TheoryConMusa]
-    [MemberData(nameof(Numeros))]
+    [MemberData(nameof(Traducidas))]
     public void Cada_consulta_se_traduce_a_SQL_sin_evaluar_nada_en_memoria(int numero)
     {
         // ToQueryString no toca la base: solo traduce el árbol de expresión. Si una parte no se pudiera traducir,
         // EF lanzaría aquí (y no a mitad de una petición en producción).
-        var ejercicio = NivelBasico.Todos.Single(e => e.Numero == numero);
+        var ejercicio = Biblioteca.Buscar(numero)!;
         using var db = (DbContext)ConsultasModule.Crear(BaseMusa.Cadena!);
-        var sql = ejercicio.Consulta((Application.IMusaLectura)db).ToQueryString();
+        var sql = ejercicio.Consulta!((Application.IMusaLectura)db).ToQueryString();
         // Las consultas con valores capturados empiezan con DECLARE @… (los parámetros) y una línea en blanco.
-        var primeraSentencia = sql.Split('\n').Select(l => l.Trim()).First(l => l.Length > 0 && !l.StartsWith("DECLARE", StringComparison.Ordinal));
+        var primeraSentencia = sql.Split('\n').Select(l => l.Trim()).First(l => l.Length > 0 && !l.StartsWith("DECLARE", StringComparison.Ordinal)
+                                                                                      && !l.StartsWith("--", StringComparison.Ordinal)); // TagWith
         Assert.StartsWith("SELECT", primeraSentencia);
     }
 }

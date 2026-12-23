@@ -6,7 +6,7 @@
 
 Musa usa **las dos**: Kay gobierna **entre** células y Clean gobierna **dentro** de cada una. El resultado es un **monolito modular**: un solo proceso, organizado como un organismo, que puede **dividirse (mitosis) en microservicios** el día que una célula lo necesite.
 
-- **Prototipo que compila y corre:** [`../prototipo-celular/`](../prototipo-celular/). Catálogo y Ventas son células con capas Clean; Notificaciones es una célula simple.
+- **Prototipo que compila y corre:** [`../prototipo-celular/`](../prototipo-celular/). Ya es el **organismo completo**: 6 células dueñas de las 9 tablas, los 100 ejercicios de `sqlserver/` y un escritorio web (ver la sección 11).
 - **Guía paso a paso:** [`../README.md`](../README.md). Las fases 1–5 construyen la célula Catálogo; desde la fase 6, el organismo es multicelular.
 - **Decisión registrada:** [D9 en `decisiones.md`](decisiones.md#d9-arquitectura-celular-kay-entre-células-clean-dentro).
 
@@ -287,3 +287,31 @@ Siguiendo el consejo final del artículo sobre Kay, escribe la **conversación**
 - [ ] "Un cliente pasa a **VIP**" después de su quinto pedido (¿qué célula lleva la cuenta?)
 
 Cuando las tengas, pídeme una revisión como con los ejercicios SQL.
+
+---
+
+## 11. El organismo completo: lo que se construyó
+El prototipo creció de 3 células en memoria a un organismo que lee, manipula y analiza las **9 tablas** de `musa-sqlserver`. Así quedó contra el plan de la sección 4:
+
+| Del plan | Lo construido | Por qué |
+|---|---|---|
+| Catálogo + Inventario | **Catálogo** con stock incluido (`Obra.Stock`, `ReservarAsync`, `LiberarAsync`) | `Stock` es una columna de `Productos`. Separar Inventario exige una tabla propia (etapa 3). |
+| Clientes eucariota | **Clientes procariota** (ribosoma) | Hoy no tiene reglas que proteger; cuando aparezca «pasa a VIP», gana capas. |
+| Organización procariota | **Organización procariota** (ribosoma) | Igual que el plan. |
+| Reportes | **Consultas**: solo lectura sobre las 9 tablas, con los 89 ejercicios de lectura | Es la única célula autorizada a leer varios citoplasmas, y solo para leer. |
+| Ventas, Notificaciones | Iguales, más la máquina de estados, la saga (D12) y la auditoría de precios | — |
+
+### Las tres analogías de Kay, en el código
+1. **Células que se hablan por mensajes.** Membranas (`ICatalogoApi`), hormonas (`PedidoCreado`, `PrecioActualizado`, `StockAgotado`…) y resiliencia: si un receptor falla, el pedido igual se crea. El **sistema inmune** (`SistemaInmune` + `SistemaInmuneHttp`) reconoce las violaciones de la base y las convierte en 400/409/503. El **microscopio** deja mirar el torrente en vivo (Server-Sent Events) sin frenarlo: cada espectador tiene un `Channel` acotado que descarta lo más viejo.
+2. **El escritorio (Xerox PARC).** `wwwroot/index.html`: cada tabla es una hoja que se arrastra, se apila y se edita en el lugar. Las hojas se dibujan **desde el esquema** que el ribosoma lee del modelo de EF, sin conocer la tabla.
+3. **El Dynabook.** Un cuaderno para pensar: cada ejercicio se corre y muestra el T-SQL oficial, el SQL que salió de verdad (el **electrocardiograma**, un interceptor de EF con `AsyncLocal`), el tiempo y las filas.
+
+### Biología nueva
+| Biología | Software |
+|---|---|
+| **Ribosoma** | `Musa.Ribosoma`: lee el ARN mensajero (el modelo de EF) y sintetiza la proteína (los endpoints CRUD) |
+| **Sistema inmune** | `SistemaInmune`: reconoce antígenos (errores 547, 2627, 515, base caída) y responde con ProblemDetails |
+| **Electrocardiograma** | `Electrocardiograma`: cada comando SQL, con su duración, por petición |
+| **Signos vitales** | `/api/organismo/signos-vitales`: GC (generaciones, LOH, pausas), hilos, carga del sistema (P/Invoke a `getloadavg`) |
+| **Compensación** | La saga de Ventas: si guardar falla, devolver lo reservado (D12) |
+

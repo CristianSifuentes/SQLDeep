@@ -19,4 +19,11 @@ public interface IMusaLectura
     IQueryable<Producto> Productos { get; }
     IQueryable<Pedido> Pedidos { get; }
     IQueryable<DetallePedido> DetallePedidos { get; }
+
+    /// <summary>
+    /// SQL escrito a mano, PARAMETRIZADO. FormattableString no es un string: guarda el formato y los valores por separado,
+    /// y EF convierte cada {valor} en un parámetro @p0. Concatenar un string común aquí sería SQL injection; con
+    /// FormattableString el compilador no te deja olvidarlo. El resultado sigue siendo IQueryable: se puede componer encima.
+    /// </summary>
+    IQueryable<T> Sql<T>(FormattableString sql);
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
 using Musa.Consultas.Application;
 using Musa.Consultas.Application.Modelo;
 
@@ -20,6 +21,9 @@ internal sealed class MusaDbContext(DbContextOptions<MusaDbContext> opciones) : 
     public IQueryable<Producto> Productos => Set<Producto>();
     public IQueryable<Pedido> Pedidos => Set<Pedido>();
     public IQueryable<DetallePedido> DetallePedidos => Set<DetallePedido>();
+
+    // SQL a mano: EF parametriza cada {valor} del FormattableString (nunca lo pega en el texto).
+    public IQueryable<T> Sql<T>(FormattableString sql) => Database.SqlQuery<T>(sql);
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -47,6 +51,13 @@ internal sealed class MusaDbContext(DbContextOptions<MusaDbContext> opciones) : 
         modelo.Entity<Categoria>().HasMany(c => c.Productos).WithOne(p => p.Categoria).HasForeignKey(p => p.CategoriaId);
         modelo.Entity<Cliente>().HasMany(c => c.Pedidos).WithOne(p => p.Cliente).HasForeignKey(p => p.ClienteId);
         modelo.Entity<Pedido>().HasMany(p => p.Detalles).WithOne(d => d.Pedido).HasForeignKey(d => d.PedidoId);
+
+        // Las funciones que Application DECLARA (FuncionesSql) se TRADUCEN aquí, el único lugar que sabe que es SQL Server.
+        // DATEDIFF(DAY, a, b): el primer argumento es una palabra clave, no un valor; va como fragmento de SQL literal.
+        foreach (var metodo in typeof(FuncionesSql).GetMethods().Where(m => m.Name == nameof(FuncionesSql.DiasEntre)))
+            modelo.HasDbFunction(metodo).HasTranslation(args => new SqlFunctionExpression(
+                "DATEDIFF", [new SqlFragmentExpression("DAY"), args[0], args[1]],
+                nullable: true, argumentsPropagateNullability: [false, true, true], typeof(int), typeMapping: null));
 
         // Convención de la base: las columnas de id terminan en «ID» (PaisID); en C#, en «Id» (PaisId).
         // Un solo recorrido por el modelo evita 20 líneas de HasColumnName.
