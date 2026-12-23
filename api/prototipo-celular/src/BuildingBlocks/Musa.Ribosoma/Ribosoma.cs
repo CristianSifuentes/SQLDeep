@@ -132,7 +132,7 @@ public static class RibosomaExtensions
 
         db.Add(nueva);
         if (await GuardarAsync(db, ct) is { } error) return error;
-        var id = (int)arn.Clave.GetGetter().GetClrValue(nueva)!;          // EF la leyó con SCOPE_IDENTITY() al insertar
+        var id = (int)arn.Clave.GetGetter().GetClrValue(nueva)!;          // EF la leyó del OUTPUT INSERTED del mismo INSERT
         await bus.PublicarAsync(new CelulaModificada(celula, recurso, "alta", id), ct);
         return Results.Created($"{ruta}/{id}", arn.Fila(nueva));
     }

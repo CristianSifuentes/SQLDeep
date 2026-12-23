@@ -57,7 +57,8 @@ ORDER BY Categorias.CategoriaID,  Categorias.NombreCategoria ;
 -- GROUP BY suc.PaisID, pais.NombrePais
 -- ORDER BY suc.PaisID, pais.NombrePais;
 
-
+select * from [dbo].[Categorias];
+select * from Paises;
 
 
 -- 1	Pintura - importe 
