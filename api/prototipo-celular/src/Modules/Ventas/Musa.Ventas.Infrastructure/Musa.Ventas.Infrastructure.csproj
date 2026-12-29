@@ -1,8 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <ItemGroup>
-    <ProjectReference Include="..\Musa.Ventas.Application\Musa.Ventas.Application.csproj" />
-    <ProjectReference Include="..\..\..\BuildingBlocks\Musa.Persistencia\Musa.Persistencia.csproj" />
-  </ItemGroup>
-
-</Project>
